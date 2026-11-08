@@ -472,3 +472,57 @@ html body .td-post-content li {
     .td_block_widget.td_block_popular_categories,
     .tdb_single_related + .td_block_wrap .td_block_trending_now { display: none !important; }
 }
+
+/* --------------------------------------------------------------------------
+   10. Mobile header brand: logo + AVOLTIUM name always visible
+   The theme's mobile header has a logo block but no mobile logo/text is set
+   in the theme panel, so phones showed an empty blue bar. Draw the brand here.
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+    .td-header-mobile-wrap .tdb_header_logo .tdb-logo-a,
+    .tdb_mobile_header .tdb_header_logo .tdb-logo-a {
+        display: flex !important; align-items: center; gap: 10px;
+        min-height: 44px; text-decoration: none !important;
+    }
+    .td-header-mobile-wrap .tdb_header_logo .tdb-logo-a > *,
+    .tdb_mobile_header .tdb_header_logo .tdb-logo-a > * { display: none !important; }
+    .td-header-mobile-wrap .tdb_header_logo .tdb-logo-a::before,
+    .tdb_mobile_header .tdb_header_logo .tdb-logo-a::before {
+        content: ""; flex: 0 0 38px; width: 38px; height: 38px;
+        background: #fff url("https://www.avoltium.in/wp-content/uploads/2026/03/cropped-logoseems_-removebg-preview-1-192x192.png") center / 32px no-repeat;
+        border-radius: 8px;
+    }
+    .td-header-mobile-wrap .tdb_header_logo .tdb-logo-a::after,
+    .tdb_mobile_header .tdb_header_logo .tdb-logo-a::after {
+        content: "AVOLTIUM\A Engineering the Green Future";
+        white-space: pre; color: #fff; font-weight: 800; font-size: 20px;
+        line-height: 1.15; letter-spacing: 0.06em;
+    }
+    .td-header-mobile-wrap .tdb_header_logo, .tdb_mobile_header .tdb_header_logo { display: block !important; visibility: visible !important; }
+}
+
+/* 11. Mobile header fine-tuning: brand hugs the left gutter, icons the right,
+   compact 56px bar like benchmark trade-news headers. */
+@media (max-width: 767px) {
+    .td-header-mobile-wrap .tdc-row, .tdb_mobile_header .tdc-row { padding-top: 8px !important; padding-bottom: 8px !important; }
+    .td-header-mobile-wrap .vc_column, .tdb_mobile_header .vc_column { padding-left: 16px !important; padding-right: 16px !important; }
+    .td-header-mobile-wrap .tdb_header_logo, .tdb_mobile_header .tdb_header_logo { margin: 0 !important; text-align: left !important; }
+    .td-header-mobile-wrap .tdb_header_logo .tdb-logo-a, .tdb_mobile_header .tdb_header_logo .tdb-logo-a { justify-content: flex-start !important; gap: 8px; }
+    .td-header-mobile-wrap .tdb_header_logo .tdb-logo-a::after, .tdb_mobile_header .tdb_header_logo .tdb-logo-a::after { font-size: 17px; letter-spacing: 0.04em; }
+    .td-header-mobile-wrap .tdb_mobile_search, .tdb_mobile_header .tdb_mobile_search { margin-right: 0 !important; }
+    .tdb_mobile_horiz_menu { margin-top: 0 !important; }
+}
+
+/* --------------------------------------------------------------------------
+   12. Remove leftover theme-demo clutter (all screen sizes)
+   Live audit 8 Nov 2026: "9.2 C London" and New Delhi weather widgets,
+   a Sign in / Join login box, and Instagram/LinkedIn/X icons that link to "#".
+   Benchmark trade-news sites show none of these.
+   -------------------------------------------------------------------------- */
+.tdb_header_weather, .td-weather-top-widget, .td_block_weather, .td-weather-header,
+.tdb_header_user, .td-header-user, .tdb-head-usr-log, .td-login-wrap, .td_block_login,
+.td-social-icon-wrap a[href$="#"], .tdm-social-item-wrap a[href$="#"],
+a.td-social-icon-wrap[href$="#"], .tdb_header_social_icons a[href$="#"],
+.td_block_social_counter a[href$="#"] { display: none !important; }
+/* Footer placeholder links (FAQ / Contact us pointing at "#") */
+.td-footer-wrap a[href$="avoltium.in/#"], .tdb_footer_menu a[href$="#"] { display: none !important; }
