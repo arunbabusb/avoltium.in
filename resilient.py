@@ -109,7 +109,8 @@ def gemini_generate(
             url,
             attempts=attempts_per_model,
             label=f"gemini/{model}",
-            json={"contents": [{"parts": [{"text": prompt}]}]},
+            json={"contents": [{"parts": [{"text": prompt}]}],
+                  "generationConfig": {"maxOutputTokens": 8192}},
             timeout=timeout,
         )
 
@@ -124,7 +125,15 @@ def gemini_generate(
             continue
 
         try:
-            return res.json()["candidates"][0]["content"]["parts"][0]["text"], model
+            cand = res.json()["candidates"][0]
+            # Join every text part (newer models split output across parts and
+            # parts[0] alone was a truncated fragment) and reject cut-off replies.
+            text = "".join(p.get("text", "") for p in cand["content"]["parts"]
+                           if not p.get("thought"))
+            if cand.get("finishReason") not in (None, "STOP"):
+                print(f"  {model}: finishReason {cand.get('finishReason')} — trying next model.", flush=True)
+                continue
+            return text, model
         except (KeyError, IndexError, ValueError):
             # A 200 can still carry a safety block or an empty candidate list.
             print(f"  {model}: unusable response shape — trying next model.", flush=True)

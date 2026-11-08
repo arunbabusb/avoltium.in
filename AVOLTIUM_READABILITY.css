@@ -425,3 +425,50 @@ html body .td-post-content li {
    put them back from tdb_templates_backup.json. Hiding it in CSS still cost
    the reader the image download; deleting it does not.
    -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   9. Mobile layout (benchmark: Hydrogen Insight / trade-news mobile pattern)
+   Single column, full-width 16:9 hero, readable 18px body, 44px tap targets,
+   no horizontal scroll, scrollable tables, lighter sidebar.
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+    html, body { overflow-x: hidden !important; }
+    .td-container, .tdc-row, .td-pb-row, .tdb-block-inner { max-width: 100% !important; }
+    .td-post-content, .tdb_single_content { padding-left: 16px !important; padding-right: 16px !important; }
+
+    /* Headline and meta */
+    .tdb-title-text, h1.entry-title, .td-post-title h1 {
+        font-size: 26px !important; line-height: 1.25 !important; letter-spacing: -0.01em;
+    }
+    .td-post-content h2 { font-size: 21px !important; line-height: 1.3 !important; margin: 28px 0 10px !important; }
+    .td-post-content h3 { font-size: 18px !important; margin: 22px 0 8px !important; }
+
+    /* Featured image: full-bleed 16:9, never a thin strip */
+    .tdb_single_featured_image img, .td-post-featured-image img, .wp-post-image {
+        width: 100% !important; height: auto !important; aspect-ratio: 16 / 9; object-fit: cover;
+    }
+    .td-post-content img { max-width: 100% !important; height: auto !important; }
+
+    /* Tables scroll sideways instead of breaking the page */
+    .td-post-content table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100% !important; }
+
+    /* Tap targets */
+    .td-post-content a, .tdb-menu a, .td-mobile-content a, .av-next a { min-height: 44px; }
+    .td-mobile-content .menu-item > a { padding: 12px 18px !important; font-size: 17px !important; }
+
+    /* Calls to action: full width, clear */
+    .av-next { padding: 16px !important; margin: 24px 0 !important; border-radius: 8px; }
+    .av-next a[href*="consulting"], .av-next a[href*="contact"] {
+        display: inline-block; padding: 10px 16px; background: #0b6e6e; color: #fff !important;
+        border-radius: 6px; text-decoration: none; margin-top: 6px;
+    }
+    .av-next input[type="email"] { width: 100% !important; font-size: 16px !important; }
+
+    /* Lists of posts: one card per row, image on top */
+    .td_module_flex .td-module-container { flex-direction: column !important; }
+    .td_module_flex .td-image-container { width: 100% !important; flex: none !important; }
+
+    /* Duplicate "trending / most viewed" widgets add scroll without value on phones */
+    .td_block_widget.td_block_popular_categories,
+    .tdb_single_related + .td_block_wrap .td_block_trending_now { display: none !important; }
+}

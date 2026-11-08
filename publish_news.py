@@ -604,7 +604,42 @@ def prepare_source(item) -> bool:
     return False
 
 
-def write_article(item: news_sources.NewsItem) -> str | None:
+MIN_ARTICLE_WORDS = 350
+
+
+def article_problems(body: str) -> list[str]:
+    """Reasons a drafted body is not publishable (empty list = fine).
+
+    Catches the failure where the model returned only an opening <div ...
+    fragment, which left posts with nothing but the footer boxes.
+    """
+    text = re.sub(r"<[^>]+>", " ", body or "")
+    words = len(text.split())
+    out = []
+    if words < MIN_ARTICLE_WORDS:
+        out.append(f"only {words} words")
+    if len(re.findall(r"<p\b", body or "", re.I)) < 4:
+        out.append("fewer than 4 paragraphs")
+    if body.count("<div") > body.count("</div>"):
+        out.append("unclosed <div> (truncated output)")
+    return out
+
+
+def write_article(item: news_sources.NewsItem, attempts: int = 3) -> str | None:
+    """Draft and validate the article body, retrying truncated drafts."""
+    for n in range(1, attempts + 1):
+        body = _draft_article(item)
+        if body is None:
+            return None
+        problems = article_problems(body)
+        if not problems:
+            return body
+        logger.warning("    draft %d/%d rejected: %s", n, attempts, "; ".join(problems))
+    logger.error("    no complete draft after %d attempts — skipping story", attempts)
+    return None
+
+
+def _draft_article(item: news_sources.NewsItem) -> str | None:
     """Draft the article body for one news item, or None if it cannot be written.
 
     The prompt is allowed to answer NOT_ENOUGH when the feed summary does not
