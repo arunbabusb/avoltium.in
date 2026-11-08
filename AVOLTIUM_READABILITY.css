@@ -574,3 +574,55 @@ h1, h2, h3, h4, .entry-title, .td-module-title, .tdb-title-text, .td-block-title
 .td-read-more a, .td_load_more, .tdb-s-btn, input[type=submit], .wp-block-button__link {
     background: var(--av-teal) !important; border-radius: 8px !important; color:#fff !important; font-weight: 700 !important; text-transform: none !important;
 }
+
+/* ==========================================================================
+   14. Footer (Newspaper default footer: .td-footer-wrapper / .td-sub-footer-container)
+   Screenshot 8 Nov: grey #222 background, ~10px text, empty "Editor picks"
+   and "Follow us" columns, bare "©". Benchmark: navy, 14px text, clear columns.
+   ========================================================================== */
+.td-footer-wrapper, .td-footer-wrap, .td-footer-container, .td-sub-footer-container,
+.td-footer-template-wrap, .td-footer-wrapper .td-container {
+    background: #0b1f33 !important;
+}
+.td-sub-footer-container { background: #071629 !important; border-top: 1px solid rgba(255,255,255,.08); }
+.td-footer-wrapper { padding-top: 48px !important; }
+.td-footer-wrapper .block-title, .td-footer-wrapper .td-block-title,
+.td-footer-wrapper .td-block-title span, .td-footer-wrapper .block-title span {
+    font-family: "Manrope", "Inter", sans-serif !important; font-size: 15px !important;
+    letter-spacing: .06em; text-transform: uppercase; color: #fff !important;
+    border: 0 !important; background: none !important; padding: 0 0 8px !important;
+}
+.td-footer-wrapper .block-title, .td-footer-wrapper .td-block-title { border-bottom: 2px solid #0b8a7a !important; margin-bottom: 18px !important; }
+.td-footer-wrapper, .td-footer-wrapper p, .td-footer-wrapper .footer-text-wrap,
+.td-footer-wrapper .td-module-meta-info, .td-footer-wrapper li {
+    font-family: "Inter", sans-serif !important; font-size: 14px !important; line-height: 1.65 !important; color: #c9d6e2 !important;
+}
+.td-footer-wrapper .entry-title, .td-footer-wrapper .td-module-title { font-size: 14.5px !important; line-height: 1.4 !important; font-weight: 600 !important; }
+.td-footer-wrapper a, .td-footer-wrapper .td-module-title a { color: #e6eef5 !important; }
+.td-footer-wrapper a:hover { color: #7fe0d2 !important; }
+.td-footer-wrapper .td-post-date, .td-footer-wrapper time { color: #8fa3b5 !important; font-size: 12px !important; }
+.td-footer-wrapper .td_block_popular_categories li a { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.td-footer-wrapper .td_block_popular_categories .td-cat-no { background: rgba(11,138,122,.25) !important; color: #7fe0d2 !important; border-radius: 10px; padding: 0 8px; font-size: 12px; }
+.td-footer-wrapper .td-module-thumb img { border-radius: 6px; }
+/* Logo readable on navy: white tile behind the dark logo */
+.td-footer-wrapper .footer-logo-wrap img, .td-footer-wrapper .td-footer-logo img {
+    background: #fff; border-radius: 12px; padding: 10px; max-width: 150px !important; height: auto !important;
+}
+/* Hide empty columns: a block with no posts, and the social column whose links were all "#" */
+.td-footer-wrapper .td_block_wrap:has(.td_block_inner:empty),
+.td-footer-wrapper .td_block_wrap:has(.td_block_inner:not(:has(*))),
+.td-footer-wrapper .footer-social-wrap:not(:has(a:not([href$="#"]))),
+.td-footer-wrapper .td-pb-span4:has(.footer-social-wrap):not(:has(a:not([href$="#"]))) { display: none !important; }
+/* Sub-footer: menu in sentence case, copyright filled in */
+.td-sub-footer-container, .td-sub-footer-container a, .td-sub-footer-menu a {
+    font-family: "Inter", sans-serif !important; font-size: 13px !important; text-transform: none !important; color: #c9d6e2 !important; letter-spacing: 0 !important;
+}
+.td-sub-footer-container a:hover { color: #7fe0d2 !important; }
+.td-sub-footer-copy { font-size: 0 !important; }
+.td-sub-footer-copy::after { content: "© 2026 Avoltium · Independent Engineering & AI Consultancy"; font-size: 13px; color: #8fa3b5; }
+@media (max-width: 767px) {
+    .td-footer-wrapper { padding: 32px 16px 8px !important; }
+    .td-footer-wrapper .td-pb-span4, .td-footer-wrapper .td-pb-span6 { width: 100% !important; margin-bottom: 24px; }
+    .td-sub-footer-container { text-align: center; padding: 14px 16px !important; }
+    .td-sub-footer-menu li { display: inline-block; margin: 4px 8px !important; }
+}
