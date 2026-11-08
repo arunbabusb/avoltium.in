@@ -277,11 +277,11 @@ USED_IMAGES: set[str] = set()
 
 
 SCENES = [
-    (r"\bammonia\b|\bfertili[sz]er", "a green ammonia plant with synthesis loop columns and white storage spheres at an Indian coastal port, gas carrier ship at the jetty"),
+    (r"\bammonia\b|\bfertili[sz]er", "a green ammonia plant with synthesis loop columns and white storage spheres at a coastal export port, gas carrier ship at the jetty"),
     (r"\bship\w*|\bvessel|\bport\b|\bmaritime|\bbunker", "a green ammonia or methanol fuelled cargo ship bunkering at a modern port terminal"),
     (r"\bsteel\b|\bDRI\b", "a hydrogen direct-reduced-iron steel plant with electrolyser buildings alongside"),
     (r"\brefiner(y|ies)\b", "an oil refinery with a new green hydrogen electrolyser unit beside the hydrotreaters"),
-    (r"\btruck|\bbus(es)?\b|\bvehicle|\brefuel|\bmobility", "a hydrogen refuelling station on an Indian highway with a fuel cell truck and bus"),
+    (r"\btruck|\bbus(es)?\b|\bvehicle|\brefuel|\bmobility", "a hydrogen refuelling station on a highway with a fuel cell truck and bus"),
     (r"\btrain|\brail", "a hydrogen fuel cell passenger train at a station"),
     (r"\bfuel[- ]cell", "a stationary hydrogen fuel cell power system in an industrial facility"),
     (r"\bmethanol\b", "a green methanol plant with distillation columns and electrolysers"),
@@ -516,6 +516,31 @@ def make_excerpt(body: str, limit: int = 155) -> str:
         return text
     cut = text[:limit - 1].rsplit(" ", 1)[0].rstrip(",;:-")
     return cut + "\u2026"
+
+
+# Sub-category IDs on avoltium.in (News = 13). Every post goes in News plus
+# every sector it matches, and in Global Markets unless it is an India story.
+SUB_CATEGORIES = [
+    (82, r"\b(ammonia|methanol|steel|DRI|refiner(y|ies)|fertili[sz]er)\b"),
+    (83, r"\b(truck|bus|vehicle|train|rail|ship|vessel|maritime|bunker\w*|refuell?ing|fuel[- ]cell)\b"),
+    (84, r"\b(MoU|MOU|offtake|agreement|invest\w*|fund\w*|financ\w*|raises?|acqui\w+|deal)\b"),
+    (85, r"\b(pipeline|storage|liquefaction|port|terminal|hub|cavern)\b"),
+    (56, r"\b(policy|mission|scheme|SIGHT|subsid\w+|tender|regulat\w+|standard|certif\w+|ministry|government)\b"),
+    (81, r"\b(electroly\w+|stack|gigawatt|MW|production plant|green hydrogen plant)\b"),
+]
+GLOBAL_MARKETS = 89
+INDIA_RX = r"\b(India|Indian|Gujarat|Odisha|Tamil Nadu|Rajasthan|Maharashtra|Andhra|Kerala|Karnataka|NTPC|SECI|MNRE|ONGC|BPCL|IOCL|Reliance|Adani)\b"
+
+
+def sub_categories(text: str) -> list[int]:
+    """News plus matching sector categories, and Global Markets for non-India stories."""
+    cats = [NEWS_CATEGORY]
+    for cid, rx in SUB_CATEGORIES:
+        if re.search(rx, text, re.I):
+            cats.append(cid)
+    if not re.search(INDIA_RX, text):
+        cats.append(GLOBAL_MARKETS)
+    return cats[:4]
 
 
 # Tag name -> pattern matched against the headline and body. Ordered by
@@ -778,7 +803,7 @@ def main() -> int:
             "slug": url_slug(item.title),
             "content": body,
             "status": status,
-            "categories": [NEWS_CATEGORY],
+            "categories": sub_categories(item.title + " " + body),
             "excerpt": make_excerpt(body),
             "tags": tag_ids(item.title, body),
             **({"featured_media": media_id} if media_id else {}),

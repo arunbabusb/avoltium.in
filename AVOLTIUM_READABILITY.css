@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap");
 /* ==========================================================================
    avoltium.in — reading comfort and the provenance block
    Deployed as a Code Snippet ("Avoltium Readability & Contrast") on wp_head.
@@ -526,3 +527,50 @@ a.td-social-icon-wrap[href$="#"], .tdb_header_social_icons a[href$="#"],
 .td_block_social_counter a[href$="#"] { display: none !important; }
 /* Footer placeholder links (FAQ / Contact us pointing at "#") */
 .td-footer-wrap a[href$="avoltium.in/#"], .tdb_footer_menu a[href$="#"] { display: none !important; }
+
+/* ==========================================================================
+   13. International brand system (Nov 2026)
+   Benchmark: global engineering consultancies and trade publications
+   (clean sans-serif, navy/teal palette, generous whitespace, quiet footer).
+   Inter for text, Manrope for headings. Navy #0b1f33, teal #0b8a7a, blue #1d6fd6.
+   ========================================================================== */
+:root{--av-navy:#0b1f33;--av-navy2:#0b2d4d;--av-teal:#0b8a7a;--av-blue:#1d6fd6;--av-mut:#5b6b7a;--av-bg:#f4f7fa}
+body, .td-post-content, .tdb_single_content, .td-module-meta-info, .td_block_wrap, input, textarea, select, button {
+    font-family: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif !important;
+}
+h1, h2, h3, h4, .entry-title, .td-module-title, .tdb-title-text, .td-block-title, .block-title,
+.tdb-menu > li > a, .sf-menu > li > a, .tdb-logo-text-title {
+    font-family: "Manrope", "Inter", Arial, sans-serif !important; letter-spacing: -0.01em;
+}
+.td-module-title a, .entry-title a { color: var(--av-navy) !important; }
+.td-module-title a:hover, .entry-title a:hover, .td-post-content a { color: var(--av-blue) !important; }
+
+/* Header: one calm navy bar, logo left, menu in sentence case */
+.td-header-wrap, .tdc-header-wrap, .td-header-desktop-wrap .tdc-row:first-child {
+    background: linear-gradient(90deg, var(--av-navy) 0%, var(--av-navy2) 60%, #0b4f5c 100%) !important;
+}
+.tdb-logo-text-title { font-weight: 800 !important; letter-spacing: 0.02em !important; color:#fff !important; }
+.tdb-logo-text-tagline { color: #7fe0d2 !important; font-family: "Inter", sans-serif !important; letter-spacing: 0.08em !important; }
+.tdb-menu > li > a, .sf-menu > li > a { text-transform: none !important; font-weight: 600 !important; font-size: 15px !important; }
+.tdb-menu > li > a:hover, .sf-menu > li.current-menu-item > a { color: #7fe0d2 !important; }
+.tdb-menu .sub-menu, .sf-menu .sub-menu { border-top: 3px solid var(--av-teal) !important; border-radius: 0 0 8px 8px; box-shadow: 0 12px 30px rgba(11,31,51,.12) !important; }
+.tdb-menu .sub-menu a { font-family: "Inter", sans-serif !important; text-transform: none !important; }
+
+/* Category labels and cards */
+.td-post-category, .tdb-entry-category { background: var(--av-teal) !important; border-radius: 4px; text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px !important; font-weight: 700 !important; }
+.td-module-thumb img, .entry-thumb { border-radius: 10px; }
+.td-block-title span, .block-title span, .td-block-title a { background: transparent !important; color: var(--av-navy) !important; border-bottom: 3px solid var(--av-teal); padding: 0 0 6px !important; font-weight: 800 !important; text-transform: none !important; font-size: 20px !important; }
+.td-block-title, .block-title { border-bottom: 1px solid #e3e9ef !important; }
+
+/* Footer: dark, quiet, structured */
+.td-footer-wrap, .td-footer-template-wrap, .tdc-footer-wrap, .td-sub-footer-container {
+    background: var(--av-navy) !important; color: #c9d6e2 !important;
+}
+.td-footer-wrap a, .td-footer-template-wrap a, .td-sub-footer-container a { color: #e6eef5 !important; }
+.td-footer-wrap a:hover, .td-footer-template-wrap a:hover { color: #7fe0d2 !important; }
+.td-sub-footer-container { border-top: 1px solid rgba(255,255,255,.08); font-size: 13px !important; }
+
+/* Buttons site-wide */
+.td-read-more a, .td_load_more, .tdb-s-btn, input[type=submit], .wp-block-button__link {
+    background: var(--av-teal) !important; border-radius: 8px !important; color:#fff !important; font-weight: 700 !important; text-transform: none !important;
+}
