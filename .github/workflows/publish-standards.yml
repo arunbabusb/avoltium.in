@@ -1,0 +1,34 @@
+name: Publish editorial standards page
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: 'Publish /editorial-standards/ from editorial_standards.md (false = dry run)'
+        type: boolean
+        required: true
+        default: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --quiet -r requirements.txt
+      - name: Publish
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+        run: |
+          ARGS=()
+          [ "${{ inputs.execute }}" = "true" ] && ARGS+=(--execute)
+          python publish_standards_page.py "${ARGS[@]}"
+          curl -s -X POST -u "$WP_USERNAME:$WP_APP_PASSWORD" "$WP_URL/wp-json/av/v1/purge" >/dev/null || true

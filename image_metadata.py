@@ -68,10 +68,8 @@ def is_leaked_metadata(text: str | None) -> bool:
     that merely talks about prompts is never touched.
     """
     t = _plain(text).lower()
-    if '"prompt"' not in t and "pollinations" not in t:
+    if '"prompt"' not in t:
         return False
-    if "pollinations" in t and "{" in t:
-        return True
     return any(k in t for k in _LEAK_KEYS)
 
 
