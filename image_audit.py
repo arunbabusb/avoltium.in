@@ -179,21 +179,35 @@ def discover_models() -> None:
     logger.info("Using vision models %s; image models %s", VISION_MODELS, IMAGE_MODELS)
 
 
+_DEAD: set[str] = set()
+
+
 def _gemini(model: str, payload: dict) -> dict | None:
-    for attempt in range(3):
+    """One generateContent call. A model that is missing or out of quota is
+    remembered as dead for the rest of the run instead of being retried for
+    every post — that retry loop made a 4-post test take 25 minutes."""
+    if model in _DEAD:
+        return None
+    for attempt in range(2):
         try:
             r = requests.post(GEMINI.format(model=model), params={"key": GEMINI_API_KEY},
-                              json=payload, timeout=120)
+                              json=payload, timeout=90)
         except requests.RequestException as exc:
             logger.warning("    %s: %s", model, exc)
             return None
-        if r.status_code in (429, 500, 503):
-            time.sleep(20 * (attempt + 1))
-            continue
-        if r.status_code != 200:
-            logger.warning("    %s: HTTP %s %s", model, r.status_code, r.text[:120])
+        if r.status_code == 200:
+            return r.json()
+        body = r.text[:300]
+        if r.status_code in (400, 403, 404) or (r.status_code == 429 and
+                                                ("PerDay" in body or "limit: 0" in body)):
+            logger.warning("    %s: HTTP %s — skipping this model for the run", model, r.status_code)
+            _DEAD.add(model)
             return None
-        return r.json()
+        if r.status_code in (429, 500, 503) and attempt == 0:
+            time.sleep(8)
+            continue
+        logger.warning("    %s: HTTP %s", model, r.status_code)
+        return None
     return None
 
 
@@ -207,7 +221,9 @@ def vision_check(image: bytes, title: str, summary: str) -> dict | None:
         ]}],
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
     }
-    for model in VISION_MODELS:
+    for model in list(VISION_MODELS):
+        if model in _DEAD:
+            continue
         time.sleep(CALL_GAP_S)
         data = _gemini(model, payload)
         if not data:
@@ -219,6 +235,10 @@ def vision_check(image: bytes, title: str, summary: str) -> dict | None:
                 v = v[0]
             v["relevance"] = int(v.get("relevance", 0))
             v["model"] = model
+            # Sticky: the model that answered goes first next time.
+            if VISION_MODELS[0] != model:
+                VISION_MODELS.remove(model)
+                VISION_MODELS.insert(0, model)
             return v
         except (KeyError, IndexError, ValueError, TypeError):
             continue
@@ -253,6 +273,8 @@ def generate_image(title: str, summary: str) -> bytes | None:
     payload = {"contents": [{"parts": [{"text": prompt}]}],
                "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}}
     for model in IMAGE_MODELS:
+        if model in _DEAD:
+            continue
         time.sleep(CALL_GAP_S)
         data = _gemini(model, payload)
         if not data:
@@ -336,8 +358,8 @@ def main() -> int:
         v = vision_check(img, title, summary) if img else None
         row.update(verdict=verdict(v), check=v, alt=media.get("alt_text", ""))
         report.append(row)
-        logger.info("[%s] %s  rel=%s%s%s  — %s", row["verdict"].upper(), title[:60],
-                    v and v["relevance"],
+        logger.info("[%s] %s  rel=%s (%s)%s%s  — %s", row["verdict"].upper(), title[:60],
+                    v and v["relevance"], (v or {}).get("model", "-"),
                     " WATERMARK" if v and v.get("watermark_or_logo") else "",
                     " FAKE-TEXT" if v and v.get("garbled_text") else "",
                     (v or {}).get("depicts", "")[:110])
