@@ -337,7 +337,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--execute", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="audit at most N posts (0 = all)")
-    ap.add_argument("--only", default="", help="substring filter on the title")
+    ap.add_argument("--only", default="", help="substring filter on the title; '|' separates several")
+    ap.add_argument("--force-replace", action="store_true",
+                    help="with --execute: replace every selected post's image (the audit "
+                         "already judged them), instead of re-deciding from a fresh verdict")
     args = ap.parse_args()
     if not (WP_USERNAME and WP_APP_PASSWORD and GEMINI_API_KEY):
         logger.error("Missing WP credentials or GEMINI_API_KEY")
@@ -348,7 +351,9 @@ def main() -> int:
     posts = fetch_all(s, "/posts", {"status": "publish",
                                     "_fields": "id,title,link,featured_media,excerpt,content"})
     if args.only:
-        posts = [p for p in posts if args.only.lower() in plain(p["title"]["rendered"]).lower()]
+        wanted = [w.strip().lower() for w in args.only.split("|") if w.strip()]
+        posts = [p for p in posts
+                 if any(w in plain(p["title"]["rendered"]).lower() for w in wanted)]
     if args.limit:
         posts = posts[:args.limit]
     logger.info("Auditing %d published post(s)", len(posts))
@@ -382,7 +387,7 @@ def main() -> int:
         if not args.execute or v is None:
             continue
 
-        if row["verdict"] == "replace":
+        if row["verdict"] == "replace" or (args.force_replace and args.only):
             from backfill_images import compress, upload
             for kind, data, fname, caption in candidates(title, summary):
                 cv = vision_check(data, title, summary)

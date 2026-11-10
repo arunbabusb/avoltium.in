@@ -22,6 +22,10 @@ on:
       limit:
         description: 'Max posts to audit (0 = all)'
         default: '0'
+      force_replace:
+        description: 'With execute + only: replace every selected post image'
+        type: boolean
+        default: false
 
 jobs:
   audit:
@@ -44,6 +48,7 @@ jobs:
           ARGS=(--limit "${{ inputs.limit || '0' }}")
           [ -n "$ONLY" ] && ARGS+=(--only "$ONLY")
           [ "${{ inputs.execute }}" = "true" ] && ARGS+=(--execute)
+          [ "${{ inputs.force_replace }}" = "true" ] && ARGS+=(--force-replace)
           python image_audit.py "${ARGS[@]}"
           # Scheduled report: go red if anything needs replacing.
           if [ "${{ github.event_name }}" = "schedule" ] && \
