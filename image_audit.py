@@ -302,6 +302,35 @@ def generate_image(title: str, summary: str) -> bytes | None:
     return None
 
 
+# Short photo-search subjects per article. Commons search treats a whole
+# headline as a conjunction and finds nothing; two or three words find real
+# plant photography (see generate_article._image_search_subjects).
+PHOTO_SUBJECTS = {
+    "bipolar plate": ["bipolar plate", "fuel cell stack", "electrolyser stack"],
+    "hydrogen gas drying": ["pressure swing adsorption", "adsorption dryer", "gas dryer"],
+    "oxygen side management": ["electrolysis plant", "electrolyser", "gas separator"],
+    "electrolyzer commissioning": ["electrolyser", "electrolysis plant", "hydrogen plant"],
+    "hydrogen liquefaction": ["liquid hydrogen tank", "hydrogen liquefaction", "Kawasaki hydrogen"],
+    "greenzo": ["electrolyser", "alkaline electrolyser", "hydrogen electrolyser"],
+    "thyssenkrupp": ["thyssenkrupp nucera", "alkaline electrolyser", "electrolyser"],
+    "rectifier": ["thyristor rectifier", "power rectifier", "industrial rectifier"],
+    "hydrogen pipeline": ["hydrogen pipeline", "gas pipeline construction", "pipeline welding"],
+    "gasket and sealing": ["gasket", "flange gasket", "o-ring seal"],
+    "paradip": ["Paradip Port", "Paradip", "port jetty"],
+    "data centre": ["data center", "server room", "data centre"],
+    "seashuttle": ["hydrogen ship", "gas carrier ship", "liquefied gas carrier"],
+}
+
+
+def _subjects(title: str) -> list[str]:
+    t = title.lower()
+    out = []
+    for key, subs in PHOTO_SUBJECTS.items():
+        if key in t:
+            out.extend(subs)
+    return out + [title]
+
+
 def candidates(title: str, summary: str):
     """Yield (kind, bytes, filename, caption) replacement candidates, best first."""
     import diagrams
@@ -313,11 +342,17 @@ def candidates(title: str, summary: str):
         buf = io.BytesIO()
         diagrams.render(dg).save(buf, "PNG", optimize=True)
         yield "diagram", buf.getvalue(), f"{slugify(dg.title)}.png", dg.caption
-    try:
-        hit = image_sourcing.find_image(title)
-    except Exception as exc:
-        logger.info("    photo search failed (%s)", exc)
-        hit = None
+    hit = None
+    for subject in _subjects(title):
+        try:
+            # Search on the short subject; judge relevance against the article.
+            hit = image_sourcing.find_image(subject, f"{title} {summary[:300]}")
+        except Exception as exc:
+            logger.info("    photo search failed on %r (%s)", subject, exc)
+            hit = None
+        if hit is not None:
+            logger.info("    photo found via %r: %s (%s)", subject, hit.title[:60], hit.licence)
+            break
     if hit is not None:
         try:
             data = download_image(hit.url, image_sourcing.USER_AGENT)
