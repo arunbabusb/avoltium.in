@@ -1,0 +1,61 @@
+name: Image audit (vision check of featured images)
+
+permissions:
+  contents: read
+
+# Weekly: report only, goes red if any image should be replaced.
+# Manual: optionally execute, which replaces failing images with a better
+# candidate that itself passes the check, and fixes weak alt text.
+on:
+  schedule:
+    - cron: '41 4 * * 1'   # Mondays 04:41 UTC (10:11 IST)
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: 'Replace failing images and fix weak alt text (false = report only)'
+        type: boolean
+        required: true
+        default: false
+      only:
+        description: 'Substring filter on the post title (blank = all posts)'
+        default: ''
+      limit:
+        description: 'Max posts to audit (0 = all)'
+        default: '0'
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --quiet -r requirements.txt
+      - name: Audit images
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          ARGS=(--limit "${{ inputs.limit || '0' }}")
+          [ -n "$ONLY" ] && ARGS+=(--only "$ONLY")
+          [ "${{ inputs.execute }}" = "true" ] && ARGS+=(--execute)
+          python image_audit.py "${ARGS[@]}"
+          # Scheduled report: go red if anything needs replacing.
+          if [ "${{ github.event_name }}" = "schedule" ] && \
+             python3 -c "import json,sys; sys.exit(0 if any(r.get('verdict')=='replace' for r in json.load(open('image_audit_report.json'))) else 1)"; then
+            echo "::error::Some featured images should be replaced — see the job summary"; exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: image-audit
+          path: |
+            image_audit_report.json
+            image_audit_backup.json
+          if-no-files-found: ignore
+          retention-days: 90

@@ -1,0 +1,396 @@
+#!/usr/bin/env python3
+"""Look at every featured image and judge it against its own article.
+
+Text rules cannot tell that a "mixed-bed ion exchange" article is illustrated
+with a bedroom, or that a picture carries a pollinations.ai watermark, fake
+lettering, or equipment no engineer would recognise. A vision model can, so
+this sends each featured image together with the article's title and opening
+to Gemini and asks what the picture actually shows and whether it fits.
+
+Per post the model returns: what is visible, a 0-10 relevance score, and
+flags for a visible watermark/logo, garbled text, and technically wrong or
+misleading content. From that:
+
+  replace  relevance <= 3, watermark/logo, garbled text, or technically wrong
+  review   relevance 4-5
+  ok       otherwise
+
+Dry run (default): report only, writes nothing.
+
+--execute, for each "replace" post, tries in order and keeps the first
+candidate that itself passes the same vision check (relevance >= 7, no flags):
+  1. the diagram diagrams.py defines for the title
+  2. a licensed photograph from image_sourcing
+  3. a new Gemini-generated illustration of the system the article discusses,
+     metadata stripped, captioned "AI-generated illustration"
+If none passes, the post keeps its image and is listed for a human.
+It also replaces weak alt text (empty, or just the headline) on images that
+stay, with the model's description of what is actually visible.
+
+Originals (featured_media ids, alt text) are saved to image_audit_backup.json,
+and a full report to image_audit_report.json and the job summary.
+
+Env: WP_URL, WP_USERNAME, WP_APP_PASSWORD, GEMINI_API_KEY
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import html
+import io
+import json
+import logging
+import os
+import re
+import sys
+import time
+
+import requests
+
+import image_metadata as im
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+logger = logging.getLogger("image-audit")
+
+WP_URL = (os.environ.get("WP_URL") or "https://www.avoltium.in").rstrip("/")
+WP_USERNAME = os.environ.get("WP_USERNAME") or ""
+WP_APP_PASSWORD = os.environ.get("WP_APP_PASSWORD") or ""
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") or ""
+
+READ = f"{WP_URL}/wp-json/wp/v2"
+WRITE = f"{WP_URL}/?rest_route=/wp/v2"
+GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+VISION_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"]
+IMAGE_MODELS = ["gemini-2.5-flash-image", "gemini-2.0-flash-preview-image-generation"]
+# Free-tier Gemini allows ~10-15 requests a minute; stay under it.
+CALL_GAP_S = 6.5
+ACCEPT_RELEVANCE = 7
+
+UA = {"User-Agent": "avoltium-image-audit/1.0"}
+
+VISION_PROMPT = """You are the picture editor of Avoltium, an engineering consultancy website
+about green hydrogen, electrolysers, balance of plant, pumps, valves and water treatment.
+Readers are engineers, so a wrong or fake-looking picture costs credibility.
+
+Article title: {title}
+Article opening: {summary}
+
+Judge the attached image as the featured image for THIS article.
+Return only JSON with these keys:
+  "depicts": one plain sentence saying what is actually visible,
+  "relevance": integer 0-10 (10 = shows the equipment/system/subject the article is about;
+               6-7 = a correct but generic hydrogen/energy/industrial scene;
+               3 = only loosely related; 0 = unrelated, or a literal misreading of a word
+               in the headline such as a ship for "ships" or a bed for "mixed bed"),
+  "watermark_or_logo": true if any visible watermark, stock-site mark, AI-service mark
+               (e.g. "pollinations.ai") or unrelated brand logo appears,
+  "garbled_text": true if the image contains fake, misspelled or nonsense lettering,
+               labels, gauges or numbers,
+  "technically_wrong": true if an engineer would see the equipment as physically
+               implausible or misleading for this subject,
+  "alt_text": under 125 characters, a factual description of what is visible
+               (no "image of", no marketing words),
+  "problems": short string, empty if none."""
+
+
+# ── helpers ──────────────────────────────────────────────────────────────────
+
+def session() -> requests.Session:
+    s = requests.Session()
+    s.auth = (WP_USERNAME, WP_APP_PASSWORD)
+    s.headers.update(UA)
+    return s
+
+
+def plain(text: str) -> str:
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", text or ""))).strip()
+
+
+def fetch_all(s, path: str, params: dict) -> list[dict]:
+    out, page = [], 1
+    while True:
+        r = s.get(f"{READ}{path}", params={**params, "per_page": 100, "page": page}, timeout=60)
+        if r.status_code == 400 and page > 1:
+            break
+        r.raise_for_status()
+        batch = r.json()
+        if not batch:
+            break
+        out.extend(batch)
+        if len(batch) < 100:
+            break
+        page += 1
+    return out
+
+
+def image_url(media: dict) -> str:
+    """A mid-size rendition: plenty for judging, a fraction of the bytes."""
+    sizes = (media.get("media_details") or {}).get("sizes") or {}
+    for k in ("medium_large", "large", "full"):
+        if sizes.get(k, {}).get("source_url"):
+            return sizes[k]["source_url"]
+    return media.get("source_url", "")
+
+
+def download(url: str) -> bytes | None:
+    try:
+        r = requests.get(url, headers=UA, timeout=60)
+        if r.status_code == 200 and r.headers.get("content-type", "").startswith("image/"):
+            return r.content
+    except requests.RequestException:
+        pass
+    return None
+
+
+def _gemini(model: str, payload: dict) -> dict | None:
+    for attempt in range(3):
+        try:
+            r = requests.post(GEMINI.format(model=model), params={"key": GEMINI_API_KEY},
+                              json=payload, timeout=120)
+        except requests.RequestException as exc:
+            logger.warning("    %s: %s", model, exc)
+            return None
+        if r.status_code == 429:
+            time.sleep(20 * (attempt + 1))
+            continue
+        if r.status_code != 200:
+            logger.warning("    %s: HTTP %s %s", model, r.status_code, r.text[:120])
+            return None
+        return r.json()
+    return None
+
+
+def vision_check(image: bytes, title: str, summary: str) -> dict | None:
+    """The model's verdict on `image` for this article, or None if no model answered."""
+    mime = "image/png" if image[:4] == b"\x89PNG" else "image/jpeg"
+    payload = {
+        "contents": [{"parts": [
+            {"text": VISION_PROMPT.format(title=title, summary=summary[:700])},
+            {"inline_data": {"mime_type": mime, "data": base64.b64encode(image).decode()}},
+        ]}],
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
+    }
+    for model in VISION_MODELS:
+        time.sleep(CALL_GAP_S)
+        data = _gemini(model, payload)
+        if not data:
+            continue
+        try:
+            text = data["candidates"][0]["content"]["parts"][0]["text"]
+            v = json.loads(text)
+            if isinstance(v, list):
+                v = v[0]
+            v["relevance"] = int(v.get("relevance", 0))
+            v["model"] = model
+            return v
+        except (KeyError, IndexError, ValueError, TypeError):
+            continue
+    return None
+
+
+def verdict(v: dict | None) -> str:
+    if v is None:
+        return "unchecked"
+    if (v["relevance"] <= 3 or v.get("watermark_or_logo") or v.get("garbled_text")
+            or v.get("technically_wrong")):
+        return "replace"
+    if v["relevance"] <= 5:
+        return "review"
+    return "ok"
+
+
+def passes(v: dict | None) -> bool:
+    return bool(v) and v["relevance"] >= ACCEPT_RELEVANCE and not (
+        v.get("watermark_or_logo") or v.get("garbled_text") or v.get("technically_wrong"))
+
+
+def generate_image(title: str, summary: str) -> bytes | None:
+    """A new illustration of the system the article discusses, no text in it."""
+    prompt = (
+        "Photorealistic, professional engineering photograph, 16:9 widescreen, of the "
+        f"equipment or industrial setting discussed in an article titled \"{title}\". "
+        f"Context: {summary[:400]} "
+        "Show real-looking industrial hardware an engineer would recognise. Natural lighting, "
+        "clean composition. Absolutely no text, letters, numbers, labels, logos, flags or "
+        "watermarks anywhere in the image.")
+    payload = {"contents": [{"parts": [{"text": prompt}]}],
+               "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}}
+    for model in IMAGE_MODELS:
+        time.sleep(CALL_GAP_S)
+        data = _gemini(model, payload)
+        if not data:
+            continue
+        for cand in data.get("candidates", []):
+            for part in cand.get("content", {}).get("parts", []):
+                d = part.get("inlineData") or part.get("inline_data")
+                if d and d.get("data"):
+                    return im.strip_metadata(base64.b64decode(d["data"]))
+    return None
+
+
+def candidates(title: str, summary: str):
+    """Yield (kind, bytes, filename, caption) replacement candidates, best first."""
+    import diagrams
+    import image_sourcing
+    from backfill_images import FetchError, download_image, slugify
+
+    dg = diagrams.diagram_for(title)
+    if dg is not None:
+        buf = io.BytesIO()
+        diagrams.render(dg).save(buf, "PNG", optimize=True)
+        yield "diagram", buf.getvalue(), f"{slugify(dg.title)}.png", dg.caption
+    try:
+        hit = image_sourcing.find_image(title)
+    except Exception as exc:
+        logger.info("    photo search failed (%s)", exc)
+        hit = None
+    if hit is not None:
+        try:
+            data = download_image(hit.url, image_sourcing.USER_AGENT)
+            caption = plain(hit.attribution_html()) if hit.needs_credit else ""
+            ext = "png" if hit.url.lower().endswith(".png") else "jpg"
+            yield "photo", data, f"{slugify(title)}.{ext}", caption
+        except (FetchError, requests.RequestException) as exc:
+            logger.info("    photo fetch failed (%s)", exc)
+    gen = generate_image(title, summary)
+    if gen:
+        yield "generated", gen, f"{slugify(title)}-illustration.jpg", im.GENERATED_CAPTION
+
+
+# ── main ─────────────────────────────────────────────────────────────────────
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--execute", action="store_true")
+    ap.add_argument("--limit", type=int, default=0, help="audit at most N posts (0 = all)")
+    ap.add_argument("--only", default="", help="substring filter on the title")
+    args = ap.parse_args()
+    if not (WP_USERNAME and WP_APP_PASSWORD and GEMINI_API_KEY):
+        logger.error("Missing WP credentials or GEMINI_API_KEY")
+        return 2
+
+    s = session()
+    posts = fetch_all(s, "/posts", {"status": "publish",
+                                    "_fields": "id,title,link,featured_media,excerpt,content"})
+    if args.only:
+        posts = [p for p in posts if args.only.lower() in plain(p["title"]["rendered"]).lower()]
+    if args.limit:
+        posts = posts[:args.limit]
+    logger.info("Auditing %d published post(s)", len(posts))
+
+    report, backup = [], {"featured": {}, "alt": {}}
+    replaced = alt_fixed = failed = 0
+    for p in posts:
+        title = plain(p["title"]["rendered"])
+        summary = plain(p.get("excerpt", {}).get("rendered")) or plain(p["content"]["rendered"])[:700]
+        row = {"post": p["id"], "title": title, "link": p.get("link"), "media": p.get("featured_media")}
+        if not p.get("featured_media"):
+            row["verdict"] = "no image"
+            report.append(row)
+            continue
+        r = s.get(f"{READ}/media/{p['featured_media']}", params={"context": "edit"}, timeout=45)
+        if r.status_code != 200:
+            row["verdict"] = "media unreadable"
+            report.append(row)
+            continue
+        media = r.json()
+        img = download(image_url(media))
+        v = vision_check(img, title, summary) if img else None
+        row.update(verdict=verdict(v), check=v, alt=media.get("alt_text", ""))
+        report.append(row)
+        logger.info("[%s] %s  rel=%s%s%s  — %s", row["verdict"].upper(), title[:60],
+                    v and v["relevance"],
+                    " WATERMARK" if v and v.get("watermark_or_logo") else "",
+                    " FAKE-TEXT" if v and v.get("garbled_text") else "",
+                    (v or {}).get("depicts", "")[:110])
+        if not args.execute or v is None:
+            continue
+
+        if row["verdict"] == "replace":
+            from backfill_images import compress, upload
+            for kind, data, fname, caption in candidates(title, summary):
+                cv = vision_check(data, title, summary)
+                logger.info("    candidate %s: rel=%s %s", kind, cv and cv["relevance"],
+                            "ACCEPT" if passes(cv) else "reject")
+                if not passes(cv):
+                    continue
+                try:
+                    data, mime, fname = compress(data, fname)
+                except Exception as exc:
+                    logger.info("    compress rejected candidate (%s)", exc)
+                    continue
+                if kind == "generated":
+                    data = im.strip_metadata(data)
+                mid = upload(s, data, fname, mime, (cv.get("alt_text") or title)[:125], caption)
+                if not mid:
+                    continue
+                w = s.post(f"{WRITE}/posts/{p['id']}", json={"featured_media": mid}, timeout=60)
+                if w.status_code == 200:
+                    backup["featured"][p["id"]] = p["featured_media"]
+                    row["replaced_with"] = {"kind": kind, "media": mid, "check": cv}
+                    replaced += 1
+                    logger.info("    replaced with %s (media %s)", kind, mid)
+                    break
+                failed += 1
+            else:
+                row["needs_human"] = True
+                logger.warning("    no candidate passed — left for a human")
+            continue
+
+        # Image stays: fix weak alt text with what is actually visible.
+        alt = plain(media.get("alt_text", ""))
+        if v.get("alt_text") and (not alt or alt.lower() == title.lower()
+                                  or im.is_leaked_metadata(alt)):
+            w = s.post(f"{WRITE}/media/{media['id']}", json={"alt_text": v["alt_text"][:125]},
+                       timeout=45)
+            if w.status_code == 200:
+                backup["alt"][media["id"]] = media.get("alt_text", "")
+                alt_fixed += 1
+            else:
+                failed += 1
+
+    with open("image_audit_report.json", "w", encoding="utf-8") as fh:
+        json.dump(report, fh, ensure_ascii=False, indent=1)
+    if args.execute:
+        with open("image_audit_backup.json", "w", encoding="utf-8") as fh:
+            json.dump(backup, fh, indent=1)
+        try:
+            s.post(f"{WP_URL}/wp-json/av/v1/purge", timeout=90)
+        except requests.RequestException:
+            pass
+
+    counts = {}
+    for row in report:
+        counts[row["verdict"]] = counts.get(row["verdict"], 0) + 1
+    logger.info("SUMMARY %s | replaced=%d alt_fixed=%d failed=%d", counts, replaced, alt_fixed, failed)
+    write_summary(report, counts, replaced, alt_fixed, args.execute)
+    return 1 if failed else 0
+
+
+def write_summary(report, counts, replaced, alt_fixed, executed) -> None:
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not path:
+        return
+    lines = ["# Image audit", "",
+             f"Mode: **{'EXECUTE' if executed else 'report only'}** · "
+             + " · ".join(f"{k}: {v}" for k, v in sorted(counts.items()))
+             + f" · replaced: {replaced} · alt fixed: {alt_fixed}", "",
+             "| Verdict | Article | Relevance | Flags | What the image shows |",
+             "|---|---|---|---|---|"]
+    order = {"replace": 0, "review": 1, "unchecked": 2, "no image": 3, "ok": 4}
+    for row in sorted(report, key=lambda r: order.get(r["verdict"], 5)):
+        v = row.get("check") or {}
+        flags = ", ".join(f for f, k in (("watermark", "watermark_or_logo"),
+                                         ("fake text", "garbled_text"),
+                                         ("wrong", "technically_wrong")) if v.get(k))
+        done = f" → **{row['replaced_with']['kind']}**" if row.get("replaced_with") else \
+            (" → needs human" if row.get("needs_human") else "")
+        lines.append(f"| {row['verdict']}{done} | [{row['title'][:70]}]({row.get('link')}) | "
+                     f"{v.get('relevance', '')} | {flags} | {(v.get('depicts') or '')[:120]} |")
+    with open(path, "a", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
