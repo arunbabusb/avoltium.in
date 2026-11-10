@@ -26,6 +26,7 @@ import urllib.parse
 from dotenv import load_dotenv
 
 import diagrams
+import image_metadata
 import image_sourcing
 import qc_check
 import resilient
@@ -480,7 +481,15 @@ def choose_featured_image(topic: str) -> dict | None:
     if image_bytes is None:
         return None
     print("Image: fell back to generated image.", flush=True)
-    return {"image_bytes": image_bytes, "mime": "image/jpeg", "alt": topic}
+    prompt = (TOPICS.get(topic) or {}).get("image_prompt") or ""
+    return {
+        # Pollinations embeds its whole request as JSON in the file, and
+        # WordPress copies that into the caption. Strip it before upload.
+        "image_bytes": image_metadata.strip_metadata(image_bytes),
+        "mime": "image/jpeg",
+        "alt": image_metadata.alt_from_prompt(prompt, fallback=topic),
+        "caption": image_metadata.GENERATED_CAPTION,
+    }
 
 
 def _slugify(text: str, limit: int = 48) -> str:
@@ -672,7 +681,9 @@ def upload_image_to_wp(
         json={
             "alt_text": alt or topic,
             "title": alt or topic,
-            **({"caption": caption} if caption else {}),
+            # Always sent, even empty: without it WordPress keeps whatever
+            # caption it read out of the file's own metadata.
+            "caption": caption,
         },
         timeout=30,
     )
