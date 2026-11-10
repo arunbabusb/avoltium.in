@@ -147,6 +147,8 @@ def plan_media_fix(item: dict, post_titles: dict[int, str],
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--execute", action="store_true", help="write the changes (default: dry run)")
+    ap.add_argument("--purge", action="store_true",
+                    help="purge the LiteSpeed page cache and check the live article pages")
     args = ap.parse_args()
 
     if not (WP_USERNAME and WP_APP_PASSWORD):
@@ -237,6 +239,8 @@ def main() -> int:
 
     if not args.execute:
         logger.info("DRY-RUN: nothing written. Re-run with --execute to apply.")
+        if args.purge:
+            return purge_and_verify(s, posts, media)
         return 0
 
     # ---- backup, then write -------------------------------------------
@@ -266,7 +270,49 @@ def main() -> int:
             logger.error("  post %s: HTTP %s %s", bp["id"], r.status_code, r.text[:160])
 
     logger.info("DONE — changed=%d failed=%d", changed, failed)
+    if args.purge or changed:
+        if purge_and_verify(s, posts, media):
+            failed += 1
     return 1 if failed else 0
+
+
+def purge_and_verify(s: requests.Session, posts: list[dict], media: list[dict]) -> int:
+    """Purge the page cache, then read back every article whose featured image
+    is a generated one and confirm the JSON is gone from what readers get.
+
+    The database being clean is not enough: LiteSpeed keeps serving the old
+    page until it is purged. Returns 1 if any page still shows the JSON.
+    """
+    try:
+        r = s.post(f"{WP_URL}/wp-json/av/v1/purge", timeout=90,
+                   headers={"Cache-Control": "no-cache"})
+        logger.info("cache purge: HTTP %s", r.status_code)
+    except requests.RequestException as exc:
+        logger.warning("cache purge failed (%s)", exc)
+
+    generated = {m["id"] for m in media
+                 if plain(raw(m.get("caption"))) in ("", im.GENERATED_CAPTION)}
+    to_check = [p for p in posts if p.get("status") == "publish"
+                and p.get("featured_media") in generated and p.get("link")]
+    bad = 0
+    for p in to_check:
+        try:
+            page = requests.get(p["link"], timeout=60,
+                                headers={"Cache-Control": "no-cache",
+                                         "User-Agent": "avoltium-fix-captions/1.0"}).text
+        except requests.RequestException as exc:
+            logger.warning("  could not read %s (%s)", p["link"], exc)
+            continue
+        # Only keys unique to the Pollinations request, so another plugin's
+        # inline JSON on the page cannot raise a false alarm.
+        text = html.unescape(page)
+        if any(k in text for k in ('"isMature"', '"originalPrompt"', '"trackingData"')):
+            bad += 1
+            logger.error("  STILL SHOWING JSON: %s", p["link"])
+        else:
+            logger.info("  clean: %s", p["link"])
+    logger.info("live check: %d page(s) read, %d still showing JSON", len(to_check), bad)
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":

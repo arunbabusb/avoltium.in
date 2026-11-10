@@ -33,7 +33,7 @@ jobs:
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
         run: |
           ARGS=()
-          [ "${{ inputs.execute }}" = "true" ] && ARGS+=(--execute)
+          [ "${{ inputs.execute }}" = "true" ] && ARGS+=(--execute --purge)
           python fix_image_captions.py "${ARGS[@]}"
       - name: Keep the backup of original values
         if: always() && inputs.execute
