@@ -46,12 +46,22 @@ DEFAULT_TERMS = [r"new\s*trace"]
 # phrasing that names the former employer to wording that keeps the
 # experience but drops the name.
 REPLACEMENTS: list[tuple[str, str]] = [
-    (r"Newtrace\s+(?:Pvt\.?\s*Ltd\.?|Private\s+Limited)\s*,\s*Bengaluru",
+    # About page: employer list in the intro.
+    (r"\bat\s+Newtrace\s*,\s*Xylem", "at a green hydrogen electrolyser start-up, Xylem"),
+    # About page: cost-reduction line.
+    (r"wins\s+at\s+Newtrace\s*,\s*Xylem\s+and\s+PSG",
+     "wins in green hydrogen R&amp;D and at Xylem and PSG"),
+    # Role line: "Newtrace Pvt. Ltd., Bengaluru · May 2022" / "Newtrace May 2022".
+    (r"Newtrace(?:\s+(?:Pvt\.?\s*Ltd\.?|Private\s+Limited))?\s*,\s*Bengaluru",
      "Green hydrogen electrolyser start-up, Bengaluru"),
+    (r"Newtrace(?=(?:\s|<[^>]+>|&nbsp;)*(?:[·|–-]\s*)?May\s+2022)", "Electrolyser start-up"),
+    # Article asides: "...development at Newtrace, simplifying..." - the name
+    # adds nothing, so the phrase is dropped rather than replaced.
+    (r"\s+(?:at|with)\s+Newtrace(?:\s+(?:Pvt\.?\s*Ltd\.?|Private\s+Limited))?(?=\s*[,.;:])", ""),
+    # Anything else.
     (r"(?:at|with|from)\s+Newtrace(?:\s+(?:Pvt\.?\s*Ltd\.?|Private\s+Limited))?",
      "at a green hydrogen electrolyser start-up"),
-    (r"Newtrace(?:\s+(?:Pvt\.?\s*Ltd\.?|Private\s+Limited))?",
-     "a green hydrogen start-up"),
+    (r"Newtrace(?:\s+(?:Pvt\.?\s*Ltd\.?|Private\s+Limited))?", "a green hydrogen start-up"),
 ]
 
 BACKUP_FILE = "mentions_backup.json"

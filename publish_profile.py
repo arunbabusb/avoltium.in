@@ -165,7 +165,7 @@ def build_html(include_phone: bool = False) -> str:
 
   <div class="av-role">
     <h3>Project Lead, R&amp;D — Green Hydrogen</h3>
-    <p class="av-meta">Newtrace Pvt. Ltd., Bengaluru · May 2022 – Sep 2025 · first non-founder engineer</p>
+    <p class="av-meta">Green hydrogen electrolyser start-up, Bengaluru · May 2022 – Sep 2025 · first non-founder engineer</p>
     <ul>
       <li>Led the full R&amp;D lifecycle for India's first membrane-less alkaline green
       hydrogen electrolyzer, from concept and CAD through pilot commissioning and validation.</li>
