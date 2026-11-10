@@ -16,6 +16,9 @@ on:
       term:
         description: 'Regex to search for (blank = former employer name)'
         default: ''
+      probe_url:
+        description: 'Optional page URL to show live HTML around any hit'
+        default: ''
 
 jobs:
   scan:
@@ -33,9 +36,11 @@ jobs:
           WP_USERNAME: ${{ secrets.WP_USERNAME }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           TERM_INPUT: ${{ inputs.term }}
+          PROBE_URL: ${{ inputs.probe_url }}
         run: |
           ARGS=()
           [ -n "$TERM_INPUT" ] && ARGS+=(--term "$TERM_INPUT")
+          [ -n "$PROBE_URL" ] && ARGS+=(--probe-url "$PROBE_URL")
           [ "${{ inputs.execute }}" = "true" ] && ARGS+=(--execute)
           python scan_mentions.py "${ARGS[@]}"
       - uses: actions/upload-artifact@v4

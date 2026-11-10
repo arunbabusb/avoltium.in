@@ -129,6 +129,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--term", action="append", help="regex to find (repeatable)")
     ap.add_argument("--execute", action="store_true", help="apply REPLACEMENTS")
+    ap.add_argument("--probe-url", action="append", help="also show live HTML around hits")
     args = ap.parse_args()
     rx = re.compile("|".join(f"(?:{t})" for t in (args.term or DEFAULT_TERMS)), re.I)
 
@@ -160,6 +161,43 @@ def main() -> int:
 
     # Report-only sources.
     report_only = []
+    # Theme templates (Newspaper cloud templates; endpoint from remove_demo_adspots.py)
+    try:
+        r = s.get(f"{READ}/av/v1/templates", timeout=90)
+        if r.status_code == 200 and isinstance(r.json(), dict):
+            for tid, t in r.json().items():
+                for where, txt in _with_decoded(t.get("content") or ""):
+                    if rx.search(txt):
+                        report_only.append(f"theme template {tid} '{t.get('title')}' ({where}): "
+                                           + "; ".join(contexts(txt, rx, 70)[:2]))
+        else:
+            logger.info("(theme templates endpoint: HTTP %s)", r.status_code)
+    except (requests.RequestException, ValueError):
+        pass
+    # Widgets (footer/sidebar text widgets)
+    try:
+        r = s.get(f"{READ}/wp/v2/widgets", params={"context": "edit", "per_page": 100}, timeout=60)
+        if r.status_code == 200:
+            for w in r.json():
+                blob = json.dumps(w.get("instance") or {}, ensure_ascii=False) + " " + \
+                    str((w.get("rendered") or ""))
+                if rx.search(html.unescape(blob)):
+                    report_only.append(f"widget {w.get('id')} in {w.get('sidebar')}: "
+                                       + "; ".join(contexts(blob, rx, 70)[:2]))
+        else:
+            logger.info("(widgets endpoint: HTTP %s)", r.status_code)
+    except (requests.RequestException, ValueError):
+        pass
+    # Live page HTML: shows the markup around any remaining mention, which
+    # tells you which template/widget/theme option it comes from.
+    for url in (args.probe_url or []):
+        try:
+            page = requests.get(url, timeout=60, headers={"Cache-Control": "no-cache"}).text
+            for m in rx.finditer(page):
+                a = max(0, m.start() - 700)
+                report_only.append(f"live HTML {url}:\n" + page[a:m.end() + 200])
+        except requests.RequestException as exc:
+            logger.info("(probe %s failed: %s)", url, exc)
     try:
         r = s.get(f"{READ}/code-snippets/v1/snippets", timeout=60)
         if r.status_code == 200:
@@ -224,6 +262,22 @@ def main() -> int:
         pass
     logger.info("DONE — changed=%d failed=%d", changed, failed)
     return 1 if failed else 0
+
+
+def _with_decoded(content: str):
+    """Yield ('raw', content) and every base64 shortcode attribute decoded.
+
+    tagDiv stores block text (e.g. tdm_block_inline_text description) as
+    base64 of URL-encoded text, so a plain search never sees it."""
+    import base64
+    import urllib.parse
+    yield "raw", content
+    for m in re.finditer(r'(\w+)="([A-Za-z0-9+/=]{12,})"', content):
+        try:
+            dec = urllib.parse.unquote(base64.b64decode(m.group(2)).decode("utf-8"))
+        except Exception:
+            continue
+        yield f"attr {m.group(1)}", dec
 
 
 def plain_title(it: dict) -> str:
