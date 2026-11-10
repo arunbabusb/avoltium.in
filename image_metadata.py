@@ -47,6 +47,10 @@ _STYLE_PATTERNS = [
 ]
 _STYLE_RE = re.compile(r"^\s*(?:" + "|".join(_STYLE_PATTERNS) + r")\s*$", re.I)
 
+_LEAD_STYLE_RE = re.compile(
+    r"^\s*(?:an?\s+)?(?:[\w-]+\s+){0,4}?(?:photograph(?:y)?|photo|image|picture|shot|"
+    r"illustration|render(?:ing)?)\s+of\s+", re.I)
+
 ALT_MAX_CHARS = 150
 
 
@@ -105,8 +109,11 @@ def alt_from_prompt(prompt: str, fallback: str = "") -> str:
     keeps what is actually depicted, capitalises it and cuts it at a comma
     so it never ends mid-phrase.
     """
-    parts = [p.strip() for p in re.split(r"[,;]", prompt or "") if p.strip()]
-    kept = [p for p in parts if not _STYLE_RE.match(p)]
+    # "Editorial documentary photography of <subject>" -> "<subject>"
+    prompt = _LEAD_STYLE_RE.sub("", prompt or "")
+    parts = [re.sub(r"\breal[- ]world\s+", "", p, flags=re.I).strip()
+             for p in re.split(r"[,;]", prompt) if p.strip()]
+    kept = [p for p in parts if p and not _STYLE_RE.match(p)]
     if not kept:
         return fallback.strip()
     alt = kept[0]

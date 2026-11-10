@@ -99,7 +99,8 @@ def plain(text: str) -> str:
     return html.unescape(re.sub(r"<[^>]+>", "", text or "")).strip()
 
 
-def plan_media_fix(item: dict, post_titles: dict[int, str]) -> dict | None:
+def plan_media_fix(item: dict, post_titles: dict[int, str],
+                   featured_titles: list[str] | None = None) -> dict | None:
     """The field updates one attachment needs, or None if it is clean."""
     caption = raw(item.get("caption"))
     alt = item.get("alt_text") or ""
@@ -119,18 +120,22 @@ def plan_media_fix(item: dict, post_titles: dict[int, str]) -> dict | None:
             break
 
     parent_title = post_titles.get(item.get("post") or 0, "")
-    fallback = plain(alt) if alt and not im.is_leaked_metadata(alt) else parent_title
+    # The generator set alt = title = the article title. Those are the
+    # titles of the parent post and of every post using it as featured image.
+    article_titles = {t.lower() for t in [parent_title, *(featured_titles or [])] if t}
+    fallback = plain(alt) if alt and not im.is_leaked_metadata(alt) else \
+        (parent_title or next(iter(featured_titles or []), ""))
     new_alt = im.alt_from_prompt(prompt, fallback=fallback) or fallback
 
     update = {"caption": im.GENERATED_CAPTION}
     # Alt text should describe the picture. The generator used the article
     # title, which describes the article; replace that, empty alt, or JSON.
     weak_alt = (not alt.strip() or im.is_leaked_metadata(alt)
-                or plain(alt).lower() == parent_title.lower())
+                or plain(alt).lower() in article_titles)
     if new_alt and weak_alt and new_alt != alt:
         update["alt_text"] = new_alt
     if im.is_leaked_metadata(title) or (weak_alt and plain(title).lower() in
-                                        ("", parent_title.lower(), plain(alt).lower())):
+                                        {"", plain(alt).lower(), *article_titles}):
         if new_alt and new_alt != title:
             update["title"] = new_alt
     if im.is_leaked_metadata(desc):
@@ -169,7 +174,8 @@ def main() -> int:
     # ---- media ---------------------------------------------------------
     media_plans = []
     for item in media:
-        plan = plan_media_fix(item, post_titles)
+        plan = plan_media_fix(item, post_titles,
+                              [post_titles[u["id"]] for u in featured_of.get(item["id"], [])])
         if plan:
             plan["id"] = item["id"]
             plan["post"] = item.get("post")
