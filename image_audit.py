@@ -134,12 +134,27 @@ def image_url(media: dict) -> str:
 
 
 def download(url: str) -> bytes | None:
-    try:
-        r = requests.get(url, headers=UA, timeout=60)
-        if r.status_code == 200 and r.headers.get("content-type", "").startswith("image/"):
-            return r.content
-    except requests.RequestException:
-        pass
+    for attempt in range(3):
+        try:
+            r = requests.get(url, headers=UA, timeout=60)
+            if r.status_code == 200 and r.headers.get("content-type", "").startswith("image/"):
+                return r.content
+        except requests.RequestException:
+            pass
+        time.sleep(5 * (attempt + 1))
+    return None
+
+
+def wp_get(s: requests.Session, url: str, **kw) -> requests.Response | None:
+    """GET with retries: the host drops connections under a burst of requests."""
+    for attempt in range(4):
+        try:
+            r = s.get(url, timeout=60, **kw)
+            if r.status_code < 500:
+                return r
+        except requests.RequestException as exc:
+            logger.info("    retry %s after %s", url.rsplit("/", 1)[-1], type(exc).__name__)
+        time.sleep(5 * (attempt + 1))
     return None
 
 
@@ -348,12 +363,13 @@ def main() -> int:
             row["verdict"] = "no image"
             report.append(row)
             continue
-        r = s.get(f"{READ}/media/{p['featured_media']}", params={"context": "edit"}, timeout=45)
-        if r.status_code != 200:
+        r = wp_get(s, f"{READ}/media/{p['featured_media']}", params={"context": "edit"})
+        if r is None or r.status_code != 200:
             row["verdict"] = "media unreadable"
             report.append(row)
             continue
         media = r.json()
+        time.sleep(1.5)  # be gentle with the host between posts
         img = download(image_url(media))
         v = vision_check(img, title, summary) if img else None
         row.update(verdict=verdict(v), check=v, alt=media.get("alt_text", ""))
