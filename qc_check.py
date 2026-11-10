@@ -68,6 +68,23 @@ AMBIGUOUS_HEADLINE_TERMS = {
     "stack": "electrolyzer stack, not a pile or software stack",
 }
 
+# Names that must not appear in Avoltium copy (editorial_standards.md §10).
+# The experience is described ("a green hydrogen electrolyser start-up"); the
+# former employer is not named, in articles, captions or alt text.
+FORBIDDEN_NAMES = {
+    r"new\s*trace": "former employer — describe the experience, do not name the company",
+}
+
+# Unsupported superlatives that an engineer will challenge (§10). WARN only:
+# each one needs a source in the sentence or a softer claim.
+UNSOURCED_SUPERLATIVES = [
+    r"\bworld'?s (?:first|largest|best|most efficient)\b",
+    r"\bIndia'?s (?:first|largest)\b",
+    r"\b(?:100|one hundred) ?% (?:efficient|efficiency|safe)\b",
+    r"\bzero (?:risk|maintenance)\b",
+    r"\bguarantee[sd]?\b",
+]
+
 MIN_BODY_CHARS = 2500       # below this a post reads as thin content
 MIN_IMAGE_WIDTH = 900       # featured images must survive retina/hero crops
 MAX_ASPECT_RATIO = 2.4      # ultrawide banners crop badly in card layouts
@@ -129,7 +146,28 @@ def check_content(html: str) -> list[tuple[str, str]]:
     if re.search(r"/electrolyzercalculator/|/waterconsumptioncalculator/", html):
         issues.append(("BLOCKER", "internal link missing hyphens (404)"))
 
+    for pat, why in FORBIDDEN_NAMES.items():
+        if re.search(pat, body, re.I):
+            issues.append(("BLOCKER", f"forbidden name in body: {why}"))
+
+    if _leaked_generator_json(html):
+        issues.append(("BLOCKER", "image-generator JSON in body (caption leak)"))
+
+    hit_sup = sorted({m.group(0) for p in UNSOURCED_SUPERLATIVES
+                      for m in re.finditer(p, body, re.I)})
+    if hit_sup:
+        issues.append(("WARN", f"superlative claim needs a source: {', '.join(hit_sup[:4])}"))
+
     return issues
+
+
+def _leaked_generator_json(text: str) -> bool:
+    """True when an image generator's request JSON is in `text` (§1)."""
+    try:
+        import image_metadata
+        return image_metadata.is_leaked_metadata(text)
+    except ImportError:  # qc_check must still run standalone
+        return '"isMature"' in (text or "") or '&quot;isMature&quot;' in (text or "")
 
 
 def check_title(title: str) -> list[tuple[str, str]]:
@@ -150,8 +188,20 @@ def check_image(media: dict | None, title: str) -> list[tuple[str, str]]:
         issues.append(("BLOCKER", "no featured image"))
         return issues
 
-    if not (media.get("alt_text") or "").strip():
+    alt = (media.get("alt_text") or "").strip()
+    if not alt:
         issues.append(("BLOCKER", "featured image has no alt text"))
+    elif alt.lower() == (title or "").strip().lower():
+        issues.append(("WARN", "alt text repeats the headline — describe what the image shows"))
+
+    caption = media.get("caption")
+    caption = caption.get("rendered", "") if isinstance(caption, dict) else (caption or "")
+    for field, text in (("caption", caption), ("alt text", alt)):
+        if _leaked_generator_json(text):
+            issues.append(("BLOCKER", f"featured image {field} is image-generator JSON"))
+        for pat, why in FORBIDDEN_NAMES.items():
+            if re.search(pat, text or "", re.I):
+                issues.append(("BLOCKER", f"forbidden name in image {field}: {why}"))
 
     d = media.get("media_details") or {}
     w, h = d.get("width"), d.get("height")

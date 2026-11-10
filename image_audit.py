@@ -143,6 +143,42 @@ def download(url: str) -> bytes | None:
     return None
 
 
+def discover_models() -> None:
+    """Replace the model lists with what this API key can actually call.
+
+    Hard-coded model names go stale: by Nov 2026 gemini-2.0-flash and
+    gemini-2.5-flash both answered 404. ListModels is the source of truth.
+    """
+    global VISION_MODELS, IMAGE_MODELS
+    try:
+        r = requests.get("https://generativelanguage.googleapis.com/v1beta/models",
+                         params={"key": GEMINI_API_KEY, "pageSize": 200}, timeout=30)
+        models = [m for m in r.json().get("models", [])
+                  if "generateContent" in m.get("supportedGenerationMethods", [])]
+    except (requests.RequestException, ValueError):
+        logger.warning("ListModels failed; keeping the built-in model names")
+        return
+    names = [m["name"].split("/", 1)[-1] for m in models]
+    logger.info("Gemini models available: %s", ", ".join(names))
+
+    def rank(n: str) -> tuple:
+        ver = [int(x) for x in re.findall(r"(\d+)(?:\.(\d+))?", n)[0] if x] if re.search(r"\d", n) else [0]
+        return (("preview" not in n and "exp" not in n), "latest" in n, ver)
+
+    skip = ("image", "tts", "audio", "live", "embedding", "thinking", "native", "lite", "computer", "robotics")
+    vision = sorted((n for n in names if "flash" in n and not any(k in n for k in skip)),
+                    key=rank, reverse=True)
+    lite = sorted((n for n in names if "flash-lite" in n and "image" not in n), key=rank, reverse=True)
+    pro = sorted((n for n in names if "pro" in n and not any(k in n for k in skip)), key=rank, reverse=True)
+    image = sorted((n for n in names if "image" in n and ("flash" in n or "gemini" in n)
+                    and "imagen" not in n), key=rank, reverse=True)
+    if vision or lite or pro:
+        VISION_MODELS = (vision[:3] + lite[:1] + pro[:1]) or VISION_MODELS
+    if image:
+        IMAGE_MODELS = image[:3]
+    logger.info("Using vision models %s; image models %s", VISION_MODELS, IMAGE_MODELS)
+
+
 def _gemini(model: str, payload: dict) -> dict | None:
     for attempt in range(3):
         try:
@@ -151,7 +187,7 @@ def _gemini(model: str, payload: dict) -> dict | None:
         except requests.RequestException as exc:
             logger.warning("    %s: %s", model, exc)
             return None
-        if r.status_code == 429:
+        if r.status_code in (429, 500, 503):
             time.sleep(20 * (attempt + 1))
             continue
         if r.status_code != 200:
@@ -270,6 +306,7 @@ def main() -> int:
         logger.error("Missing WP credentials or GEMINI_API_KEY")
         return 2
 
+    discover_models()
     s = session()
     posts = fetch_all(s, "/posts", {"status": "publish",
                                     "_fields": "id,title,link,featured_media,excerpt,content"})
