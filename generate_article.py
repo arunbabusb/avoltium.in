@@ -64,258 +64,216 @@ if not all([WP_URL, WP_USERNAME, WP_APP_PASSWORD, GEMINI_API_KEY]):
 auth = (WP_USERNAME, WP_APP_PASSWORD)
 headers = {"Content-Type": "application/json"}
 
-# Each topic maps to:
-#   - image_prompt : highly specific photorealistic Pollinations prompt
-#   - categories   : WordPress category IDs (from site's category list)
+# The topic backlog, in publishing order. Each run takes the FIRST topic that
+# has no post yet (published or draft), so the order is the priority order.
 #
-# WP category IDs:
-#   8  = Electrolyzer Technology
-#   9  = Balance of Plant (BOP)
-#   10 = Green Hydrogen
-#   12 = Technical Articles
-#   15 = Water Treatment Systems
-#   29 = Pumps & Valves
+# Why these topics: they are the searches Google Search Console already shows
+# avoltium.in for (Aug–Nov 2026) without a strong page to rank, plus Arun's own
+# fields (pumps, valves, relief valves, DFMEA, VA/VE) and AI-for-engineering.
+# No news, no announcements: every topic is an evergreen "how to / what is"
+# question an engineer types into Google.
+#
+# Each topic maps to:
+#   - query        : the search query the article must answer (title, first
+#                    paragraph and one H2 carry it)
+#   - image_query  : short photo-search subject(s) for a licensed photo
+#   - image_prompt : fallback prompt for a generated image (no text/logos)
+#   - categories   : WordPress category IDs
+#
+# WP category IDs (checked 12 Nov 2026):
+#   59 = Technical Guides (parent)      86 = Electrolyser Technology
+#   87 = Balance of Plant               15 = Water Treatment
+#   29 = Pumps & Valves                 88 = Hydrogen Economics
+#   90 = AI for Engineering
+_ENG_PHOTO = "photorealistic industrial engineering photograph, no text, no logos, no people's faces"
+_FLAT = "clean flat vector illustration, engineering theme, no text, no logos"
+
 TOPICS = {
-    "Next-Generation PEM Electrolyzer Architectures and Efficiency Gains": {
-        "image_prompt": (
-            "PEM proton exchange membrane electrolyzer stack cutaway cross-section, "
-            "showing iridium oxide anode catalyst layer, Nafion membrane, platinum cathode, "
-            "titanium porous transport layer PTL, bipolar flow field plates, "
-            "professional industrial product photography, photorealistic, white studio background, "
-            "ultra high detail, engineering precision"
-        ),
-        "categories": [8, 12],
+    "How to Size an Electrolyzer for an Industrial Plant": {
+        "query": "how to size an electrolyzer for an industrial plant",
+        "image_query": ["electrolysis plant", "hydrogen plant"],
+        "image_prompt": f"large industrial water electrolyzer hall with stacks, piping and gas separators, {_ENG_PHOTO}",
+        "categories": [86, 59],
     },
-    "Alkaline vs PEM Electrolysis: Scaling for Gigawatt Green Hydrogen Projects": {
-        "image_query": "electrolysis plant",
-        "image_prompt": (
-            "large scale industrial alkaline electrolyzer plant interior, "
-            "tall cylindrical bipolar electrolytic cells KOH solution, "
-            "stainless steel piping manifolds diaphragm separators, "
-            "side-by-side with compact PEM electrolyzer stack, "
-            "professional engineering photography, photorealistic industrial facility"
-        ),
-        "categories": [8, 10, 12],
+    "AEM Water Electrolysis Explained for Engineers": {
+        "query": "anion exchange membrane water electrolysis",
+        "image_query": ["electrolyser stack"],
+        "image_prompt": f"compact anion exchange membrane electrolyser stack on a laboratory test bench, {_ENG_PHOTO}",
+        "categories": [86, 59],
     },
-    "Ultrapure Water Demand and Reverse Osmosis (RO) Optimization in Hydrogen Hubs": {
-        "image_query": "reverse osmosis plant",
-        "image_prompt": (
-            "industrial reverse osmosis water treatment skid for green hydrogen plant, "
-            "rows of white cylindrical RO pressure vessels with blue end caps, "
-            "high-pressure centrifugal pumps, electrodeionization EDI polishing unit, "
-            "ultrapure water conductivity analyzers, stainless steel piping, "
-            "professional industrial photography, photorealistic"
-        ),
-        "categories": [15, 12],
+    "Natural Hydrogen Explained: Origin, Exploration, Purity": {
+        "query": "natural hydrogen",
+        "image_query": ["drilling rig"],
+        "image_prompt": f"onshore exploration drilling rig in open landscape at dawn, {_ENG_PHOTO}",
+        "categories": [88, 59],
     },
-    "Balance of Plant (BOP) Strategies for Large-Scale Green Hydrogen Facilities": {
-        "image_prompt": (
-            "green hydrogen facility balance of plant BOP equipment skid, "
-            "industrial centrifugal pumps heat exchangers pressure vessels piping manifolds "
-            "control valves instrumentation transmitters, P&ID diagram visible, "
-            "complex industrial piping and equipment, professional engineering photography, photorealistic"
-        ),
-        "categories": [9, 12],
+    "PEM Electrolyser Balance of Plant: Component Guide": {
+        "query": "pem electrolyser balance of plant",
+        "image_query": ["industrial piping", "process plant piping"],
+        "image_prompt": f"PEM electrolyser balance of plant skid with pumps, heat exchanger, deionizer and gas-liquid separators, {_ENG_PHOTO}",
+        "categories": [87, 59],
     },
-    "Cooling Systems and Thermal Management in Industrial Electrolyzers": {
-        "image_prompt": (
-            "industrial plate heat exchanger and cooling tower system for electrolyzer thermal management, "
-            "large stainless steel gasketed plate heat exchangers, cooling water pumps, "
-            "expansion vessels, temperature and flow instrumentation, "
-            "industrial facility background, professional engineering photography, photorealistic"
-        ),
-        "categories": [8, 12],
+    "Fuel Cell Balance of Plant: Subsystems Explained": {
+        "query": "fuel cell balance of plant",
+        "image_query": ["fuel cell"],
+        "image_prompt": f"stationary hydrogen fuel cell power module with air blower, humidifier and cooling loop, {_ENG_PHOTO}",
+        "categories": [87, 59],
     },
-    "Grid Integration and Renewable Energy Coupling for Intermittent Electrolysis": {
-        "image_prompt": (
-            "solar photovoltaic farm and offshore wind turbines connected to green hydrogen "
-            "electrolysis plant, high-voltage transmission lines, power electronics rectifiers inverters, "
-            "step-down transformers, aerial drone view of hybrid energy facility, "
-            "professional industrial photography, photorealistic"
-        ),
-        "categories": [10, 12],
+    "TOC in Electrolyser Feedwater: Limits and Removal": {
+        "query": "total organic carbon electrolyser feedwater",
+        "image_query": ["water treatment plant", "reverse osmosis plant"],
+        "image_prompt": f"ultrapure water treatment skid with TOC analyser and UV reactor, {_ENG_PHOTO}",
+        "categories": [15, 59],
     },
-    "Compressor Technologies for High-Pressure Green Hydrogen Storage": {
-        "image_prompt": (
-            "industrial diaphragm compressor for high-pressure hydrogen gas compression, "
-            "metal diaphragm compressor head with stainless steel housing, crankcase assembly, "
-            "high-pressure hydrogen piping fittings pressure gauges safety relief valves, "
-            "350 bar 700 bar storage system, professional industrial product photography, photorealistic"
-        ),
-        "categories": [12],
+    "Hydrogen Refuelling Station Design Basics": {
+        "query": "hydrogen refuelling station design",
+        "image_query": ["hydrogen fueling station", "hydrogen station"],
+        "image_prompt": f"hydrogen refuelling station forecourt with dispensers and storage cascade, {_ENG_PHOTO}",
+        "categories": [87, 59],
     },
-    "Materials Engineering for Electrolyzer Degradation Mitigation": {
-        "image_prompt": (
-            "scanning electron microscope SEM micrograph of PEM electrolyzer membrane electrode assembly MEA, "
-            "iridium catalyst nanoparticles on carbon support Nafion ionomer, "
-            "platinum cathode degradation cracks, high-magnification scientific materials research image, "
-            "realistic laboratory electron microscopy photography"
-        ),
-        "categories": [8, 12],
+    "Electrical Balance of Plant for Electrolysers": {
+        "query": "electrical balance of plant electrolyser",
+        "image_query": ["electrical substation", "transformer substation"],
+        "image_prompt": f"medium voltage transformer and rectifier room feeding an electrolyser plant, {_ENG_PHOTO}",
+        "categories": [87, 59],
     },
-    "Centrifugal vs Diaphragm Pumps for Electrolyte Circulation in Alkaline Electrolyzers": {
-        "image_prompt": (
-            "industrial centrifugal pump and diaphragm metering pump side by side on skid, "
-            "stainless steel casings, KOH electrolyte circulation piping, pressure gauges, "
-            "mechanical seals, professional industrial product photography, photorealistic"
-        ),
-        "categories": [29, 8, 12],
+    "Electrolyser Efficiency Calculation: kWh/kg Explained": {
+        "query": "electrolyser efficiency calculation",
+        "image_query": ["electrolysis plant"],
+        "image_prompt": f"engineer's desk with calculator, process datasheet and electrolyser plant in background, {_ENG_PHOTO}",
+        "categories": [86, 59],
     },
-    "Control Valve Selection and Sizing for High-Purity Hydrogen Service": {
-        "image_prompt": (
-            "precision control valves for hydrogen gas service, stainless steel globe valve "
-            "with pneumatic actuator and positioner, high-purity gas piping installation, "
-            "instrumentation, professional industrial product photography, photorealistic"
-        ),
-        "categories": [29, 12],
+    "Alkaline vs PEM Electrolyser: Engineering Comparison": {
+        "query": "alkaline vs pem electrolyzer",
+        "image_query": ["electrolysis plant", "hydrogen plant"],
+        "image_prompt": f"two industrial electrolyser types side by side in a plant hall, {_ENG_PHOTO}",
+        "categories": [86, 59],
     },
-    "Electrodeionization (EDI) vs Mixed-Bed Polishing for Electrolyzer Feedwater": {
-        "image_prompt": (
-            "electrodeionization EDI modules and mixed-bed ion exchange polishing vessels in "
-            "ultrapure water treatment room, resistivity meters, stainless piping, "
-            "clean industrial water plant, professional photography, photorealistic"
-        ),
-        "categories": [15, 12],
+    "RO Sizing for Electrolyser Feedwater: Worked Example": {
+        "query": "reverse osmosis sizing",
+        "image_query": ["reverse osmosis plant"],
+        "image_prompt": f"reverse osmosis skid with rows of white pressure vessels and high-pressure pump, {_ENG_PHOTO}",
+        "categories": [15, 59],
     },
-    "Hydrogen Gas Drying Technologies: PSA, TSA and Membrane Dehumidification": {
-        "image_prompt": (
-            "twin tower pressure swing adsorption PSA hydrogen gas dryer skid with desiccant "
-            "vessels, switching valves, dew point analyzers, industrial gas processing plant, "
-            "professional engineering photography, photorealistic"
-        ),
-        "categories": [10, 12],
+    "Pressure Relief Valve Sizing (API 520) Explained": {
+        "query": "relief valve sizing api 520",
+        "image_query": ["safety valve", "relief valve"],
+        "image_prompt": f"spring-loaded pressure relief valve installed on process piping, {_ENG_PHOTO}",
+        "categories": [29, 59],
     },
-    "Stack Lifetime Extension: Voltage Cycling Protocols and Degradation Diagnostics": {
-        "image_prompt": (
-            "electrolyzer stack test bench with electrical measurement instrumentation, "
-            "voltage monitoring cables on cell terminals, data acquisition system screens showing "
-            "polarization curves, laboratory test facility, professional photography, photorealistic"
-        ),
-        "categories": [8, 12],
+    "NPSH Explained: How to Avoid Pump Cavitation": {
+        "query": "npsh calculation",
+        "image_query": ["centrifugal pump"],
+        "image_prompt": f"industrial centrifugal pump with suction piping on a plant floor, {_ENG_PHOTO}",
+        "categories": [29, 59],
     },
-    "Oxygen Side Management and Safety Systems in Large Electrolyzer Plants": {
-        "image_prompt": (
-            "industrial oxygen gas handling system at electrolyzer plant, gas-liquid separator "
-            "vessels, flame arrestors, oxygen analyzers, safety relief valves, vent stacks, "
-            "professional industrial photography, photorealistic"
-        ),
-        "categories": [8, 9, 12],
+    "Control Valve Selection for Hydrogen Service": {
+        "query": "control valve selection hydrogen service",
+        "image_query": ["control valve"],
+        "image_prompt": f"globe control valve with pneumatic actuator on stainless steel piping, {_ENG_PHOTO}",
+        "categories": [29, 59],
     },
-    "Seawater Desalination Integration for Coastal Green Hydrogen Projects": {
-        "image_query": "seawater desalination plant",
-        "image_prompt": (
-            "coastal seawater desalination plant feeding green hydrogen facility, reverse osmosis "
-            "trains, seawater intake structures, ocean in background with wind turbines, "
-            "aerial industrial photography, photorealistic"
-        ),
-        "categories": [15, 10, 12],
+    "Hydrogen Embrittlement and Piping Material Selection": {
+        "query": "hydrogen embrittlement piping",
+        "image_query": ["stainless steel pipe", "industrial piping"],
+        "image_prompt": f"orbital-welded stainless steel hydrogen piping with supports, {_ENG_PHOTO}",
+        "categories": [87, 59],
     },
-    "AEM Electrolyzers: Bridging the Cost Gap Between Alkaline and PEM": {
-        "image_prompt": (
-            "compact anion exchange membrane AEM electrolyzer module, modern laboratory prototype "
-            "stack with polymer membrane cells, nickel-based electrodes, clean tech workshop, "
-            "professional product photography, photorealistic"
-        ),
-        "categories": [8, 12],
+    "ASME B31.12 Explained: Hydrogen Piping Code": {
+        "query": "asme b31.12",
+        "image_query": ["industrial piping"],
+        "image_prompt": f"hydrogen piping spools in a fabrication shop awaiting inspection, {_ENG_PHOTO}",
+        "categories": [87, 59],
     },
-    "Hydrogen Leak Detection and Ventilation Design for Indoor Electrolyzer Rooms": {
-        "image_prompt": (
-            "hydrogen safety instrumentation in industrial electrolyzer room, gas detector heads "
-            "mounted near ceiling, ventilation ducting, emergency shutoff panels, ATEX rated "
-            "equipment, professional industrial photography, photorealistic"
-        ),
-        "categories": [9, 12],
+    "ISO 14687 Hydrogen Purity Grades Explained": {
+        "query": "iso 14687",
+        "image_query": ["gas chromatograph", "laboratory analyser"],
+        "image_prompt": f"gas analysis laboratory with chromatograph and hydrogen sample cylinders, {_ENG_PHOTO}",
+        "categories": [86, 59],
     },
-    "Power Electronics for Electrolysis: Rectifier Topologies and Harmonic Mitigation": {
-        "image_prompt": (
-            "high-current thyristor rectifier cabinets for electrolysis plant power supply, "
-            "busbars, transformer connections, power electronics hall, electrical engineering "
-            "installation, professional industrial photography, photorealistic"
-        ),
-        "categories": [9, 12],
+    "Hazardous Area Classification for Electrolyser Rooms": {
+        "query": "hazardous area classification hydrogen",
+        "image_query": ["gas detector"],
+        "image_prompt": f"electrolyser room with hydrogen gas detectors, ventilation ducts and Ex-rated equipment, {_ENG_PHOTO}",
+        "categories": [87, 59],
     },
-    "Waste Heat Recovery from Electrolyzers for District Heating and Process Use": {
-        "image_query": "heat exchanger",
-        "image_prompt": (
-            "industrial waste heat recovery system with plate heat exchangers and insulated hot "
-            "water piping connecting electrolyzer plant to district heating network, pumps and "
-            "control valves, professional engineering photography, photorealistic"
-        ),
-        "categories": [9, 10, 12],
+    "Mechanical Seal Selection for Process Pumps": {
+        "query": "mechanical seal selection",
+        "image_query": ["mechanical seal", "centrifugal pump"],
+        "image_prompt": f"close-up of a cartridge mechanical seal on a process pump shaft, {_ENG_PHOTO}",
+        "categories": [29, 59],
     },
-    "Green Ammonia Synthesis: Coupling Haber-Bosch with Intermittent Electrolysis": {
-        "image_prompt": (
-            "green ammonia synthesis plant with Haber-Bosch reactor columns, high-pressure "
-            "synthesis loop piping, ammonia storage spheres, adjacent electrolyzer building and "
-            "renewable energy, aerial industrial photography, photorealistic"
-        ),
-        "categories": [10, 12],
+    "Positive Displacement vs Centrifugal Pumps": {
+        "query": "positive displacement vs centrifugal pump",
+        "image_query": ["gear pump", "centrifugal pump"],
+        "image_prompt": f"lobe pump and centrifugal pump side by side in a pump test bay, {_ENG_PHOTO}",
+        "categories": [29, 59],
     },
-    "Water Quality Monitoring Instrumentation for Ultrapure Electrolyzer Feed": {
-        "image_prompt": (
-            "online water quality analyzer panel with conductivity resistivity TOC and silica "
-            "analyzers, sample lines, digital displays, ultrapure water plant instrumentation, "
-            "professional industrial photography, photorealistic"
-        ),
-        "categories": [15, 12],
+    "Valve Selection Guide: Gate, Globe, Ball, Butterfly": {
+        "query": "valve selection guide",
+        "image_query": ["industrial valves"],
+        "image_prompt": f"assorted industrial gate, globe, ball and butterfly valves on a workshop bench, {_ENG_PHOTO}",
+        "categories": [29, 59],
     },
-    "Bipolar Plate Materials and Coatings: Titanium, Stainless and Beyond": {
-        "image_prompt": (
-            "precision machined titanium bipolar plates for electrolyzer stack with flow field "
-            "channels, gold and platinum coated samples, metallurgical laboratory setting, "
-            "macro product photography, photorealistic, high detail"
-        ),
-        "categories": [8, 12],
+    "Water Consumption of Green Hydrogen Production": {
+        "query": "water consumption green hydrogen",
+        "image_query": ["water treatment plant"],
+        "image_prompt": f"water treatment and storage tanks beside an electrolyser plant, {_ENG_PHOTO}",
+        "categories": [15, 59],
     },
-    "Hydrogen Storage Options Compared: Compressed Gas, Liquid and Metal Hydrides": {
-        "image_query": "hydrogen storage tank",
-        "image_prompt": (
-            "hydrogen storage comparison scene, high-pressure composite cylinders, cryogenic "
-            "liquid hydrogen tank, metal hydride storage modules, industrial gas facility, "
-            "professional industrial photography, photorealistic"
-        ),
-        "categories": [10, 12],
+    "Gas-Liquid Separator Design for Electrolysers": {
+        "query": "gas liquid separator design",
+        "image_query": ["pressure vessel"],
+        "image_prompt": f"vertical gas-liquid separator vessels with level instruments in an electrolyser plant, {_ENG_PHOTO}",
+        "categories": [87, 59],
     },
-    "Electrolyzer Plant Commissioning: FAT, SAT and Performance Test Protocols": {
-        "image_prompt": (
-            "engineers commissioning electrolyzer plant, checking instrumentation and control "
-            "panels, test documentation, industrial control room and plant floor, "
-            "professional engineering photography, photorealistic"
-        ),
-        "categories": [9, 12],
+    "Hydrogen Storage Tank Types I to IV Explained": {
+        "query": "type 4 hydrogen tank",
+        "image_query": ["hydrogen tank", "gas cylinders"],
+        "image_prompt": f"composite hydrogen pressure vessels on a test rack, {_ENG_PHOTO}",
+        "categories": [87, 59],
     },
-    "LCOH Deep Dive: Sensitivity of Hydrogen Cost to Electricity Price and Capacity Factor": {
-        "image_prompt": (
-            "green hydrogen plant at sunset with solar farm and transmission lines, "
-            "large industrial electrolyzer buildings, economic energy infrastructure scene, "
-            "aerial photography, photorealistic"
-        ),
-        "categories": [10, 12],
+    "Waste Heat Recovery from Electrolysers": {
+        "query": "electrolyser waste heat recovery",
+        "image_query": ["heat exchanger"],
+        "image_prompt": f"plate heat exchanger and cooling water piping in an electrolyser plant, {_ENG_PHOTO}",
+        "categories": [87, 59],
     },
-    "Membrane Technologies in Water Treatment: UF, RO and EDI Train Design for Hydrogen Plants": {
-        "image_query": "water treatment plant",
-        "image_prompt": (
-            "complete membrane water treatment train, ultrafiltration modules, reverse osmosis "
-            "pressure vessels, EDI stacks in series, stainless steel piping and instrumentation, "
-            "modern water treatment hall, professional photography, photorealistic"
-        ),
-        "categories": [15, 12],
+    "Green Ammonia Plant Design: Electrolysis to Haber-Bosch": {
+        "query": "green ammonia plant",
+        "image_query": ["ammonia plant", "chemical plant"],
+        "image_prompt": f"ammonia synthesis plant with reactors and storage spheres, {_ENG_PHOTO}",
+        "categories": [88, 59],
     },
-    "Gasket and Sealing Technology for High-Pressure Alkaline Stacks": {
-        "image_prompt": (
-            "industrial gaskets and sealing components for electrolyzer cell stack assembly, "
-            "PTFE and elastomer gaskets, flange faces, torque tools, assembly workshop bench, "
-            "macro product photography, photorealistic"
-        ),
-        "categories": [8, 29, 12],
+    "Predictive Maintenance for Pumps Using AI": {
+        "query": "predictive maintenance pumps ai",
+        "image_query": ["centrifugal pump"],
+        "image_prompt": f"industrial pump with vibration sensors and a data dashboard concept, {_FLAT}",
+        "categories": [90],
     },
-    "Piping Material Selection for Hydrogen Service: Embrittlement and Code Compliance": {
-        "image_prompt": (
-            "stainless steel hydrogen piping installation with orbital welded joints, pipe "
-            "supports, material test certificates, ASME code stamped spools, industrial "
-            "construction site, professional photography, photorealistic"
-        ),
-        "categories": [9, 29, 12],
+    "Digital Twins for Electrolyser Plants": {
+        "query": "electrolyzer digital twin",
+        "image_query": [],
+        "image_prompt": f"digital twin of an electrolyser plant, process model overlay, {_FLAT}",
+        "categories": [90],
+    },
+    "AI-Assisted Design Review for Mechanical Engineers": {
+        "query": "ai design review engineering",
+        "image_query": [],
+        "image_prompt": f"engineering drawing being reviewed with highlighted checks, {_FLAT}",
+        "categories": [90],
+    },
+    "DFMEA for Mechanical Engineers: A Practical Guide": {
+        "query": "dfmea",
+        "image_query": [],
+        "image_prompt": f"risk matrix and mechanical assembly exploded view, {_FLAT}",
+        "categories": [59],
+    },
+    "Value Engineering (VA/VE) for Industrial Equipment": {
+        "query": "value engineering va ve",
+        "image_query": [],
+        "image_prompt": f"cost breakdown chart beside an industrial pump assembly, {_FLAT}",
+        "categories": [59],
     },
 }
 
@@ -730,19 +688,21 @@ def fetch_existing_titles() -> set[str]:
 def pick_topic() -> tuple[str, str]:
     """Pick a topic not yet covered on the site.
 
-    Returns (topic_key, post_title). If every topic already has an article,
-    reuse a random topic with a dated 'Engineering Review' title so the post
-    title is still unique.
+    Returns (topic_key, post_title): the first topic in TOPICS order with no
+    post yet (any status). Exits without publishing when all are covered.
     """
     existing = fetch_existing_titles()
     unused = [t for t in TOPICS if _normalize_title(t) not in existing]
     if unused:
-        topic = random.choice(unused)
+        # First unused, not random: TOPICS is in priority order.
+        topic = unused[0]
         return topic, topic
-    import datetime
-    topic = random.choice(list(TOPICS.keys()))
-    stamp = datetime.date.today().strftime("%B %Y")
-    return topic, f"{topic}: {stamp} Engineering Review"
+    # No dated "Engineering Review" re-runs of old topics: a second article on
+    # the same subject is the near-duplicate content Google and AdSense
+    # penalise. Stop cleanly and ask for more topics instead.
+    print("Topic backlog is used up — add new topics to TOPICS in generate_article.py. "
+          "Nothing published today.", flush=True)
+    exit(0)
 
 
 def make_excerpt(html: str) -> str:
@@ -756,22 +716,51 @@ def make_excerpt(html: str) -> str:
 
 def build_gemini_prompt(topic: str) -> str:
     """The full drafting prompt for one topic, formatting rules included."""
-    return f"""You are Arun, the Chief Engineer at Avoltium.
-Write a highly technical, professional 1,200-word engineering article on: "{topic}".
+    query = (TOPICS.get(topic) or {}).get("query") or topic
+    return f"""You are writing for Avoltium (avoltium.in), an independent engineering & AI consultancy run by
+Arun Babu, a mechanical engineer with 15+ years in R&D and new product development across pumps
+(lobe, AODD, gear, screw, centrifugal), valves (relief, globe, gate), water treatment and green
+hydrogen electrolysers and their balance of plant. Readers are practising engineers, buyers and
+students worldwide (not only India).
+
+Write an original, practical engineering guide titled: "{topic}".
+It must be the most useful page on the web for the Google search: "{query}".
+
+=== CONTENT RULES (STRICTLY FOLLOW ALL) ===
+
+A. Answer the search question plainly in the first 100 words (inside the Engineering Insight box
+   below), then go deeper. Use the exact phrase "{query}" naturally in the first paragraph and in
+   one <h2>.
+B. Length 1,500–2,000 words. Clear <h2>/<h3> structure. Include:
+   - at least one HTML <table> (comparison, typical values or selection criteria),
+   - a worked example or step-by-step calculation with units wherever the topic allows,
+   - an <h2>Checklist for engineers</h2> section as a <ul>,
+   - an <h2>Frequently asked questions</h2> section with 3–4 questions people actually search,
+     each as <h3> + short answer paragraph.
+C. Accuracy: every number needs units and a basis (e.g. "at 80 °C", "per kg H<sub>2</sub>").
+   Give typical ranges rather than single "exact" figures. Cite standards by number and edition
+   (e.g. API 520 Part I, ISO 22734:2019) and explain them in your own words — never quote standard text.
+   If something is uncertain or varies by vendor, say so.
+D. Honesty: do NOT invent case studies, client names, projects, test results, quotes, statistics,
+   or personal anecdotes ("in my 15 years…"). No fake testimonials. No blockquotes of made-up quotes.
+   Do NOT name Newtrace, ONGC or BPCL. No phone numbers.
+E. No news, no company announcements, no hype. Evergreen, engineer-to-engineer, plain English.
+F. End with a short paragraph inviting readers with a specific problem to contact Avoltium
+   (do not add links; the site adds them).
 
 === FORMATTING RULES (STRICTLY FOLLOW ALL) ===
 
-1. Output raw HTML only. Do NOT wrap the response in ```html or ``` code fences.
+1. Output raw HTML only. Do NOT wrap the response in ```html or ``` code fences. Do not repeat the title as an <h1>.
 
-2. Start immediately with a styled Engineering Insight box using this EXACT HTML:
-   <div style="background-color: #f8f9fa; border-left: 4px solid #0056b3; padding: 15px; margin-bottom: 20px;"><strong>Engineering Insight:</strong> [Key takeaway]</div>
+2. Start immediately with a styled Engineering Insight box using this EXACT HTML (its text is the
+   2–3 sentence direct answer to "{query}", under 300 characters):
+   <div style="background-color: #f8f9fa; border-left: 4px solid #0056b3; padding: 15px; margin-bottom: 20px;"><strong>Engineering Insight:</strong> [Direct answer]</div>
 
-3. Use <h2> and <h3> for all subheadings.
+3. Use <h2> and <h3> for all subheadings. Tables: <table style="width: 100%; border-collapse: collapse;"> with
+   <th style="border: 1px solid #ccc; padding: 8px; background-color: #f2f2f2;"> and
+   <td style="border: 1px solid #ccc; padding: 8px;">.
 
-4. Include at least two blockquotes using this EXACT style:
-   <blockquote style="font-size: 1.2em; font-style: italic; color: #555; border-left: 3px solid #ccc; padding-left: 15px; margin: 20px 0;">"[Quote]"</blockquote>
-
-5. INLINE CSS RULES — CRITICAL:
+4. INLINE CSS RULES — CRITICAL:
    - ALWAYS use full hyphenated CSS property names in style attributes:
      ✓ background-color  ✗ backgroundcolor or backgroundColor
      ✓ border-left       ✗ borderleft
@@ -779,23 +768,16 @@ Write a highly technical, professional 1,200-word engineering article on: "{topi
      ✓ font-size         ✗ fontsize
      ✓ font-weight       ✗ fontweight
      ✓ border-radius     ✗ borderradius
-     ✓ justify-content   ✗ justifycontent
-     ✓ space-between     ✗ spacebetween
+     ✓ border-collapse   ✗ bordercollapse
    - NEVER output <style> tags, CSS blocks, or @media rules. Inline styles only.
 
-6. SCIENTIFIC NOTATION RULES — CRITICAL:
+5. SCIENTIFIC NOTATION RULES — CRITICAL:
    - NEVER use LaTeX syntax: no backslashes (\\), no dollar signs ($), no \\Delta, \\eta, etc.
    - Use Unicode symbols directly: η (efficiency), Δ (delta), Ω (ohm), α, β, μ, °C
-   - Chemical formulas: use HTML sub/sup tags → H<sub>2</sub>O, O<sub>2</sub>, CO<sub>2</sub>, H<sub>2</sub>SO<sub>4</sub>
+   - Chemical formulas: use HTML sub/sup tags → H<sub>2</sub>O, O<sub>2</sub>, CO<sub>2</sub>
    - Superscripts: m<sup>2</sup>, cm<sup>3</sup>, kWh/Nm<sup>3</sup>
-   - Write equations in plain readable form:
-     ✓ V<sub>cell</sub> = E<sub>rev</sub> + η<sub>anode</sub> + η<sub>cathode</sub> + i·R<sub>ohmic</sub>
-     ✓ Efficiency = (ΔG / P<sub>input</sub>) × 100%
-     ✓ Current density: i = I / A (A/cm<sup>2</sup>)
-   - Use % for efficiency, bar/MPa/PSI for pressure, A/cm² for current density
-
-7. Write in a highly technical tone for industry professionals.
-   Naturally use the words "Electrolyzer" and "Water Treatment" a few times.
+   - Write equations in plain readable form, e.g.
+     V<sub>cell</sub> = E<sub>rev</sub> + η<sub>anode</sub> + η<sub>cathode</sub> + i·R<sub>ohmic</sub>
 """
 
 
@@ -872,7 +854,7 @@ def main() -> None:
     )
     html_content = re.sub(
         r"(?i)\b(water treatment|ultrapure water|water consumption)\b",
-        f'<a href="{WP_URL}/water-consumption-calculator/" style="color:#0056b3; font-weight:bold;">\\1</a>',
+        f'<a href="{WP_URL}/water-consumption-treatment-calculator/" style="color:#0056b3; font-weight:bold;">\\1</a>',
         html_content,
         count=2,
     )
@@ -938,7 +920,7 @@ def main() -> None:
         print(f"WARNING: provenance block not added ({exc}).", flush=True)
 
     # 7. Publish to WordPress with topic-specific categories and SEO excerpt
-    categories = (TOPICS.get(topic) or {}).get("categories", [12])
+    categories = (TOPICS.get(topic) or {}).get("categories", [59])
     print(f"Sending to WordPress as '{publish_status}' (categories: {categories})...", flush=True)
     payload = {
         "title": post_title,

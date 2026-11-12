@@ -18,6 +18,7 @@ failing QC for any *other* reason is reported and left alone: thin content
 and LaTeX in the body are editorial problems, not transient ones, and a
 human should see them.
 """
+import html
 import os
 import sys
 
@@ -107,6 +108,14 @@ def recover(post: dict) -> bool:
     title = post["title"]["rendered"]
     content = post["content"]["rendered"]
     print(f"\n[{post_id}] {title[:70]}", flush=True)
+
+    # Only ever touch drafts the article generator itself parked. Drafts made
+    # by hand -- including the ~67 news posts withdrawn on 12 Nov 2026 after
+    # the AdSense "low-value content" rejection -- must never be republished
+    # by a bot, even if they would pass QC.
+    if html.unescape(title) not in TOPICS:
+        print("  not a generator topic — left alone.", flush=True)
+        return False
 
     media = fetch_media(post.get("featured_media") or 0)
     issues = qc_check.check_post(title, content, media)
