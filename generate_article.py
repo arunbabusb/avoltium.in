@@ -358,27 +358,54 @@ def sanitize_content(html: str) -> str:
     return html.strip()
 
 
+# Images already in the media library that passed the Nov 2026 image audit.
+# Generic green-hydrogen plant scenes, so they suit any topic without being
+# wrong. Used only when no new image passes the vision check below.
+FALLBACK_MEDIA_IDS = [1811, 1769, 1795]
+# Generated images are re-rolled this many times before falling back.
+GENERATED_TRIES = 2
+
+
+def _vision(image_bytes: bytes, topic: str, tier: str) -> tuple[bool, dict | None]:
+    """Run image_audit's vision check on a candidate. Returns (accept, verdict).
+
+    Every tier is checked, because each one has shipped a wrong picture: the
+    photo search matched a 1912 photograph of a corroded water pipe to "How to
+    Size an Electrolyzer" on the single word "electrolysis" (12 Nov 2026), and
+    generated images can carry an AI-service watermark or fake lettering.
+    """
+    try:
+        import image_audit
+        v = image_audit.vision_check(
+            image_bytes, topic, (TOPICS.get(topic) or {}).get("query") or topic)
+    except Exception as exc:  # a broken checker must not lose the article
+        print(f"    vision check error ({exc})", flush=True)
+        v = None
+    if v is None:
+        # No model answered. A rendered diagram or a prompt-built image is
+        # on-topic by construction; a searched photo is not trusted blind.
+        ok = tier in ("diagram", "generated")
+        print(f"    vision check unavailable — {'accepting' if ok else 'rejecting'} {tier}.",
+              flush=True)
+        return ok, None
+    ok = image_audit.passes(v)
+    flags = [k for k in ("watermark_or_logo", "garbled_text", "technically_wrong") if v.get(k)]
+    print(f"    vision check ({tier}): relevance {v.get('relevance')}"
+          f"{' ' + ','.join(flags) if flags else ''} -> {'OK' if ok else 'rejected'}"
+          f" — {str(v.get('depicts', ''))[:90]}", flush=True)
+    return ok, v
+
+
 def choose_featured_image(topic: str) -> dict | None:
     """Pick the featured image for `topic`, best source first.
 
-    The order matters and is the whole point of this function:
+    Order: a rendered diagram (when diagrams.py has one), then a licensed
+    photograph from image_sourcing, then a generated image. Every candidate
+    must pass the vision check before it is used. When nothing passes, the
+    post reuses an already-vetted image from the media library rather than
+    publishing a wrong picture or none (no image is a QC blocker).
 
-      1. A rendered diagram, when diagrams.py defines one for the topic. For a
-         schematic subject (EDI trains, balance-of-plant, stack cutaways) a
-         drawn diagram is simply correct, and no photograph competes with it.
-      2. A real, correctly-licensed photograph from Wikimedia/Openverse/Pexels
-         via image_sourcing, which refuses anything it cannot tie back to the
-         topic.
-      3. Only then Pollinations FLUX.
-
-    Steps 1 and 2 existed as modules but nothing on the publish path called
-    them, so every new article still shipped a generated image — which is how
-    "mixed-bed ion exchange" ended up illustrated with a photograph of a bed.
-    Generation stays as the last resort rather than being deleted, because no
-    image at all trips the QC image rule and parks a finished article as a
-    draft.
-
-    Returns an upload kwargs dict, or None when every source failed.
+    Returns upload kwargs, or {"existing_media_id": id} for a reused image.
     """
     dg = diagrams.diagram_for(topic)
     if dg is not None:
@@ -386,17 +413,18 @@ def choose_featured_image(topic: str) -> dict | None:
         try:
             buf = io.BytesIO()
             diagrams.render(dg).save(buf, "PNG", optimize=True)
-            return {
-                "image_bytes": buf.getvalue(),
-                "mime": "image/png",
-                "filename": f"{_slugify(dg.title)}.png",
-                "alt": dg.title,
-                "caption": dg.caption,
-            }
+            ok, _ = _vision(buf.getvalue(), topic, "diagram")
+            if ok:
+                return {
+                    "image_bytes": buf.getvalue(),
+                    "mime": "image/png",
+                    "filename": f"{_slugify(dg.title)}.png",
+                    "alt": dg.title,
+                    "caption": dg.caption,
+                }
         except Exception as exc:
             print(f"    diagram render failed ({exc}) — falling through.", flush=True)
 
-    hit = None
     for subject in _image_search_subjects(topic):
         try:
             # Search on the short subject but keep the full topic in the
@@ -405,11 +433,9 @@ def choose_featured_image(topic: str) -> dict | None:
         except Exception as exc:
             print(f"    image_sourcing failed on {subject!r} ({exc})", flush=True)
             continue
-        if hit is not None:
-            break
-
-    if hit is not None:
-        print(f"Image: sourced photo from {hit.source} ({hit.licence})", flush=True)
+        if hit is None:
+            continue
+        print(f"Image: candidate photo from {hit.source} ({hit.licence})", flush=True)
         res = resilient.request_with_retry(
             "GET",
             hit.url,
@@ -418,36 +444,50 @@ def choose_featured_image(topic: str) -> dict | None:
             headers={"User-Agent": image_sourcing.USER_AGENT},
             timeout=90,
         )
-        if res is not None and res.status_code == 200 and len(res.content) >= MIN_IMAGE_BYTES:
-            is_png = hit.url.lower().endswith(".png")
-            return {
-                "image_bytes": res.content,
-                "mime": "image/png" if is_png else "image/jpeg",
-                "filename": f"{_slugify(topic)}.{'png' if is_png else 'jpg'}",
-                # Commons titles are filenames; "... 2020 01.jpg" is not alt text.
-                "alt": re.sub(r"\.(jpe?g|png|webp)$", "", hit.title, flags=re.I).strip()
-                       or topic,
-                # Credit rides on the attachment; CC BY / BY-SA require it.
-                "caption": (
-                    re.sub(r"<[^>]+>", "", hit.attribution_html())
-                    if hit.needs_credit else ""
-                ),
-            }
-        print("    sourced photo could not be fetched — falling through.", flush=True)
+        if res is None or res.status_code != 200 or len(res.content) < MIN_IMAGE_BYTES:
+            print("    sourced photo could not be fetched — trying next.", flush=True)
+            continue
+        ok, v = _vision(res.content, topic, "photo")
+        if not ok:
+            continue
+        is_png = hit.url.lower().endswith(".png")
+        return {
+            "image_bytes": res.content,
+            "mime": "image/png" if is_png else "image/jpeg",
+            "filename": f"{_slugify(topic)}.{'png' if is_png else 'jpg'}",
+            # Commons titles are filenames; prefer the checker's description.
+            "alt": (v or {}).get("alt_text")
+                   or re.sub(r"\.(jpe?g|png|webp)$", "", hit.title, flags=re.I).strip()
+                   or topic,
+            # Credit rides on the attachment; CC BY / BY-SA require it.
+            "caption": (
+                re.sub(r"<[^>]+>", "", hit.attribution_html())
+                if hit.needs_credit else ""
+            ),
+        }
 
-    image_bytes = fetch_contextual_image(topic)
-    if image_bytes is None:
-        return None
-    print("Image: fell back to generated image.", flush=True)
     prompt = (TOPICS.get(topic) or {}).get("image_prompt") or ""
-    return {
-        # Pollinations embeds its whole request as JSON in the file, and
-        # WordPress copies that into the caption. Strip it before upload.
-        "image_bytes": image_metadata.strip_metadata(image_bytes),
-        "mime": "image/jpeg",
-        "alt": image_metadata.alt_from_prompt(prompt, fallback=topic),
-        "caption": image_metadata.GENERATED_CAPTION,
-    }
+    for _ in range(GENERATED_TRIES):
+        image_bytes = fetch_contextual_image(topic)
+        if image_bytes is None:
+            break
+        image_bytes = image_metadata.strip_metadata(image_bytes)
+        ok, v = _vision(image_bytes, topic, "generated")
+        if ok:
+            print("Image: using generated image.", flush=True)
+            return {
+                # Pollinations embeds its whole request as JSON in the file, and
+                # WordPress copies that into the caption. Stripped above.
+                "image_bytes": image_bytes,
+                "mime": "image/jpeg",
+                "alt": (v or {}).get("alt_text")
+                       or image_metadata.alt_from_prompt(prompt, fallback=topic),
+                "caption": image_metadata.GENERATED_CAPTION,
+            }
+
+    media_id = FALLBACK_MEDIA_IDS[datetime.date.today().toordinal() % len(FALLBACK_MEDIA_IDS)]
+    print(f"Image: no new image passed — reusing vetted media {media_id}.", flush=True)
+    return {"existing_media_id": media_id}
 
 
 def _slugify(text: str, limit: int = 48) -> str:
@@ -731,7 +771,7 @@ It must be the most useful page on the web for the Google search: "{query}".
 A. Answer the search question plainly in the first 100 words (inside the Engineering Insight box
    below), then go deeper. Use the exact phrase "{query}" naturally in the first paragraph and in
    one <h2>.
-B. Length 1,500–2,000 words. Clear <h2>/<h3> structure. Include:
+B. Length 1,800–2,200 words (never under 1,500). Clear <h2>/<h3> structure. Include:
    - at least one HTML <table> (comparison, typical values or selection criteria),
    - a worked example or step-by-step calculation with units wherever the topic allows,
    - an <h2>Checklist for engineers</h2> section as a <ul>,
@@ -862,7 +902,9 @@ def main() -> None:
     # 4. Featured image, now that there is an article to attach it to
     featured_media_id = None
     picked = choose_featured_image(topic)
-    if picked:
+    if picked and picked.get("existing_media_id"):
+        featured_media_id = picked["existing_media_id"]
+    elif picked:
         featured_media_id = upload_image_to_wp(picked.pop("image_bytes"), topic, **picked)
     else:
         print("Skipping featured image — will publish without one.", flush=True)
