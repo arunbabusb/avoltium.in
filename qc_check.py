@@ -42,7 +42,12 @@ BROKEN_CSS = [
 # LaTeX must never reach the page — the house style is Unicode + <sub>/<sup>.
 LATEX_PATTERNS = [
     r"\\Delta", r"\\eta\b", r"\\frac", r"\\text\{", r"\\mathrm",
-    r"\\times", r"\\Omega", r"\$\$", r"\$[^$\n]{1,80}\$",
+    r"\\times", r"\\Omega", r"\$\$",
+    # Single-dollar math, but not two prices in one sentence: "$5 to $10 per
+    # kg" is English, and flagging it held good articles as drafts. Math is
+    # recognised by what only math carries — a command, a sub/superscript or
+    # an equals sign between the dollars.
+    r"\$[^$\n]{0,80}[\\_^=][^$\n]{0,80}\$",
 ]
 
 # Compound words that lose their hyphen in generated copy.

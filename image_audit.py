@@ -61,7 +61,8 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") or ""
 READ = f"{WP_URL}/wp-json/wp/v2"
 WRITE = f"{WP_URL}/?rest_route=/wp/v2"
 GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-VISION_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"]
+# Fallbacks only — discover_models() replaces these with what the key can call.
+VISION_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"]
 IMAGE_MODELS = ["gemini-2.5-flash-image", "gemini-2.0-flash-preview-image-generation"]
 # Free-tier Gemini allows ~10-15 requests a minute; stay under it.
 CALL_GAP_S = 6.5
@@ -244,7 +245,10 @@ def vision_check(image: bytes, title: str, summary: str) -> dict | None:
         if not data:
             continue
         try:
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
+            # Thinking models put a thought part first; parts[0] alone was not
+            # the answer. Join the non-thought text parts.
+            parts = data["candidates"][0]["content"]["parts"]
+            text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
             v = json.loads(text)
             if isinstance(v, list):
                 v = v[0]

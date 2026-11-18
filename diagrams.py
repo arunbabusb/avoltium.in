@@ -45,8 +45,11 @@ INK = (28, 34, 43)
 MUTED = (104, 116, 132)
 RULE = (206, 213, 222)
 BOX_FILL = (255, 255, 255)
-ACCENT = (10, 102, 148)
-ACCENT_SOFT = (222, 236, 244)
+# Dark green, in keeping with the site's "Engineering the Green Future" line
+# (and Arun asked for no blue). Was (10, 102, 148) until 19 Nov 2026; figures
+# already uploaded keep their colour.
+ACCENT = (31, 111, 74)
+ACCENT_SOFT = (225, 240, 231)
 
 
 def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
@@ -83,6 +86,12 @@ class Diagram:
     # claims a progression between three alternatives that a reader is
     # supposed to choose between. Comparisons set this False.
     sequential: bool = True
+    # Terms of which at least one must appear in the article title for this
+    # figure to be used. Matching on the key alone put "Balance of plant
+    # around the electrolyser island" on "Fuel Cell Balance of Plant"
+    # (18 Nov 2026): the key was right and the domain was wrong. Every
+    # electrolyser figure therefore also needs a hydrogen word in the title.
+    requires: tuple = ()
 
 
 @dataclass
@@ -173,7 +182,7 @@ def render(diagram: Diagram) -> Image.Image:
     # Size the boxes to their content and centre the band in the space left
     # between the rule and the footnote. Stretching boxes to fill the frame
     # just moved the empty space inside them.
-    LABEL_LH, DETAIL_LH, PAD_TOP, PAD_BOT, LABEL_GAP = 27, 21, 30, 26, 8
+    LABEL_LH, PAD_TOP, PAD_BOT, LABEL_GAP = 27, 30, 26, 8
 
     # A label word longer than its box cannot be wrapped, so it used to be
     # drawn straight over the border — "Pre-commissioning" and
@@ -188,11 +197,20 @@ def render(diagram: Diagram) -> Image.Image:
         box_size -= 1
         f_box = _font(box_size, bold=True)
 
-    wrapped = []
-    for stage in diagram.stages:
-        lab = _wrap(d, stage.label, f_box, box_w - 28)[:3]
-        det = _wrap(d, stage.detail, f_detail, box_w - 28)[:5] if stage.detail else []
-        wrapped.append((lab, det))
+    # Shrink the detail font until every box's detail fits in seven lines.
+    # It used to be cut at five lines without warning, which dropped the last
+    # words of six-box figures ("must exceed NPSHr +" lost "margin").
+    for det_size in (16, 15, 14, 13):
+        f_detail = _font(det_size)
+        wrapped = []
+        for stage in diagram.stages:
+            lab = _wrap(d, stage.label, f_box, box_w - 28)[:3]
+            det = _wrap(d, stage.detail, f_detail, box_w - 28) if stage.detail else []
+            wrapped.append((lab, det))
+        if all(len(det) <= 6 for _, det in wrapped):
+            break
+    wrapped = [(lab, det[:7]) for lab, det in wrapped]
+    DETAIL_LH = det_size + 5
     band_h = max(
         PAD_TOP + len(lab) * LABEL_LH + (LABEL_GAP + len(det) * DETAIL_LH if det else 0) + PAD_BOT
         for lab, det in wrapped
@@ -241,6 +259,120 @@ def render(diagram: Diagram) -> Image.Image:
 
     d.rectangle([0, HEIGHT - 6, WIDTH, HEIGHT], fill=ACCENT_SOFT)
     return img
+
+
+@dataclass
+class Matrix:
+    """A comparison grid: options across the top, criteria down the side.
+
+    The stage renderer draws a process, and arrows between alternatives would
+    claim a progression that is not there (see Diagram.sequential). Selection
+    articles — check valve types, pump materials, UF vs RO — need the reader
+    to compare options criterion by criterion, which is a table, so this draws
+    one as a figure.
+    """
+    title: str
+    caption: str
+    columns: List[str] = field(default_factory=list)     # option names
+    rows: List[tuple] = field(default_factory=list)       # (criterion, [cell per column])
+    footnote: str = ""
+
+
+def _header(d, title: str, caption: str, margin: int) -> int:
+    """Draw the shared title, caption and rule; return the y of the rule."""
+    f_title = _font(38, bold=True)
+    size = 38
+    while size > 24 and d.textlength(title, font=f_title) > WIDTH - 2 * margin:
+        size -= 2
+        f_title = _font(size, bold=True)
+    d.text((margin, 52 + (38 - size) // 2), title, font=f_title, fill=INK)
+    y = 108
+    for line in _wrap(d, caption, _font(20), WIDTH - 2 * margin)[:2]:
+        d.text((margin, y), line, font=_font(20), fill=MUTED)
+        y += 26
+    d.line([(margin, y + 14), (WIDTH - margin, y + 14)], fill=RULE, width=2)
+    return y + 14
+
+
+def render_matrix(mx: Matrix) -> Image.Image:
+    """Draw a comparison grid at the module's fixed canvas size."""
+    img = Image.new("RGB", (WIDTH, HEIGHT), BG)
+    d = ImageDraw.Draw(img)
+    margin = 60
+    rule_y = _header(d, mx.title, mx.caption, margin)
+
+    ncol = len(mx.columns)
+    if ncol == 0 or not mx.rows:
+        return img
+    label_w = 230
+    col_w = (WIDTH - 2 * margin - label_w) / ncol
+    foot_h = 44 if mx.footnote else 0
+    top, bottom = rule_y + 22, HEIGHT - 18 - foot_h
+
+    # Shrink the cell font until the whole grid fits the space under the rule.
+    for size in (17, 16, 15, 14, 13):
+        f_cell, f_head = _font(size), _font(size + 2, bold=True)
+        f_lab = _font(size, bold=True)
+        lh = size + 5
+        head = [_wrap(d, c, f_head, col_w - 20)[:2] for c in mx.columns]
+        head_h = 18 + max(len(h) for h in head) * (lh + 2)
+        body = []
+        for label, cells in mx.rows:
+            lab = _wrap(d, label, f_lab, label_w - 20)[:3]
+            cl = [_wrap(d, str(c), f_cell, col_w - 20)[:4] for c in cells]
+            body.append((lab, cl, 16 + max([len(lab)] + [len(c) for c in cl]) * lh))
+        total = head_h + sum(h for *_, h in body)
+        if total <= bottom - top:
+            break
+
+    y0 = top + max(0, (bottom - top - total) / 2)
+    x_end = WIDTH - margin
+    # Header band.
+    d.rounded_rectangle([margin + label_w, y0, x_end, y0 + head_h], radius=8, fill=ACCENT_SOFT)
+    for j, lines in enumerate(head):
+        cx = margin + label_w + j * col_w
+        ty = y0 + (head_h - len(lines) * (lh + 2)) / 2
+        for ln in lines:
+            tw = d.textlength(ln, font=f_head)
+            d.text((cx + (col_w - tw) / 2, ty), ln, font=f_head, fill=ACCENT)
+            ty += lh + 2
+    y = y0 + head_h
+    for i, (lab, cl, h) in enumerate(body):
+        if i % 2 == 0:
+            d.rectangle([margin, y, x_end, y + h], fill=BOX_FILL)
+        ty = y + (h - len(lab) * lh) / 2
+        for ln in lab:
+            d.text((margin + 12, ty), ln, font=f_lab, fill=INK)
+            ty += lh
+        for j, lines in enumerate(cl):
+            cx = margin + label_w + j * col_w
+            ty = y + (h - len(lines) * lh) / 2
+            for ln in lines:
+                tw = d.textlength(ln, font=f_cell)
+                d.text((cx + (col_w - tw) / 2, ty), ln, font=f_cell, fill=INK)
+                ty += lh
+        d.line([(margin, y + h), (x_end, y + h)], fill=RULE, width=1)
+        y += h
+    for j in range(ncol):
+        cx = margin + label_w + j * col_w
+        d.line([(cx, y0), (cx, y)], fill=RULE, width=1)
+
+    if mx.footnote:
+        fy = y + 22
+        for line in _wrap(d, mx.footnote, _font(15), WIDTH - 2 * margin)[:2]:
+            d.text((margin, fy), line, font=_font(15), fill=MUTED)
+            fy += 20
+    d.rectangle([0, HEIGHT - 6, WIDTH, HEIGHT], fill=ACCENT_SOFT)
+    return img
+
+
+def render_any(fig) -> Image.Image:
+    """Render a Diagram, Matrix or CrossSection with the right renderer."""
+    if isinstance(fig, Matrix):
+        return render_matrix(fig)
+    if isinstance(fig, CrossSection):
+        return render_cross_section(fig)
+    return render(fig)
 
 
 def render_cross_section(cs: CrossSection) -> Image.Image:
@@ -552,15 +684,43 @@ DIAGRAMS: Dict[str, Diagram] = {
 }
 
 
+# On this site an unqualified "balance of plant" means the electrolyser's,
+# so a key match alone is right for most titles. What it must not do is cross
+# into another machine: "Fuel Cell Balance of Plant" got the electrolyser
+# figure on 18 Nov 2026, and the pumps/valves/water articles reuse words such
+# as "testing and maintenance". A title naming another domain needs a hydrogen
+# word as well before an electrolyser figure is used.
+HYDROGEN_TERMS = ("electroly", "hydrogen", "pem ", "pem:", "alkaline", "aem ",
+                  "soec", "stack", "lcoh", " h2")
+OTHER_DOMAIN_TERMS = ("fuel cell", "pump", "valve", "seal", "wastewater",
+                      "sewage", "effluent", "slurry", "mining", "food", "pharma",
+                      "cooling tower", "boiler", "desalination")
+
+# Keys whose figure is not specific to electrolysers and may match any title.
+_DOMAIN_FREE = {"mixed-bed", "electrodeionization"}
+
+
+def _in_domain(dg: Diagram, key: str, t: str) -> bool:
+    """Whether figure `dg` (matched on `key`) belongs on an article titled `t`."""
+    if dg.requires:
+        return any(term in t for term in dg.requires)
+    if key in _DOMAIN_FREE:
+        return True
+    foreign = any(term in t for term in OTHER_DOMAIN_TERMS)
+    return not foreign or any(term in t for term in HYDROGEN_TERMS)
+
+
 def diagram_for(title: str) -> Optional[Diagram]:
     """Match an article title to a diagram, longest key first.
 
     Longest-first matters: "mixed-bed" and "electrodeionization" can both
-    appear in one title and must not resolve by dict order.
+    appear in one title and must not resolve by dict order. A key match is
+    not enough on its own: the title must also be in the figure's domain
+    (see _in_domain).
     """
-    t = (title or "").lower()
+    t = " " + (title or "").lower() + " "
     for key in sorted(DIAGRAMS, key=len, reverse=True):
-        if key in t:
+        if key in t and _in_domain(DIAGRAMS[key], key, t):
             return DIAGRAMS[key]
     return None
 

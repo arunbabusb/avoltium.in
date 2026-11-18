@@ -1,0 +1,49 @@
+name: Weekly Pumps, Valves and Water Briefing
+
+on:
+  # One briefing a week, on Sunday (the daily guides run Monday to Saturday).
+  # The second slot is a catch-up: it exits at once if the week's briefing
+  # already exists (published or held as a draft).
+  schedule:
+    - cron: '53 5 * * 0'    # Sun 11:23 IST
+    - cron: '53 11 * * 0'   # Sun 17:23 IST, catch-up
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Write the briefing and show it in the log, but publish nothing"
+        type: boolean
+        default: false
+
+concurrency:
+  group: publish-briefing
+  cancel-in-progress: false
+
+jobs:
+  briefing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install --quiet -r requirements.txt
+
+      - name: Write and publish the briefing
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}" = "true" ]; then
+            python publish_briefing.py --dry-run
+            echo "----- preview -----"
+            sed -e 's/<[^>]*>/ /g' briefing_preview.html | tr -s ' ' | head -c 6000
+          else
+            python publish_briefing.py
+          fi

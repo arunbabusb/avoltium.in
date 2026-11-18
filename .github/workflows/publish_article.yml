@@ -3,7 +3,8 @@ name: Publish Article to WordPress
 on:
   # One evergreen article a day, Monday to Saturday, at a different time each
   # day (all between 09:00 and 15:00 IST). Topics come from the ordered
-  # backlog in generate_article.py; no news.
+  # backlog in generate_article.py, alternating hydrogen with pumps, valves
+  # and water treatment (pvw_topics.py); no news.
   schedule:
     - cron: '47 4 * * 1'   # Mon 10:17 IST
     - cron: '13 7 * * 2'   # Tue 12:43 IST
@@ -11,7 +12,16 @@ on:
     - cron: '26 9 * * 4'   # Thu 14:56 IST
     - cron: '38 5 * * 5'   # Fri 11:08 IST
     - cron: '4 8 * * 6'    # Sat 13:34 IST
+    # Catch-up attempt, Mon-Sat 18:41 IST. If the day's run already posted
+    # (published or held as a draft) this exits at once; it only writes when
+    # the earlier run failed outright, as on 17 Nov 2026 when Gemini was down.
+    - cron: '11 13 * * 1-6'
   workflow_dispatch:          # Allows manual trigger from GitHub Actions UI
+    inputs:
+      force:
+        description: "Publish even if an article already went out today"
+        type: boolean
+        default: true
 
 concurrency:
   group: publish-article
@@ -44,4 +54,6 @@ jobs:
           # Optional. Unset means article generation calls Gemini directly.
           OMNIROUTE_BASE_URL: ${{ secrets.OMNIROUTE_BASE_URL }}
           OMNIROUTE_API_KEY: ${{ secrets.OMNIROUTE_API_KEY }}
+          # Scheduled runs post at most once a day; a manual run overrides it.
+          FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.force || 'false' }}
         run: python generate_article.py
