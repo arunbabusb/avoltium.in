@@ -75,6 +75,15 @@ LIBRARY = {
         ("Clean Hydrogen Partnership (European Union)",
          "https://www.clean-hydrogen.europa.eu/index_en"),
     ],
+    # Checked 18 Nov 2026: each answered on its own homepage and names itself.
+    "pumps_valves": [
+        ("Hydraulic Institute — pump standards and guidance", "https://www.pumps.org/"),
+        ("Valve Manufacturers Association (VMA)", "https://www.vma.org/"),
+    ],
+    "water": [
+        ("American Water Works Association (AWWA)", "https://www.awwa.org/"),
+        ("Water Environment Federation (WEF)", "https://www.wef.org/"),
+    ],
     "rail": [
         ("Alstom Coradia iLint — the first hydrogen passenger train",
          "https://www.alstom.com/solutions/rolling-stock/"
@@ -85,6 +94,12 @@ LIBRARY = {
 INDIA = re.compile(r"\b(india|indian|modi|centre|haryana|gujarat|paradip|iit|"
                    r"parliament|crore|jind|sonipat)\b", re.I)
 RAIL = re.compile(r"\b(train|rail|railway|locomotive|traction)\b", re.I)
+HYDROGEN = re.compile(r"(hydrogen|electroly|fuel cell|ammonia|balance of plant|\bh2\b|\blcoh\b|\bpem\b|"
+                      r"\baem\b|alkaline|refuell?ing)", re.I)
+PUMPS_VALVES = re.compile(r"(pump|valve|seal|npsh|impeller|cavitation|actuator|"
+                          r"positioner|water hammer|asme b16|api \d{3})", re.I)
+WATER = re.compile(r"(water|sewage|effluent|desalination|\bzld\b|\betp\b|\bstp\b|"
+                   r"reverse osmosis|\bro\b|ultrafiltration|cooling tower|sludge)", re.I)
 
 
 def further_reading(title: str) -> list[tuple[str, str]]:
@@ -94,7 +109,16 @@ def further_reading(title: str) -> list[tuple[str, str]]:
         out += LIBRARY["rail"]
     if INDIA.search(title):
         out += LIBRARY["india"]
-    out += LIBRARY["hydrogen"]
+    # Pump, valve and water articles got the hydrogen list too until
+    # 18 Nov 2026 ("Further reading: US DOE Hydrogen Program" under a pump
+    # guide). Hydrogen links now go only where the title is about hydrogen,
+    # and a title about nothing listed here (DFMEA, VA/VE) gets no list.
+    if PUMPS_VALVES.search(title):
+        out += LIBRARY["pumps_valves"]
+    if WATER.search(title):
+        out += LIBRARY["water"]
+    if HYDROGEN.search(title):
+        out += LIBRARY["hydrogen"]
     seen, uniq = set(), []
     for label, url in out:
         if url not in seen:
@@ -130,11 +154,11 @@ def build_block(title: str, reviewer: str, role: str, reviewed: str) -> str:
         f'publication. Figures quoted above are the ones this article works from; '
         f'where a number carries a decision, verify it against the primary source '
         f'for your own case.</p>'
-        f'<h3>Further reading</h3>'
-        f'<p class="av-fr-note">Background on this subject. These are not citations '
-        f'for individual statements above.</p>'
-        f'<ul class="av-further-reading">{links}</ul>'
-        f'</aside>{END}'
+        + (f'<h3>Further reading</h3>'
+           f'<p class="av-fr-note">Background on this subject. These are not citations '
+           f'for individual statements above.</p>'
+           f'<ul class="av-further-reading">{links}</ul>' if links else '')
+        + f'</aside>{END}'
     )
 
 

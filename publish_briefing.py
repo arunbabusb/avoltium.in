@@ -95,7 +95,8 @@ _NOISE = re.compile(
     r"\b(heat pumps?|insulin|breast pump|petrol pump|gas pump|fuel pump|"
     r"pump and dump|pump-and-dump|crypto|bitcoin|meme ?coin|share price|stocks?|"
     r"shares|multibagger|sensex|nifty|target price|dividend|"
-    r"heart valve|aortic|mitral|tricuspid|valvular|patient|surgery)\b", re.I)
+    r"heart valve|aortic|mitral|tricuspid|valvular|patient|surgery|cardiac|"
+    r"defibrillators?|AED)\b", re.I)
 # Industry events worth an engineer's attention score higher than generic
 # features and opinion pieces.
 _SIGNAL = re.compile(
@@ -191,10 +192,13 @@ Return ONLY a JSON object, no code fences, in this shape:
 Rules:
 1. Choose the {MIN_ITEMS}-{MAX_ITEMS} items most useful to engineers; skip items that are
    marketing fluff, financial-market stories or not really about pumps, valves or water treatment.
-2. heading: your own words, at most 70 characters. Do not copy the source headline.
+2. heading: your own words, at most 70 characters. Do not copy the source headline. Any number
+   in it follows rule 3.
 3. summary: 3 sentences (50-80 words) stating what happened: who, what, where, scale, timing.
    Use ONLY facts in that item's source text. Every number you write must appear in the source
-   text. Paraphrase fully; never copy a phrase of 8 or more words; no quotation marks.
+   text, written in digits exactly as the source has it (e.g. 3, 1.5 million, 23rd) — never
+   spell numbers out as words. Paraphrase fully; never copy a phrase of 8 or more words; no
+   quotation marks.
 4. engineer_note: 2 sentences (25-50 words) on what it means for engineers — design, selection,
    procurement, operation or standards. General engineering insight, no new facts and no
    numbers. Do not speculate about the companies.
@@ -216,6 +220,18 @@ def _ngrams(text: str, n: int = 8) -> set[tuple]:
     return {tuple(w[i:i + n]) for i in range(len(w) - n + 1)}
 
 
+# Spelled-out numbers. The first live dry run (18 Nov 2026) wrote "three
+# million liters" and "sixty-nine million dollar", which the digit check
+# cannot compare with the source — so a number in words is refused outright.
+# "one" is left alone: "one of the", "one plant" are ordinary English.
+_NUMBER_WORDS = re.compile(
+    r"\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|"
+    r"fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|"
+    r"fifty|sixty|seventy|eighty|ninety|hundred)(?:th|s)?\b"
+    r"|\b(third|fifth|eighth|ninth|twelfth|\w+ieth)\b"
+    r"|(?<![\d.,] )\b(thousand|million|billion|lakh|crore)\b", re.I)
+
+
 def check_item(entry: dict, source_text: str) -> list[str]:
     """Problems with one drafted item; empty means it may be published."""
     problems = []
@@ -225,7 +241,9 @@ def check_item(entry: dict, source_text: str) -> list[str]:
     if not (summary and note and heading):
         problems.append("missing field")
     src_nums = _numbers(source_text)
-    stray = sorted(_numbers(summary) - src_nums)
+    if _NUMBER_WORDS.search(summary + " " + heading + " " + note):
+        problems.append("number written in words")
+    stray = sorted((_numbers(summary) | _numbers(heading)) - src_nums)
     if stray:
         problems.append(f"numbers not in source: {stray}")
     if _numbers(note) - src_nums:
