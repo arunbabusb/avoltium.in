@@ -19,6 +19,7 @@ The fix in both cases is the same: retry with exponential backoff, and let
 the model fallback chain take long enough to outlast a short throttle.
 """
 import random
+import re
 import time
 
 import requests
@@ -91,6 +92,7 @@ def gemini_generate(
     models: list[str] | None = None,
     attempts_per_model: int = 3,
     timeout: int = 120,
+    discover: bool = True,
 ) -> tuple[str | None, str | None]:
     """Generate text, trying each model in turn with retries inside each.
 
@@ -109,8 +111,11 @@ def gemini_generate(
             url,
             attempts=attempts_per_model,
             label=f"gemini/{model}",
+            # 16k, not 8k: the newer flash models think before answering and
+            # the thinking counts against this budget, so a 2,000-word HTML
+            # article could stop at MAX_TOKENS.
             json={"contents": [{"parts": [{"text": prompt}]}],
-                  "generationConfig": {"maxOutputTokens": 8192}},
+                  "generationConfig": {"maxOutputTokens": 16384}},
             timeout=timeout,
         )
 
@@ -138,7 +143,46 @@ def gemini_generate(
             # A 200 can still carry a safety block or an empty candidate list.
             print(f"  {model}: unusable response shape — trying next model.", flush=True)
 
+    if discover and not models:
+        # Every hard-coded name failed. Names go stale (2.0-flash and
+        # 2.5-flash both started answering 404 in Nov 2026), so ask the API
+        # what this key can call and try the best of those before giving up.
+        extra = [m for m in discover_text_models(api_key)
+                 if m not in DEFAULT_GEMINI_MODELS][:2]
+        if extra:
+            print(f"  Trying models discovered via ListModels: {', '.join(extra)}", flush=True)
+            return gemini_generate(api_key, prompt, models=extra,
+                                   attempts_per_model=attempts_per_model,
+                                   timeout=timeout, discover=False)
+
     return None, None
+
+
+def discover_text_models(api_key: str) -> list[str]:
+    """Text models this key can call, best first: stable full flash, then pro, then lite.
+
+    Returns [] if ListModels itself fails — discovery is a fallback and must
+    never be the reason a run dies.
+    """
+    try:
+        r = requests.get("https://generativelanguage.googleapis.com/v1beta/models",
+                         params={"key": api_key, "pageSize": 200}, timeout=30)
+        names = [m["name"].split("/", 1)[-1] for m in r.json().get("models", [])
+                 if "generateContent" in m.get("supportedGenerationMethods", [])]
+    except (requests.RequestException, ValueError, KeyError):
+        return []
+    skip = ("image", "tts", "audio", "live", "embedding", "native", "computer",
+            "robotics", "learnlm", "gemma", "exp", "preview")
+
+    def version(n: str) -> float:
+        m = re.search(r"(\d+(?:\.\d+)?)", n)
+        return float(m.group(1)) if m else 0.0
+
+    usable = [n for n in names if n.startswith("gemini") and not any(k in n for k in skip)]
+    flash = sorted((n for n in usable if "flash" in n and "lite" not in n), key=version, reverse=True)
+    pro = sorted((n for n in usable if "pro" in n), key=version, reverse=True)
+    lite = sorted((n for n in usable if "lite" in n), key=version, reverse=True)
+    return flash + pro + lite
 
 
 class GatewayUnreachable(Exception):

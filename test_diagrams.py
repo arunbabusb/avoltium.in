@@ -104,6 +104,15 @@ for key, dg in m.DIAGRAMS.items():
     check(f"{key!r} renders", ok, True)
     check(f"{key!r} has stages", len(dg.stages) > 0, True)
 
+print("\nan electrolyser figure does not cross into another machine")
+# 18 Nov 2026: the fuel cell article was given the electrolyser BOP figure.
+check("fuel cell BOP gets no electrolyser figure",
+      m.diagram_for("Fuel Cell Balance of Plant: Subsystems Explained"), None)
+check("a pumps title does not take the BOP maintenance figure",
+      m.diagram_for("Pump Testing and Maintenance Guide"), None)
+check("PEM BOP still gets its figure",
+      m.diagram_for("PEM Electrolyser Balance of Plant: Component Guide") is not None, True)
+
 print()
 if FAIL:
     print(f"{FAIL} test(s) FAILED")

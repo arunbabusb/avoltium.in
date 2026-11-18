@@ -17,6 +17,7 @@ Run by .github/workflows/publish_article.yml; also runnable by hand.
 """
 import datetime
 import hashlib
+import html as html_lib
 import io
 import os
 import requests
@@ -28,6 +29,8 @@ from dotenv import load_dotenv
 import diagrams
 import image_metadata
 import image_sourcing
+import latex_cleanup
+import pvw_topics
 import qc_check
 import resilient
 from token_cache import get_cache
@@ -277,6 +280,11 @@ TOPICS = {
     },
 }
 
+# Pumps, valves and water treatment: ~34 more topics, an infographic for each
+# of that cluster's topics, and the order they publish in. From 19 Nov 2026
+# pick_topic alternates between this cluster and the hydrogen one above.
+pvw_topics.merge_into(TOPICS)
+
 # CSS property names that Gemini sometimes outputs without hyphens
 _CSS_FIXES = {
     "backgroundcolor": "background-color",
@@ -346,10 +354,11 @@ def sanitize_content(html: str) -> str:
     # 3. Remove Markdown code fences the LLM may have slipped in
     html = html.replace("```html", "").replace("```", "")
 
-    # 4. Remove stray LaTeX math expressions ($...$, $$...$$, \command)
-    html = re.sub(r"\$\$.*?\$\$", "", html, flags=re.DOTALL)
-    html = re.sub(r"\$[^$\n]{1,100}\$", "", html)
-    html = re.sub(r"\\(?:Delta|eta|mu|Omega|alpha|beta|gamma|theta|lambda|sigma|phi|tau|pi)\b", "", html)
+    # 4. Convert stray LaTeX to Unicode + <sub>/<sup>. It used to be deleted,
+    #    which removed the equation from the worked example, and anything not
+    #    on a short list (\text{, \frac, \times) went through to the QC
+    #    blocker — the 18 Nov 2026 fuel cell draft was held for "\text{".
+    html = latex_cleanup.clean_latex(html)
 
     # 5. Trim leading/trailing empty paragraph tags
     html = re.sub(r"^(\s*<p>\s*</p>\s*)+", "", html)
@@ -366,6 +375,9 @@ FALLBACK_MEDIA_IDS = [1811, 1769, 1795]
 GENERATED_TRIES = 2
 
 
+_VISION_MODELS_READY = False
+
+
 def _vision(image_bytes: bytes, topic: str, tier: str) -> tuple[bool, dict | None]:
     """Run image_audit's vision check on a candidate. Returns (accept, verdict).
 
@@ -374,8 +386,15 @@ def _vision(image_bytes: bytes, topic: str, tier: str) -> tuple[bool, dict | Non
     Size an Electrolyzer" on the single word "electrolysis" (12 Nov 2026), and
     generated images can carry an AI-service watermark or fake lettering.
     """
+    global _VISION_MODELS_READY
     try:
         import image_audit
+        if not _VISION_MODELS_READY:
+            # The built-in names are stale (2.5-flash and 2.0-flash answer 404),
+            # which left the checker "unavailable" on every Nov 2026 run.
+            # ListModels once per run; image_audit's own CLI already did this.
+            _VISION_MODELS_READY = True
+            image_audit.discover_models()
         v = image_audit.vision_check(
             image_bytes, topic, (TOPICS.get(topic) or {}).get("query") or topic)
     except Exception as exc:  # a broken checker must not lose the article
@@ -396,7 +415,7 @@ def _vision(image_bytes: bytes, topic: str, tier: str) -> tuple[bool, dict | Non
     return ok, v
 
 
-def choose_featured_image(topic: str) -> dict | None:
+def choose_featured_image(topic: str, infographic_media_id: int | None = None) -> dict | None:
     """Pick the featured image for `topic`, best source first.
 
     Order: a rendered diagram (when diagrams.py has one), then a licensed
@@ -405,9 +424,15 @@ def choose_featured_image(topic: str) -> dict | None:
     post reuses an already-vetted image from the media library rather than
     publishing a wrong picture or none (no image is a QC blocker).
 
+    A topic whose infographic is already in the body (`infographic_media_id`)
+    tries a real photograph first, so the card on the home page and the
+    figure in the article are not the same picture; when no photo passes, the
+    infographic itself is the featured image. It never falls to a generated
+    picture: our own correct figure beats an AI render.
+
     Returns upload kwargs, or {"existing_media_id": id} for a reused image.
     """
-    dg = diagrams.diagram_for(topic)
+    dg = None if infographic_media_id else diagrams.diagram_for(topic)
     if dg is not None:
         print(f"Image: rendering diagram '{dg.title}'", flush=True)
         try:
@@ -465,6 +490,11 @@ def choose_featured_image(topic: str) -> dict | None:
                 if hit.needs_credit else ""
             ),
         }
+
+    if infographic_media_id:
+        print(f"Image: no photo passed — using the infographic ({infographic_media_id}) "
+              "as the featured image.", flush=True)
+        return {"existing_media_id": infographic_media_id}
 
     prompt = (TOPICS.get(topic) or {}).get("image_prompt") or ""
     for _ in range(GENERATED_TRIES):
@@ -626,6 +656,11 @@ def inject_adsense_unit(html: str) -> str:
     return html[: target.start()] + unit + html[target.start() :]
 
 
+# media ID -> public URL of each image this run uploaded, so a figure placed
+# in the article body can point at it.
+LAST_UPLOAD_URL: dict[int, str] = {}
+
+
 def upload_image_to_wp(
     image_bytes: bytes,
     topic: str,
@@ -668,6 +703,7 @@ def upload_image_to_wp(
         return None
 
     media_id = res.json()["id"]
+    LAST_UPLOAD_URL[media_id] = res.json().get("source_url", "")
     # Alt text is a BLOCKER in its own right, so this call is retried too —
     # an uploaded image with no alt text still holds the post as a draft.
     alt_res = resilient.request_with_retry(
@@ -697,15 +733,19 @@ def _normalize_title(t: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", t.lower())
 
 
-def fetch_existing_titles() -> set[str]:
-    """Fetch all existing post titles (any status) to avoid duplicate topics."""
-    titles, page = set(), 1
+def fetch_existing_posts() -> list[dict]:
+    """Every post (any status), newest first, as {"title", "norm", "date"}.
+
+    WordPress returns posts newest first by default, and `date` is in the
+    site's own timezone (IST), which is what the once-a-day guard compares.
+    """
+    posts, page = [], 1
     while True:
         try:
             res = requests.get(
                 f"{WP_URL}/wp-json/wp/v2/posts",
                 params={"per_page": 100, "page": page, "status": "publish,draft,pending,future",
-                        "_fields": "title"},
+                        "_fields": "title,date"},
                 auth=auth,
                 timeout=30,
             )
@@ -715,34 +755,143 @@ def fetch_existing_titles() -> set[str]:
             if not batch:
                 break
             for p in batch:
-                titles.add(_normalize_title(p["title"]["rendered"]))
+                t = html_lib.unescape(p["title"]["rendered"])
+                posts.append({"title": t, "norm": _normalize_title(t), "date": p.get("date", "")})
             if len(batch) < 100:
                 break
             page += 1
         except Exception as e:
             print(f"Title fetch error: {e}", flush=True)
             break
-    return titles
+    return posts
+
+
+def fetch_existing_titles() -> set[str]:
+    """Fetch all existing post titles (any status) to avoid duplicate topics."""
+    return {p["norm"] for p in fetch_existing_posts()}
+
+
+def _today_ist() -> str:
+    """Today's date in India, as YYYY-MM-DD (the site's timezone)."""
+    ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+    return datetime.datetime.now(ist).date().isoformat()
+
+
+def choose_topic(posts: list[dict], today: str | None = None,
+                 force: bool = False) -> tuple[str | None, str]:
+    """Decide what to write today, from the site's existing posts.
+
+    Returns (topic, reason). topic is None when nothing should be written.
+
+    * Once a day: if a backlog topic was already posted today (published or
+      held as a draft), stop. This lets the workflow run a catch-up attempt
+      later the same day after a failed morning run without ever posting
+      twice. `force` (manual runs) skips it.
+    * Alternate clusters: take the cluster the latest backlog post was NOT
+      in, so hydrogen and pumps/valves/water guides take turns. When one
+      cluster runs dry, the other carries on alone.
+    * Within a cluster, the first topic with no post yet, in priority order.
+    """
+    by_norm = {_normalize_title(t): t for t in TOPICS}
+    backlog_posts = [p for p in posts if p["norm"] in by_norm]
+    if backlog_posts and not force:
+        latest = backlog_posts[0]
+        if (latest.get("date") or "")[:10] == (today or _today_ist()):
+            return None, f"already posted today: {latest['title']!r}"
+
+    existing = {p["norm"] for p in posts}
+    unused = [t for t in TOPICS if _normalize_title(t) not in existing]
+    queues = {
+        "pvw": [t for t in pvw_topics.PVW_ORDER if t in unused],
+        "hydrogen": [t for t in unused if pvw_topics.cluster_of(t) == "hydrogen"],
+    }
+    last = pvw_topics.cluster_of(by_norm[backlog_posts[0]["norm"]]) if backlog_posts else "hydrogen"
+    turn = "hydrogen" if last == "pvw" else "pvw"
+    for cluster in (turn, "pvw" if turn == "hydrogen" else "hydrogen"):
+        if queues[cluster]:
+            return queues[cluster][0], f"{cluster} turn (last post was {last})"
+    return None, "topic backlog is used up"
 
 
 def pick_topic() -> tuple[str, str]:
-    """Pick a topic not yet covered on the site.
+    """Pick today's topic, or exit cleanly when there is nothing to do.
 
-    Returns (topic_key, post_title): the first topic in TOPICS order with no
-    post yet (any status). Exits without publishing when all are covered.
+    Returns (topic_key, post_title). No dated "Engineering Review" re-runs of
+    old topics: a second article on the same subject is the near-duplicate
+    content Google and AdSense penalise, so an empty backlog stops the run.
     """
-    existing = fetch_existing_titles()
-    unused = [t for t in TOPICS if _normalize_title(t) not in existing]
-    if unused:
-        # First unused, not random: TOPICS is in priority order.
-        topic = unused[0]
-        return topic, topic
-    # No dated "Engineering Review" re-runs of old topics: a second article on
-    # the same subject is the near-duplicate content Google and AdSense
-    # penalise. Stop cleanly and ask for more topics instead.
-    print("Topic backlog is used up — add new topics to TOPICS in generate_article.py. "
-          "Nothing published today.", flush=True)
-    exit(0)
+    force = os.environ.get("FORCE_RUN", "").strip().lower() in ("1", "true", "yes")
+    topic, reason = choose_topic(fetch_existing_posts(), force=force)
+    if topic is None:
+        if reason.startswith("topic backlog"):
+            print("Topic backlog is used up — add new topics to TOPICS in generate_article.py "
+                  "or pvw_topics.py. Nothing published today.", flush=True)
+        else:
+            print(f"Nothing to do: {reason}.", flush=True)
+        exit(0)
+    print(f"Topic choice: {reason}.", flush=True)
+    return topic, topic
+
+
+def infographic_summary(fig) -> str:
+    """Plain-text version of an infographic, for the drafting prompt."""
+    lines = [f"Figure: {fig.title}. {fig.caption}"]
+    if isinstance(fig, diagrams.Matrix):
+        lines.append("Columns: " + " | ".join(fig.columns))
+        for label, cells in fig.rows:
+            lines.append(f"- {label}: " + " | ".join(str(c).replace(chr(10), ' ') for c in cells))
+    else:
+        for st in getattr(fig, "stages", []):
+            lines.append(f"- {st.label}: {st.detail.replace(chr(10), '; ')}")
+    if getattr(fig, "footnote", ""):
+        lines.append(f"Note: {fig.footnote}")
+    return "\n".join(lines)
+
+
+def upload_infographic(topic: str) -> tuple[int | None, str]:
+    """Render and upload `topic`'s infographic. Returns (media_id, url) or (None, "")."""
+    fig = (TOPICS.get(topic) or {}).get("infographic")
+    if fig is None:
+        return None, ""
+    try:
+        buf = io.BytesIO()
+        diagrams.render_any(fig).save(buf, "PNG", optimize=True)
+    except Exception as exc:  # a broken figure must not cost the article
+        print(f"    infographic render failed ({exc}) — continuing without it.", flush=True)
+        return None, ""
+    print(f"Infographic: rendered '{fig.title}'", flush=True)
+    media_id = upload_image_to_wp(
+        buf.getvalue(), topic, mime="image/png",
+        filename=f"{_slugify(fig.title)}-infographic.png",
+        alt=f"Infographic: {fig.title}",
+        caption=fig.caption,
+    )
+    return media_id, LAST_UPLOAD_URL.get(media_id or 0, "")
+
+
+def insert_infographic(html: str, url: str, alt: str, caption: str) -> str:
+    """Place the figure before the article's second <h2>.
+
+    After the first section, not at the top: the opening has to answer the
+    search question in text (the Engineering Insight box), and a figure
+    there would push that answer below the fold on a phone.
+    """
+    alt_attr = html_lib.escape(alt, quote=True)
+    figure = (
+        '<figure class="wp-block-image size-large" style="margin:28px 0;">'
+        f'<img src="{html_lib.escape(url, quote=True)}" alt="{alt_attr}" width="1200" height="675" '
+        'loading="lazy" style="width:100%; height:auto;" />'
+        f'<figcaption style="font-size:0.9em; color:#555;">{html_lib.escape(caption)}</figcaption>'
+        "</figure>"
+    )
+    heads = list(re.finditer(r"<h2[\s>]", html, re.I))
+    if len(heads) >= 2:
+        at = heads[1].start()
+    elif heads:
+        at = heads[0].start()
+    else:
+        at = len(html)
+    return html[:at] + figure + html[at:]
 
 
 def make_excerpt(html: str) -> str:
@@ -757,6 +906,15 @@ def make_excerpt(html: str) -> str:
 def build_gemini_prompt(topic: str) -> str:
     """The full drafting prompt for one topic, formatting rules included."""
     query = (TOPICS.get(topic) or {}).get("query") or topic
+    fig = (TOPICS.get(topic) or {}).get("infographic")
+    figure_rules = ""
+    if fig is not None:
+        figure_rules = (
+            "G. The site places this infographic in the article after your first section. "
+            "Keep every number you give consistent with it, explain its contents in your own "
+            "words, and do not write 'see the figure below' or describe its colours or layout:\n"
+            + infographic_summary(fig) + "\n"
+        )
     return f"""You are writing for Avoltium (avoltium.in), an independent engineering & AI consultancy run by
 Arun Babu, a mechanical engineer with 15+ years in R&D and new product development across pumps
 (lobe, AODD, gear, screw, centrifugal), valves (relief, globe, gate), water treatment and green
@@ -787,7 +945,7 @@ D. Honesty: do NOT invent case studies, client names, projects, test results, qu
 E. No news, no company announcements, no hype. Evergreen, engineer-to-engineer, plain English.
 F. End with a short paragraph inviting readers with a specific problem to contact Avoltium
    (do not add links; the site adds them).
-
+{figure_rules}
 === FORMATTING RULES (STRICTLY FOLLOW ALL) ===
 
 1. Output raw HTML only. Do NOT wrap the response in ```html or ``` code fences. Do not repeat the title as an <h1>.
@@ -863,7 +1021,11 @@ def main() -> None:
         html_content, model_used = resilient.generate_text(
             GEMINI_API_KEY,
             build_gemini_prompt(topic),
-            timeout=90,
+            # 300 s, not 90: on 17 and 18 Nov 2026 the main model was cut off
+            # mid-answer at 90 s twice per run ("Read timed out") and every
+            # article fell through to the weaker lite model. A 2,000-word
+            # article from a thinking model simply takes longer than 90 s.
+            timeout=300,
             omniroute_base_url=OMNIROUTE_BASE_URL or None,
             omniroute_api_key=OMNIROUTE_API_KEY or None,
         )
@@ -899,9 +1061,20 @@ def main() -> None:
         count=2,
     )
 
-    # 4. Featured image, now that there is an article to attach it to
+    # 4a. Infographic in the body (pumps/valves/water topics). Rendered by
+    #     diagrams.py from content written in pvw_topics.py, so it cannot
+    #     carry a wrong picture; uploaded once and reused as the featured
+    #     image when no photograph passes.
+    infographic_id, infographic_url = upload_infographic(topic)
+    if infographic_id and infographic_url:
+        fig = TOPICS[topic]["infographic"]
+        html_content = insert_infographic(
+            html_content, infographic_url, f"Infographic: {fig.title}", fig.caption)
+        print("Infographic placed in the article body.", flush=True)
+
+    # 4b. Featured image, now that there is an article to attach it to
     featured_media_id = None
-    picked = choose_featured_image(topic)
+    picked = choose_featured_image(topic, infographic_id)
     if picked and picked.get("existing_media_id"):
         featured_media_id = picked["existing_media_id"]
     elif picked:

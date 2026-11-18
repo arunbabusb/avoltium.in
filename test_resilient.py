@@ -218,3 +218,39 @@ class TestModelOrder(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+def test_discovered_model_rescues_a_dead_default_chain(monkeypatch):
+    """17 Nov 2026: every default model failed and the run died with no article.
+
+    When the whole hard-coded chain fails, ListModels is asked what the key
+    can call and the best of those is tried before giving up.
+    """
+    import resilient as r
+
+    class Resp:
+        def __init__(self, code, data=None):
+            self.status_code, self._d = code, data or {}
+
+        def json(self):
+            return self._d
+
+    calls = []
+
+    def fake_rwr(method, url, **kw):
+        calls.append(url)
+        if "gemini-9-flash" in url:
+            return Resp(200, {"candidates": [{"finishReason": "STOP",
+                                              "content": {"parts": [{"text": "<p>ok</p>"}]}}]})
+        return Resp(503)
+
+    listing = {"models": [
+        {"name": "models/gemini-9-flash", "supportedGenerationMethods": ["generateContent"]},
+        {"name": "models/gemini-9-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+        {"name": "models/text-embedding-9", "supportedGenerationMethods": ["embedContent"]},
+    ]}
+    monkeypatch.setattr(r, "request_with_retry", fake_rwr)
+    monkeypatch.setattr(r.requests, "get", lambda *a, **k: Resp(200, listing))
+    text, model = r.gemini_generate("k", "prompt", attempts_per_model=1)
+    assert (text, model) == ("<p>ok</p>", "gemini-9-flash")
+    assert r.discover_text_models("k")[0] == "gemini-9-flash"
