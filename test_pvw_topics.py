@@ -47,7 +47,7 @@ def test_every_infographic_renders_full_size():
     figs = [s["infographic"] for s in P.NEW_TOPICS.values()] + list(P.EXISTING_INFOGRAPHICS.values())
     for fig in figs:
         im = diagrams.render_any(fig)
-        assert im.size == (diagrams.WIDTH, diagrams.HEIGHT), fig.title
+        assert im.size == (diagrams.WIDTH * diagrams.SCALE, diagrams.HEIGHT * diagrams.SCALE), fig.title
         assert len(fig.title) <= 60, fig.title
 
 
@@ -56,10 +56,12 @@ def test_after_a_hydrogen_post_the_next_is_pumps_valves_water():
     assert topic == "NPSH Explained: How to Avoid Pump Cavitation", reason
 
 
-def test_after_a_pvw_post_the_next_is_hydrogen():
+def test_after_an_engineering_post_the_next_is_not_engineering():
+    # 21 Nov 2026: engineering (pumps/valves, design-to-supply) alternates
+    # with the other clusters (hydrogen, AI course lesson, AI guide).
     rows = [("NPSH Explained: How to Avoid Pump Cavitation", "2026-11-19T10:20:00")] + PUBLISHED
     topic, _ = g.choose_topic(_posts(rows), today="2026-11-20")
-    assert topic == "TOC in Electrolyser Feedwater: Limits and Removal"
+    assert g.cluster_of(topic) in g.OTHER
 
 
 def test_once_a_day_guard_and_force():

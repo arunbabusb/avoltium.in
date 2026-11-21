@@ -90,6 +90,11 @@ Return only JSON with these keys:
                labels, gauges or numbers,
   "technically_wrong": true if an engineer would see the equipment as physically
                implausible or misleading for this subject,
+  "is_chart_or_text_heavy": true if the image is mainly a chart, diagram, table, infographic,
+               screenshot or text card (these become unreadable when the site crops them),
+  "visual_quality": integer 0-10 (10 = sharp, well lit, attractive, professional photograph
+               an engineer would be glad to see on a magazine cover; 6 = clean and pleasant;
+               3 = dull, dark, blurry, cluttered or low resolution),
   "alt_text": under 125 characters, a factual description of what is visible
                (no "image of", no marketing words),
   "problems": short string, empty if none."""
@@ -264,11 +269,18 @@ def vision_check(image: bytes, title: str, summary: str) -> dict | None:
     return None
 
 
+# A featured image must also look good and survive the theme's crops (Arun,
+# 21 Nov 2026: "picture selection ... very not clear"; "let there be a picture
+# of a beautiful PEM electrolyser").
+MIN_VISUAL_QUALITY = 6
+
+
 def verdict(v: dict | None) -> str:
     if v is None:
         return "unchecked"
     if (v["relevance"] <= 3 or v.get("watermark_or_logo") or v.get("garbled_text")
-            or v.get("technically_wrong")):
+            or v.get("technically_wrong") or v.get("is_chart_or_text_heavy")
+            or int(v.get("visual_quality", 10) or 0) <= 3):
         return "replace"
     if v["relevance"] <= 5:
         return "review"
@@ -277,18 +289,34 @@ def verdict(v: dict | None) -> str:
 
 def passes(v: dict | None) -> bool:
     return bool(v) and v["relevance"] >= ACCEPT_RELEVANCE and not (
-        v.get("watermark_or_logo") or v.get("garbled_text") or v.get("technically_wrong"))
+        v.get("watermark_or_logo") or v.get("garbled_text") or v.get("technically_wrong")
+        or v.get("is_chart_or_text_heavy")) and int(v.get("visual_quality", 10) or 0) >= MIN_VISUAL_QUALITY
 
 
-def generate_image(title: str, summary: str) -> bytes | None:
-    """A new illustration of the system the article discusses, no text in it."""
-    prompt = (
-        "Photorealistic, professional engineering photograph, 16:9 widescreen, of the "
-        f"equipment or industrial setting discussed in an article titled \"{title}\". "
-        f"Context: {summary[:400]} "
-        "Show real-looking industrial hardware an engineer would recognise. Natural lighting, "
-        "clean composition. Absolutely no text, letters, numbers, labels, logos, flags or "
-        "watermarks anywhere in the image.")
+def hero_prompt(title: str, subject: str = "", summary: str = "") -> str:
+    """The brief for a featured picture: the article's own subject, shot beautifully."""
+    subject = re.sub(r",?\s*(photorealistic industrial engineering photograph|clean modern 3D "
+                     r"illustration)[^.]*$", "", subject or "", flags=re.I).strip()
+    illustration = "illustration" in (subject + title).lower() or bool(
+        re.search(r"\b(AI|LLM|Language Model|Prompt|Machine Learning|Lesson|RAG|Agents?)\b", title))
+    style = ("A beautiful, high-end 3D render with clean modern lighting and depth, like the cover "
+             "of a technology magazine." if illustration else
+             "A beautiful, high-end professional photograph, like the cover of an engineering "
+             "magazine: a hero shot of the real equipment in a clean, modern facility, soft natural "
+             "light with depth, sharp focus on the subject, rich realistic detail in the materials "
+             "(stainless steel, titanium, painted cast iron, piping and cabling as appropriate).")
+    return (f"{style} It illustrates an article titled \"{title}\". "
+            f"Subject: {subject or title}. "
+            + (f"Context: {summary[:300]} " if summary else "")
+            + "Show what an expert engineer would recognise as correct and realistic for this "
+            "subject. 16:9 landscape, the subject centred with space around it. Absolutely no text, "
+            "letters, numbers, labels, logos, brand names, flags or watermarks anywhere, and no "
+            "people's faces.")
+
+
+def generate_image(title: str, summary: str, subject: str = "") -> bytes | None:
+    """A new picture of the subject the article is about, with no text in it."""
+    prompt = hero_prompt(title, subject, summary)
     payload = {"contents": [{"parts": [{"text": prompt}]}],
                "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}}
     for model in IMAGE_MODELS:
@@ -335,39 +363,91 @@ def _subjects(title: str) -> list[str]:
     return out + [title]
 
 
-def candidates(title: str, summary: str):
-    """Yield (kind, bytes, filename, caption) replacement candidates, best first."""
-    import diagrams
+def candidates(title: str, summary: str, subject: str = ""):
+    """Yield (kind, bytes, filename, caption) replacement candidates, best first.
+
+    No diagrams or infographics: as featured images the theme crops them to
+    unreadable strips (21 Nov 2026). Charts belong in the article body.
+    """
+    import cover_cards
     import image_sourcing
     from backfill_images import FetchError, download_image, slugify
 
-    dg = diagrams.diagram_for(title)
-    if dg is not None:
-        buf = io.BytesIO()
-        diagrams.render(dg).save(buf, "PNG", optimize=True)
-        yield "diagram", buf.getvalue(), f"{slugify(dg.title)}.png", dg.caption
-    hit = None
-    for subject in _subjects(title):
+    hits, seen = [], set()
+    for subj in _subjects(title):
         try:
             # Search on the short subject; judge relevance against the article.
-            hit = image_sourcing.find_image(subject, f"{title} {summary[:300]}")
+            found = image_sourcing.find_images(subj, f"{title} {summary[:300]}")
         except Exception as exc:
-            logger.info("    photo search failed on %r (%s)", subject, exc)
-            hit = None
-        if hit is not None:
-            logger.info("    photo found via %r: %s (%s)", subject, hit.title[:60], hit.licence)
-            break
-    if hit is not None:
+            logger.info("    photo search failed on %r (%s)", subj, exc)
+            continue
+        for h in found:
+            if h.url not in seen:
+                seen.add(h.url)
+                hits.append(h)
+                logger.info("    photo via %r: %s [%s, %s]", subj, h.title[:50], h.source, h.licence)
+    # Free sources (Commons, Openverse, Pexels, Pixabay); each still has to
+    # pass the vision check in _replace before it is used.
+    for hit in hits[:6]:
         try:
             data = download_image(hit.url, image_sourcing.USER_AGENT)
-            caption = plain(hit.attribution_html()) if hit.needs_credit else ""
             ext = "png" if hit.url.lower().endswith(".png") else "jpg"
-            yield "photo", data, f"{slugify(title)}.{ext}", caption
+            yield "photo", data, f"{slugify(title)}.{ext}", plain(hit.credit_text())
         except (FetchError, requests.RequestException) as exc:
             logger.info("    photo fetch failed (%s)", exc)
-    gen = generate_image(title, summary)
-    if gen:
-        yield "generated", gen, f"{slugify(title)}-illustration.jpg", im.GENERATED_CAPTION
+    for _ in range(2):   # two tries: a second render is often the better one
+        gen = generate_image(title, summary, subject)
+        if gen:
+            yield "generated", gen, f"{slugify(title)}-illustration.jpg", im.GENERATED_CAPTION
+    yield "card", cover_cards.png_bytes(title, logo=cover_cards.site_logo(WP_URL)), \
+        f"{slugify(title)}-cover.png", ""
+
+
+def _replace(s, p, title, summary, row, backup, args, replaced, failed):
+    """Find the first candidate that passes and (with --execute) make it the featured image.
+
+    With --preview, every candidate tried is saved to image_previews/ so a
+    person can look before anything changes on the site.
+    """
+    from backfill_images import compress, upload
+    for n, (kind, data, fname, caption) in enumerate(candidates(title, summary), 1):
+        if kind == "card":
+            import cover_cards
+            cv = {"relevance": 10, "alt_text": cover_cards.alt_text(title), "visual_quality": 10}
+        else:
+            cv = vision_check(data, title, summary)
+        ok = passes(cv)
+        logger.info("    candidate %s: rel=%s q=%s %s", kind, cv and cv.get("relevance"),
+                    cv and cv.get("visual_quality"), "ACCEPT" if ok else "reject")
+        if args.preview:
+            ext = "png" if data[:4] == b"\x89PNG" else "jpg"
+            with open(f"image_previews/{p['id']}-{n}-{kind}-{'ok' if ok else 'no'}.{ext}", "wb") as fh:
+                fh.write(data)
+        if not ok:
+            continue
+        row["would_use"] = {"kind": kind, "check": cv}
+        if not args.execute:
+            return replaced, failed
+        try:
+            data, mime, fname = compress(data, fname)
+        except Exception as exc:
+            logger.info("    compress rejected candidate (%s)", exc)
+            continue
+        if kind == "generated":
+            data = im.strip_metadata(data)
+        mid = upload(s, data, fname, mime, (cv.get("alt_text") or title)[:125], caption)
+        if not mid:
+            continue
+        w = s.post(f"{WRITE}/posts/{p['id']}", json={"featured_media": mid}, timeout=60)
+        if w.status_code == 200:
+            backup["featured"][p["id"]] = p.get("featured_media")
+            row["replaced_with"] = {"kind": kind, "media": mid, "check": cv}
+            logger.info("    replaced with %s (media %s)", kind, mid)
+            return replaced + 1, failed
+        failed += 1
+    row["needs_human"] = True
+    logger.warning("    no candidate passed — left for a human")
+    return replaced, failed
 
 
 # ── main ─────────────────────────────────────────────────────────────────────
@@ -377,6 +457,8 @@ def main() -> int:
     ap.add_argument("--execute", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="audit at most N posts (0 = all)")
     ap.add_argument("--only", default="", help="substring filter on the title; '|' separates several")
+    ap.add_argument("--preview", action="store_true",
+                    help="find replacements and save them to image_previews/, change nothing")
     ap.add_argument("--force-replace", action="store_true",
                     help="with --execute: replace every selected post's image (the audit "
                          "already judged them), instead of re-deciding from a fresh verdict")
@@ -399,6 +481,13 @@ def main() -> int:
 
     report, backup = [], {"featured": {}, "alt": {}}
     replaced = alt_fixed = failed = 0
+    # One stock scene on several unrelated posts reads as filler (21 Nov 2026:
+    # a hydrogen-site photo on a water-chemistry guide). Shared = replace.
+    shared = {}
+    for p in posts:
+        if p.get("featured_media"):
+            shared[p["featured_media"]] = shared.get(p["featured_media"], 0) + 1
+    os.makedirs("image_previews", exist_ok=True)
     for p in posts:
         title = plain(p["title"]["rendered"])
         summary = plain(p.get("excerpt", {}).get("rendered")) or plain(p["content"]["rendered"])[:700]
@@ -406,6 +495,9 @@ def main() -> int:
         if not p.get("featured_media"):
             row["verdict"] = "no image"
             report.append(row)
+            logger.info("[NO IMAGE] %s", title[:60])
+            if args.execute or args.preview:
+                replaced, failed = _replace(s, p, title, summary, row, backup, args, replaced, failed)
             continue
         r = wp_get(s, f"{READ}/media/{p['featured_media']}", params={"context": "edit"})
         if r is None or r.status_code != 200:
@@ -417,44 +509,22 @@ def main() -> int:
         img = download(image_url(media))
         v = vision_check(img, title, summary) if img else None
         row.update(verdict=verdict(v), check=v, alt=media.get("alt_text", ""))
+        if shared.get(p["featured_media"], 0) > 1 and row["verdict"] != "unchecked":
+            row["verdict"] = "replace"
+            row["shared_with"] = shared[p["featured_media"]] - 1
         report.append(row)
         logger.info("[%s] %s  rel=%s (%s)%s%s  — %s", row["verdict"].upper(), title[:60],
                     v and v["relevance"], (v or {}).get("model", "-"),
                     " WATERMARK" if v and v.get("watermark_or_logo") else "",
                     " FAKE-TEXT" if v and v.get("garbled_text") else "",
                     (v or {}).get("depicts", "")[:110])
-        if not args.execute or v is None:
+        if not (args.execute or args.preview) or v is None:
             continue
 
         if row["verdict"] == "replace" or (args.force_replace and args.only):
-            from backfill_images import compress, upload
-            for kind, data, fname, caption in candidates(title, summary):
-                cv = vision_check(data, title, summary)
-                logger.info("    candidate %s: rel=%s %s", kind, cv and cv["relevance"],
-                            "ACCEPT" if passes(cv) else "reject")
-                if not passes(cv):
-                    continue
-                try:
-                    data, mime, fname = compress(data, fname)
-                except Exception as exc:
-                    logger.info("    compress rejected candidate (%s)", exc)
-                    continue
-                if kind == "generated":
-                    data = im.strip_metadata(data)
-                mid = upload(s, data, fname, mime, (cv.get("alt_text") or title)[:125], caption)
-                if not mid:
-                    continue
-                w = s.post(f"{WRITE}/posts/{p['id']}", json={"featured_media": mid}, timeout=60)
-                if w.status_code == 200:
-                    backup["featured"][p["id"]] = p["featured_media"]
-                    row["replaced_with"] = {"kind": kind, "media": mid, "check": cv}
-                    replaced += 1
-                    logger.info("    replaced with %s (media %s)", kind, mid)
-                    break
-                failed += 1
-            else:
-                row["needs_human"] = True
-                logger.warning("    no candidate passed — left for a human")
+            replaced, failed = _replace(s, p, title, summary, row, backup, args, replaced, failed)
+            continue
+        if not args.execute:
             continue
 
         # Image stays: fix weak alt text with what is actually visible.

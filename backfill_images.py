@@ -65,6 +65,9 @@ ALLOWED_IMAGE_HOSTS = (
     "commons.wikimedia.org",
     "api.openverse.org",
     "openverse.org",
+    "staticflickr.com",      # most of Openverse's pool
+    "images.pexels.com",
+    "pixabay.com",           # cdn.pixabay.com
 )
 
 
@@ -339,7 +342,7 @@ def main() -> int:
             alt = hit.title or title
             # Attribution rides with the image so the credit cannot be lost if
             # the post body is later rewritten.
-            caption = re.sub(r"<[^>]+>", "", hit.attribution_html()) if hit.needs_credit else ""
+            caption = hit.credit_text()
 
         before = len(data)
         try:

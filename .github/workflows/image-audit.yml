@@ -26,6 +26,10 @@ on:
         description: 'With execute + only: replace every selected post image'
         type: boolean
         default: false
+      preview:
+        description: 'Save every candidate picture to the artifact (changes nothing unless execute)'
+        type: boolean
+        default: false
 
 jobs:
   audit:
@@ -43,12 +47,15 @@ jobs:
           WP_USERNAME: ${{ secrets.WP_USERNAME }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           ONLY: ${{ inputs.only }}
         run: |
           ARGS=(--limit "${{ inputs.limit || '0' }}")
           [ -n "$ONLY" ] && ARGS+=(--only "$ONLY")
           [ "${{ inputs.execute }}" = "true" ] && ARGS+=(--execute)
           [ "${{ inputs.force_replace }}" = "true" ] && ARGS+=(--force-replace)
+          [ "${{ inputs.preview }}" = "true" ] && ARGS+=(--preview)
           python image_audit.py "${ARGS[@]}"
           # Scheduled report: go red if anything needs replacing.
           if [ "${{ github.event_name }}" = "schedule" ] && \
@@ -62,5 +69,6 @@ jobs:
           path: |
             image_audit_report.json
             image_audit_backup.json
+            image_previews/
           if-no-files-found: ignore
           retention-days: 90

@@ -114,6 +114,14 @@ def check_content(html: str) -> list[tuple[str, str]]:
     """Check an article body. Returns (severity, message) pairs."""
     issues: list[tuple[str, str]] = []
     body = plain_text(html)
+    try:
+        import article_sources
+        unknown = article_sources.unknown_standards(html)
+        if unknown:
+            issues.append(("WARN", "standard(s) not in the checked list, verify they exist: "
+                           + ", ".join(unknown[:8])))
+    except Exception:
+        pass
 
     if len(body) < MIN_BODY_CHARS:
         issues.append(("BLOCKER", f"thin content: {len(body)} chars (min {MIN_BODY_CHARS})"))
@@ -162,6 +170,17 @@ def check_content(html: str) -> list[tuple[str, str]]:
                       for m in re.finditer(p, body, re.I)})
     if hit_sup:
         issues.append(("WARN", f"superlative claim needs a source: {', '.join(hit_sup[:4])}"))
+
+    # Plain English (Arun, 21 Nov 2026). A warning, not a blocker: the
+    # generator already tried a guarded rewrite, and a hard-to-read but
+    # correct article is still worth publishing.
+    try:
+        import readability
+        stats = readability.measure(html)
+        if stats.words > 300 and not stats.easy_enough():
+            issues.append(("WARN", f"hard to read: {stats.line()}"))
+    except Exception:
+        pass
 
     return issues
 

@@ -64,7 +64,7 @@ for title in ("Electrodeionization (EDI) vs Mixed-Bed Polishing for Electrolyzer
         check(f"diagram exists for {title[:36]!r}", False, True)
         continue
     im = m.render(dg)
-    check(f"{title[:30]!r} is 1200x675", im.size, (m.WIDTH, m.HEIGHT))
+    check(f"{title[:30]!r} is drawn at full size", im.size, (m.WIDTH * m.SCALE, m.HEIGHT * m.SCALE))
     check(f"{title[:30]!r} is not blank",
           len(im.getcolors(maxcolors=1_000_000) or []) > 5, True)
 
@@ -79,7 +79,7 @@ wide = m.Diagram(
     footnote="A footnote that also runs long enough to wrap across more than a single rendered line here.",
 )
 im = m.render(wide)
-check("overflowing content still renders at size", im.size, (m.WIDTH, m.HEIGHT))
+check("overflowing content still renders at size", im.size, (m.WIDTH * m.SCALE, m.HEIGHT * m.SCALE))
 
 print("\ndifferent articles get different figures")
 # Three separate BOP articles exist. A dry run had all three resolving to the
@@ -97,7 +97,7 @@ print("\nevery defined diagram renders")
 for key, dg in m.DIAGRAMS.items():
     try:
         im = m.render(dg)
-        ok = im.size == (m.WIDTH, m.HEIGHT)
+        ok = im.size == (m.WIDTH * m.SCALE, m.HEIGHT * m.SCALE)
     except Exception as exc:
         ok = False
         print(f"    {key}: raised {exc}")

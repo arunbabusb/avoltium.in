@@ -25,6 +25,16 @@ def test_hydrogen_guide_unchanged():
 
 
 def test_unrelated_title_gets_no_list_and_block_stays_valid():
-    assert e.further_reading("DFMEA for Mechanical Engineers: A Practical Guide") == []
-    block = e.build_block("DFMEA for Mechanical Engineers", "Arun", "Chief Engineer, Avoltium", "19 November 2026")
+    assert e.further_reading("Notes on Writing a Good Engineering Report") == []
+    block = e.build_block("Notes on Writing a Good Engineering Report", "Arun", "Chief Engineer, Avoltium",
+                          "19 November 2026")
     assert block.startswith(e.START) and block.endswith(e.END) and "Further reading" not in block
+
+
+def test_new_clusters_get_their_own_reading():
+    assert "ASME — The American Society of Mechanical Engineers" in _labels(
+        "DFMEA for Mechanical Engineers: A Practical Guide")
+    assert "NIST AI Risk Management Framework" in _labels("Large Language Models Explained for Engineers")
+    assert "ICC — Incoterms rules" in _labels("Incoterms 2020 for Engineering Equipment Buyers")
+    lesson = _labels("AI for Engineers, Lesson 1: What AI, Machine Learning and LLMs Really Are")
+    assert "ASME — The American Society of Mechanical Engineers" not in lesson

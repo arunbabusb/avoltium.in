@@ -26,13 +26,19 @@ import re
 import urllib.parse
 from dotenv import load_dotenv
 
+import ai_courses
+import article_sources
+import ai_topics
 import diagrams
+import eng_topics
 import image_metadata
 import image_sourcing
 import latex_cleanup
 import pvw_topics
 import qc_check
+import readability
 import resilient
+import wp_categories
 from token_cache import get_cache
 
 load_dotenv()
@@ -281,9 +287,14 @@ TOPICS = {
 }
 
 # Pumps, valves and water treatment: ~34 more topics, an infographic for each
-# of that cluster's topics, and the order they publish in. From 19 Nov 2026
-# pick_topic alternates between this cluster and the hydrogen one above.
+# of that cluster's topics, and the order they publish in.
 pvw_topics.merge_into(TOPICS)
+# From 22 Nov 2026 (Arun, 21 Nov): engineering & manufacturing topics (design,
+# manufacturing, assembly, testing, emission testing, supply chain), AI guides
+# and free AI course lessons. See choose_topic for how the clusters take turns.
+eng_topics.merge_into(TOPICS)
+ai_topics.merge_into(TOPICS)
+ai_courses.merge_into(TOPICS)
 
 # CSS property names that Gemini sometimes outputs without hyphens
 _CSS_FIXES = {
@@ -367,12 +378,6 @@ def sanitize_content(html: str) -> str:
     return html.strip()
 
 
-# Images already in the media library that passed the Nov 2026 image audit.
-# Generic green-hydrogen plant scenes, so they suit any topic without being
-# wrong. Used only when no new image passes the vision check below.
-FALLBACK_MEDIA_IDS = [1811, 1769, 1795]
-# Generated images are re-rolled this many times before falling back.
-GENERATED_TRIES = 2
 
 
 _VISION_MODELS_READY = False
@@ -415,109 +420,126 @@ def _vision(image_bytes: bytes, topic: str, tier: str) -> tuple[bool, dict | Non
     return ok, v
 
 
+PHOTO_TRIES = 6   # licensed photos put through the vision check per article
+
+
+def _try_photo(hit, topic: str):
+    """Upload kwargs for a licensed photo that passes the vision check, else None."""
+    print(f"Image: candidate photo from {hit.source} ({hit.licence})", flush=True)
+    res = resilient.request_with_retry(
+        "GET",
+        hit.url,
+        attempts=2,
+        label="image_sourcing/fetch",
+        headers={"User-Agent": image_sourcing.USER_AGENT},
+        timeout=90,
+    )
+    if res is None or res.status_code != 200 or len(res.content) < MIN_IMAGE_BYTES:
+        print("    sourced photo could not be fetched — trying next.", flush=True)
+        return None
+    ok, v = _vision(res.content, topic, "photo")
+    if not ok:
+        return None
+    is_png = hit.url.lower().endswith(".png")
+    return {
+        "image_bytes": res.content,
+        "mime": "image/png" if is_png else "image/jpeg",
+        "filename": f"{_slugify(topic)}.{'png' if is_png else 'jpg'}",
+        # Commons titles are filenames; prefer the checker's description.
+        "alt": (v or {}).get("alt_text")
+               or re.sub(r"\.(jpe?g|png|webp)$", "", hit.title, flags=re.I).strip()
+               or topic,
+        # Credit rides on the attachment. CC BY / BY-SA require it; every
+        # other source gets one anyway (Arun, 21 Nov 2026: "with credits").
+        "caption": hit.credit_text(),
+    }
+
+
 def choose_featured_image(topic: str, infographic_media_id: int | None = None) -> dict | None:
-    """Pick the featured image for `topic`, best source first.
+    """Pick the featured image for `topic`: a checked photograph, else a cover card.
 
-    Order: a rendered diagram (when diagrams.py has one), then a licensed
-    photograph from image_sourcing, then a generated image. Every candidate
-    must pass the vision check before it is used. When nothing passes, the
-    post reuses an already-vetted image from the media library rather than
-    publishing a wrong picture or none (no image is a QC blocker).
+    Changed 21 Nov 2026, after Arun found the featured images unclear. The
+    theme crops every card to its own shape (portrait tiles, 2:1 strips), so:
+      * an infographic or diagram as the featured image became a strip of
+        half-words on the home page — charts now stay in the article body;
+      * the "reuse a vetted image" fallback put one generic hydrogen-site scene
+        on several unrelated posts — it is gone;
+      * generated renders varied too much in quality and relevance — gone too.
+    A licensed photograph that passes the vision check is still first: a real
+    pump on a pump article is the best picture. Otherwise the post gets a
+    cover card (cover_cards.py), drawn for this post and laid out so every
+    crop keeps its icon and subject.
 
-    A topic whose infographic is already in the body (`infographic_media_id`)
-    tries a real photograph first, so the card on the home page and the
-    figure in the article are not the same picture; when no photo passes, the
-    infographic itself is the featured image. It never falls to a generated
-    picture: our own correct figure beats an AI render.
-
-    Returns upload kwargs, or {"existing_media_id": id} for a reused image.
+    Returns upload kwargs for image_bytes.
     """
-    dg = None if infographic_media_id else diagrams.diagram_for(topic)
-    if dg is not None:
-        print(f"Image: rendering diagram '{dg.title}'", flush=True)
-        try:
-            buf = io.BytesIO()
-            diagrams.render(dg).save(buf, "PNG", optimize=True)
-            ok, _ = _vision(buf.getvalue(), topic, "diagram")
-            if ok:
-                return {
-                    "image_bytes": buf.getvalue(),
-                    "mime": "image/png",
-                    "filename": f"{_slugify(dg.title)}.png",
-                    "alt": dg.title,
-                    "caption": dg.caption,
-                }
-        except Exception as exc:
-            print(f"    diagram render failed ({exc}) — falling through.", flush=True)
-
+    tried = 0
     for subject in _image_search_subjects(topic):
         try:
             # Search on the short subject but keep the full topic in the
             # relevance haystack, so the gate still judges against the article.
-            hit = image_sourcing.find_image(subject, topic)
+            hits = image_sourcing.find_images(subject, topic)
         except Exception as exc:
             print(f"    image_sourcing failed on {subject!r} ({exc})", flush=True)
             continue
-        if hit is None:
-            continue
-        print(f"Image: candidate photo from {hit.source} ({hit.licence})", flush=True)
-        res = resilient.request_with_retry(
-            "GET",
-            hit.url,
-            attempts=2,
-            label="image_sourcing/fetch",
-            headers={"User-Agent": image_sourcing.USER_AGENT},
-            timeout=90,
-        )
-        if res is None or res.status_code != 200 or len(res.content) < MIN_IMAGE_BYTES:
-            print("    sourced photo could not be fetched — trying next.", flush=True)
-            continue
-        ok, v = _vision(res.content, topic, "photo")
-        if not ok:
-            continue
-        is_png = hit.url.lower().endswith(".png")
-        return {
-            "image_bytes": res.content,
-            "mime": "image/png" if is_png else "image/jpeg",
-            "filename": f"{_slugify(topic)}.{'png' if is_png else 'jpg'}",
-            # Commons titles are filenames; prefer the checker's description.
-            "alt": (v or {}).get("alt_text")
-                   or re.sub(r"\.(jpe?g|png|webp)$", "", hit.title, flags=re.I).strip()
-                   or topic,
-            # Credit rides on the attachment; CC BY / BY-SA require it.
-            "caption": (
-                re.sub(r"<[^>]+>", "", hit.attribution_html())
-                if hit.needs_credit else ""
-            ),
-        }
+        for hit in hits:
+            if tried >= PHOTO_TRIES:
+                break
+            tried += 1
+            picked = _try_photo(hit, topic)
+            if picked:
+                return picked
 
-    if infographic_media_id:
-        print(f"Image: no photo passed — using the infographic ({infographic_media_id}) "
-              "as the featured image.", flush=True)
-        return {"existing_media_id": infographic_media_id}
-
-    prompt = (TOPICS.get(topic) or {}).get("image_prompt") or ""
-    for _ in range(GENERATED_TRIES):
-        image_bytes = fetch_contextual_image(topic)
-        if image_bytes is None:
+    # A beautiful picture of the article's own subject (Arun, 21 Nov 2026: "if
+    # you write about a PEM electrolyser, let there be a beautiful PEM
+    # electrolyser picture"). Gemini's image model first, then the free
+    # generator; each must pass the same vision check, now including visual
+    # quality and "not a chart".
+    subject = (TOPICS.get(topic) or {}).get("image_prompt") or ""
+    try:
+        import image_audit
+        for _ in range(2):
+            img = image_audit.generate_image(topic, (TOPICS.get(topic) or {}).get("query") or "", subject)
+            if not img:
+                break
+            ok, v = _vision(img, topic, "generated")
+            if ok and v is not None:  # never accept an unchecked generated image
+                print("Image: using a Gemini-generated picture of the subject.", flush=True)
+                ext = "png" if img[:4] == b"\x89PNG" else "jpg"
+                return {
+                    "image_bytes": image_metadata.strip_metadata(img),
+                    "mime": f"image/{'png' if ext == 'png' else 'jpeg'}",
+                    "filename": f"{_slugify(topic)}.{ext}",
+                    "alt": (v or {}).get("alt_text") or topic,
+                    "caption": image_metadata.GENERATED_CAPTION,
+                }
+    except Exception as exc:
+        print(f"    Gemini image step failed ({exc})", flush=True)
+    for _ in range(2):
+        img = fetch_contextual_image(topic)
+        if img is None:
             break
-        image_bytes = image_metadata.strip_metadata(image_bytes)
-        ok, v = _vision(image_bytes, topic, "generated")
-        if ok:
-            print("Image: using generated image.", flush=True)
+        img = image_metadata.strip_metadata(img)
+        ok, v = _vision(img, topic, "generated")
+        if ok and v is not None:      # never accept an unchecked generated image
+            print("Image: using a generated picture of the subject.", flush=True)
             return {
-                # Pollinations embeds its whole request as JSON in the file, and
-                # WordPress copies that into the caption. Stripped above.
-                "image_bytes": image_bytes,
+                "image_bytes": img,
                 "mime": "image/jpeg",
-                "alt": (v or {}).get("alt_text")
-                       or image_metadata.alt_from_prompt(prompt, fallback=topic),
+                "alt": (v or {}).get("alt_text") or image_metadata.alt_from_prompt(subject, fallback=topic),
                 "caption": image_metadata.GENERATED_CAPTION,
             }
 
-    media_id = FALLBACK_MEDIA_IDS[datetime.date.today().toordinal() % len(FALLBACK_MEDIA_IDS)]
-    print(f"Image: no new image passed — reusing vetted media {media_id}.", flush=True)
-    return {"existing_media_id": media_id}
+    import cover_cards
+    spec = dict((TOPICS.get(topic) or {}).get("cover") or {})
+    spec["logo"] = cover_cards.site_logo(WP_URL)
+    print("Image: no picture passed — drawing a cover card.", flush=True)
+    return {
+        "image_bytes": cover_cards.png_bytes(topic, **spec),
+        "mime": "image/png",
+        "filename": f"{_slugify(topic)}-cover.png",
+        "alt": cover_cards.alt_text(topic),
+        "caption": "",
+    }
 
 
 def _slugify(text: str, limit: int = 48) -> str:
@@ -777,6 +799,38 @@ def _today_ist() -> str:
     return datetime.datetime.now(ist).date().isoformat()
 
 
+# Every other article is an engineering one (pumps/valves/water or design,
+# manufacturing, testing and supply chain, alternating). The days between
+# rotate through green hydrogen, an AI course lesson and an AI guide. Arun,
+# 21 Nov 2026: "technical articles every alternate day ... include AI".
+ENGINEERING = ["pvw", "eng"]
+OTHER = ["hydrogen", "course", "ai"]
+
+
+def cluster_of(title: str) -> str:
+    """Which backlog cluster a topic title belongs to."""
+    if title in pvw_topics.PVW_ORDER:
+        return "pvw"
+    if title in eng_topics.ENG_ORDER:
+        return "eng"
+    if title in ai_topics.AI_ORDER:
+        return "ai"
+    if title in ai_courses.COURSE_ORDER:
+        return "course"
+    return "hydrogen"
+
+
+def _queues(unused: list[str]) -> dict[str, list[str]]:
+    """Unused topics per cluster, in publishing order."""
+    return {
+        "pvw": [t for t in pvw_topics.PVW_ORDER if t in unused],
+        "eng": [t for t in eng_topics.ENG_ORDER if t in unused],
+        "ai": [t for t in ai_topics.AI_ORDER if t in unused],
+        "course": [t for t in ai_courses.COURSE_ORDER if t in unused],
+        "hydrogen": [t for t in unused if cluster_of(t) == "hydrogen"],
+    }
+
+
 def choose_topic(posts: list[dict], today: str | None = None,
                  force: bool = False) -> tuple[str | None, str]:
     """Decide what to write today, from the site's existing posts.
@@ -784,12 +838,15 @@ def choose_topic(posts: list[dict], today: str | None = None,
     Returns (topic, reason). topic is None when nothing should be written.
 
     * Once a day: if a backlog topic was already posted today (published or
-      held as a draft), stop. This lets the workflow run a catch-up attempt
-      later the same day after a failed morning run without ever posting
-      twice. `force` (manual runs) skips it.
-    * Alternate clusters: take the cluster the latest backlog post was NOT
-      in, so hydrogen and pumps/valves/water guides take turns. When one
-      cluster runs dry, the other carries on alone.
+      held as a draft), stop. A catch-up run later the same day can then
+      retry a failed morning run without ever posting twice. `force` (manual
+      runs) skips it.
+    * Engineering every other day: after an engineering post comes one from
+      the other group, and the other way round.
+    * Within a group, the cluster after the one that group last used, so
+      pumps/valves/water alternates with design-manufacturing-testing, and
+      hydrogen, AI lessons and AI guides take turns. Empty clusters are
+      skipped; if a whole group is empty, the other group carries on alone.
     * Within a cluster, the first topic with no post yet, in priority order.
     """
     by_norm = {_normalize_title(t): t for t in TOPICS}
@@ -800,15 +857,24 @@ def choose_topic(posts: list[dict], today: str | None = None,
             return None, f"already posted today: {latest['title']!r}"
 
     existing = {p["norm"] for p in posts}
-    unused = [t for t in TOPICS if _normalize_title(t) not in existing]
-    queues = {
-        "pvw": [t for t in pvw_topics.PVW_ORDER if t in unused],
-        "hydrogen": [t for t in unused if pvw_topics.cluster_of(t) == "hydrogen"],
-    }
-    last = pvw_topics.cluster_of(by_norm[backlog_posts[0]["norm"]]) if backlog_posts else "hydrogen"
-    turn = "hydrogen" if last == "pvw" else "pvw"
-    for cluster in (turn, "pvw" if turn == "hydrogen" else "hydrogen"):
-        if queues[cluster]:
+    queues = _queues([t for t in TOPICS if _normalize_title(t) not in existing])
+    history = [cluster_of(by_norm[p["norm"]]) for p in backlog_posts]   # newest first
+    last = history[0] if history else "hydrogen"
+
+    def next_in(group: list[str]) -> str | None:
+        """The group's next cluster with topics left, after the one it used last."""
+        used = next((c for c in history if c in group), group[-1])
+        i = group.index(used)
+        for k in range(1, len(group) + 1):
+            c = group[(i + k) % len(group)]
+            if queues[c]:
+                return c
+        return None
+
+    first, second = (OTHER, ENGINEERING) if last in ENGINEERING else (ENGINEERING, OTHER)
+    for group in (first, second):
+        cluster = next_in(group)
+        if cluster:
             return queues[cluster][0], f"{cluster} turn (last post was {last})"
     return None, "topic backlog is used up"
 
@@ -820,7 +886,7 @@ def pick_topic() -> tuple[str, str]:
     old topics: a second article on the same subject is the near-duplicate
     content Google and AdSense penalise, so an empty backlog stops the run.
     """
-    force = os.environ.get("FORCE_RUN", "").strip().lower() in ("1", "true", "yes")
+    force = DRY_RUN or os.environ.get("FORCE_RUN", "").strip().lower() in ("1", "true", "yes")
     topic, reason = choose_topic(fetch_existing_posts(), force=force)
     if topic is None:
         if reason.startswith("topic backlog"):
@@ -877,11 +943,16 @@ def insert_infographic(html: str, url: str, alt: str, caption: str) -> str:
     there would push that answer below the fold on a phone.
     """
     alt_attr = html_lib.escape(alt, quote=True)
+    # Drawn at 2x and linked to the full-size file, so a phone reader can tap
+    # it open and zoom in rather than squint at a 360 px wide chart.
+    src = html_lib.escape(url, quote=True)
     figure = (
         '<figure class="wp-block-image size-large" style="margin:28px 0;">'
-        f'<img src="{html_lib.escape(url, quote=True)}" alt="{alt_attr}" width="1200" height="675" '
-        'loading="lazy" style="width:100%; height:auto;" />'
-        f'<figcaption style="font-size:0.9em; color:#555;">{html_lib.escape(caption)}</figcaption>'
+        f'<a href="{src}" target="_blank" rel="noopener">'
+        f'<img src="{src}" alt="{alt_attr}" width="1200" height="675" '
+        'loading="lazy" style="width:100%; height:auto;" /></a>'
+        f'<figcaption style="font-size:0.9em; color:#555;">{html_lib.escape(caption)} '
+        '(Tap or click to enlarge.)</figcaption>'
         "</figure>"
     )
     heads = list(re.finditer(r"<h2[\s>]", html, re.I))
@@ -903,7 +974,7 @@ def make_excerpt(html: str) -> str:
     return text[:152] + "..." if len(text) > 155 else text
 
 
-def build_gemini_prompt(topic: str) -> str:
+def build_gemini_prompt(topic: str, news=None) -> str:
     """The full drafting prompt for one topic, formatting rules included."""
     query = (TOPICS.get(topic) or {}).get("query") or topic
     fig = (TOPICS.get(topic) or {}).get("infographic")
@@ -915,6 +986,12 @@ def build_gemini_prompt(topic: str) -> str:
             "words, and do not write 'see the figure below' or describe its colours or layout:\n"
             + infographic_summary(fig) + "\n"
         )
+    lesson = ai_courses.lesson_prompt(topic) if ai_courses.lesson_info(topic) else ""
+    sources_rules = article_sources.prompt_rules(
+        article_sources.sector_for(topic, cluster_of(topic)), lesson=bool(lesson))
+    news_rules = article_sources.news_prompt(news or [])
+    checklist = ("" if lesson else
+                 "   - an <h2>Checklist for engineers</h2> section as a <ul>,\n")
     return f"""You are writing for Avoltium (avoltium.in), an independent engineering & AI consultancy run by
 Arun Babu, a mechanical engineer with 15+ years in R&D and new product development across pumps
 (lobe, AODD, gear, screw, centrifugal), valves (relief, globe, gate), water treatment and green
@@ -924,16 +1001,33 @@ students worldwide (not only India).
 Write an original, practical engineering guide titled: "{topic}".
 It must be the most useful page on the web for the Google search: "{query}".
 
+=== WRITING STYLE: PLAIN ENGLISH, IN DEPTH (MOST IMPORTANT) ===
+
+Write the way an experienced engineer explains something to a new colleague at the whiteboard:
+deep and exact, but easy to follow. A final-year engineering student or an equipment buyer must
+understand every paragraph on the first read.
+- Short sentences: 12-18 words on average, none over 25. One idea per sentence.
+- Short paragraphs: 2-4 sentences. Start each section with the point, then the detail.
+- Plain words: "use" not "utilise", "many" not "myriad", "check" not "ascertain".
+- Explain every technical term in a few plain words the first time you use it, e.g.
+  "NPSH (the pressure margin that stops the liquid boiling at the pump inlet)".
+- Use "you" and the active voice. Give a concrete example or a simple comparison for each hard idea.
+- Sound like a person, not a brochure. Never use: {", ".join(readability.FILLER[:30])}.
+- Depth comes from the method, the numbers and the reasons why — not from long words.
+
 === CONTENT RULES (STRICTLY FOLLOW ALL) ===
 
 A. Answer the search question plainly in the first 100 words (inside the Engineering Insight box
-   below), then go deeper. Use the exact phrase "{query}" naturally in the first paragraph and in
-   one <h2>.
-B. Length 1,800–2,200 words (never under 1,500). Clear <h2>/<h3> structure. Include:
+   below), then go deeper. Use the search phrase "{query}" naturally (proper capitalisation and
+   acronyms, word order may change to read well) in the first paragraph and in one <h2>.
+B. Length 1,700–2,200 words (never under 1,500). Clear <h2>/<h3> structure. Include:
+   - straight after the Engineering Insight box, a <ul> of 3–5 "Key points" (one short line each),
+     introduced by <p><strong>Key points</strong></p>,
+   - an <h2>Key terms in plain English</h2> section near the start: a <ul> of 4–6 terms, each
+     "<strong>Term</strong>: one-sentence plain meaning",
    - at least one HTML <table> (comparison, typical values or selection criteria),
    - a worked example or step-by-step calculation with units wherever the topic allows,
-   - an <h2>Checklist for engineers</h2> section as a <ul>,
-   - an <h2>Frequently asked questions</h2> section with 3–4 questions people actually search,
+{checklist}   - an <h2>Frequently asked questions</h2> section with 3–4 questions people actually search,
      each as <h3> + short answer paragraph.
 C. Accuracy: every number needs units and a basis (e.g. "at 80 °C", "per kg H<sub>2</sub>").
    Give typical ranges rather than single "exact" figures. Cite standards by number and edition
@@ -942,10 +1036,11 @@ C. Accuracy: every number needs units and a basis (e.g. "at 80 °C", "per kg H<s
 D. Honesty: do NOT invent case studies, client names, projects, test results, quotes, statistics,
    or personal anecdotes ("in my 15 years…"). No fake testimonials. No blockquotes of made-up quotes.
    Do NOT name Newtrace, ONGC or BPCL. No phone numbers.
-E. No news, no company announcements, no hype. Evergreen, engineer-to-engineer, plain English.
+E. Evergreen, engineer-to-engineer, plain English. No hype and no company announcements; recent
+   news only as rule H allows.
 F. End with a short paragraph inviting readers with a specific problem to contact Avoltium
    (do not add links; the site adds them).
-{figure_rules}
+{figure_rules}{lesson}{news_rules}{sources_rules}
 === FORMATTING RULES (STRICTLY FOLLOW ALL) ===
 
 1. Output raw HTML only. Do NOT wrap the response in ```html or ``` code fences. Do not repeat the title as an <h1>.
@@ -979,7 +1074,189 @@ F. End with a short paragraph inviting readers with a specific problem to contac
 """
 
 
+# ─── Plain English ───────────────────────────────────────────────────────────
+
+# Dry run: write the article and its readability numbers to a preview file and
+# publish nothing (no image uploads, no post). Set by --dry-run or DRY_RUN=1.
+DRY_RUN = os.environ.get("DRY_RUN", "").strip().lower() in ("1", "true", "yes")
+SIMPLIFY_ATTEMPTS = 2
+
+
+def plain_english(html: str) -> str:
+    """Return `html`, or a plain-English edit of it that kept every fact.
+
+    The draft is measured (readability.py). If it misses the targets, the
+    model is asked for a plain-English edit, which replaces the draft only when
+    every number, heading, table and list survived and the text is measurably
+    easier. Otherwise the draft stands: an unclear sentence is better than a
+    changed figure.
+    """
+    before = readability.measure(html)
+    print(f"Readability (draft): {before.line()}", flush=True)
+    if before.easy_enough():
+        return html
+    for attempt in range(1, SIMPLIFY_ATTEMPTS + 1):
+        rewrite, model = resilient.generate_text(
+            GEMINI_API_KEY, readability.simplify_prompt(html), timeout=300,
+            omniroute_base_url=OMNIROUTE_BASE_URL or None,
+            omniroute_api_key=OMNIROUTE_API_KEY or None,
+        )
+        rewrite = sanitize_content(rewrite) if rewrite else rewrite
+        ok, why = readability.accept_rewrite(html, rewrite)
+        print(f"Plain-English edit {attempt} ({model}): {'accepted' if ok else 'rejected'} — {why}",
+              flush=True)
+        if ok:
+            return rewrite
+    return html
+
+
+def write_preview(title: str, html: str, path: str = "article_preview.html") -> None:
+    """Dry run output: the article, its readability and its QC result. Publishes nothing."""
+    stats = readability.measure(html)
+    issues = qc_check.check_content(html) + qc_check.check_title(title)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(f"<h1>{html_lib.escape(title)}</h1>\n<!-- {stats.line()} -->\n{html}")
+    print(f"DRY RUN: '{title}' — {stats.line()}", flush=True)
+    for sev, msg in issues:
+        print(f"  QC {sev}: {msg}", flush=True)
+    print(f"Preview written to {path}; nothing was published.", flush=True)
+
+
+def simplify_existing(post_id: int, apply: bool = False) -> None:
+    """Plain-English edit of a post already on the site.
+
+    Without `apply` it only writes the preview and the before/after numbers.
+    With it, the post body is updated — the provenance block and any figure
+    are carried over untouched because they sit outside the edited text.
+    """
+    res = requests.get(f"{WP_URL}/wp-json/wp/v2/posts/{post_id}",
+                       params={"context": "edit", "_fields": "id,title,content"},
+                       auth=auth, timeout=60)
+    res.raise_for_status()
+    post = res.json()
+    title = html_lib.unescape(post["title"]["raw"])
+    raw = post["content"]["raw"]
+    # Keep the byline/further-reading block and figures out of the model's hands.
+    tail = ""
+    m = re.search(r"\n?<!-- avoltium:provenance -->.*", raw, re.S)
+    if m:
+        raw, tail = raw[:m.start()], m.group(0)
+    figures = re.findall(r"<figure\b.*?</figure>", raw, re.S)
+    body = raw
+    for i, fig in enumerate(figures):
+        body = body.replace(fig, f"<!--FIG{i}-->", 1)
+    print(f"Post {post_id}: {title}", flush=True)
+    new_body = plain_english(body)
+    for i, fig in enumerate(figures):
+        new_body = new_body.replace(f"<!--FIG{i}-->", fig, 1)
+    if any(fig not in new_body for fig in figures):
+        print("A figure did not survive the edit — keeping the original.", flush=True)
+        return
+    if new_body == raw or new_body.strip() == raw.strip():
+        print("No change made.", flush=True)
+        return
+    if not apply:
+        write_preview(title, new_body, path=f"simplified_{post_id}.html")
+        return
+    upd = resilient.request_with_retry(
+        "POST", f"{WP_URL}/wp-json/wp/v2/posts/{post_id}", attempts=3, label="wp/update",
+        auth=auth, json={"content": new_body + tail}, timeout=60)
+    ok = upd is not None and upd.status_code == 200
+    print(f"Post {post_id} {'updated' if ok else 'NOT updated'}.", flush=True)
+    if not ok:
+        exit(1)
+
+
+# ─── AI courses: navigation and the course page ─────────────────────────────
+
+def _published_lessons() -> dict[str, dict]:
+    """Published lesson posts: title -> {"id", "link"}."""
+    out = {}
+    for t in ai_courses.COURSE_ORDER:
+        try:
+            r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts",
+                             params={"search": t.split(": ", 1)[-1][:60], "per_page": 10,
+                                     "_fields": "id,title,link"}, auth=auth, timeout=30)
+            for p in r.json() if r.status_code == 200 else []:
+                if _normalize_title(html_lib.unescape(p["title"]["rendered"])) == _normalize_title(t):
+                    out[t] = {"id": p["id"], "link": p["link"]}
+        except Exception:
+            continue
+    return out
+
+
+def _hub_page() -> dict | None:
+    r = requests.get(f"{WP_URL}/wp-json/wp/v2/pages",
+                     params={"slug": ai_courses.HUB_SLUG, "status": "publish,draft", "_fields": "id,link"},
+                     auth=auth, timeout=30)
+    pages = r.json() if r.status_code == 200 else []
+    return pages[0] if pages else None
+
+
+def course_context(topic: str) -> dict:
+    """Course page URL and the previous lesson's (title, URL), for a lesson about to publish."""
+    course, n = ai_courses.lesson_info(topic)
+    published = _published_lessons()
+    hub = _hub_page()
+    hub_url = hub["link"] if hub else f"{WP_URL}/{ai_courses.HUB_SLUG}/"
+    prev = None
+    if n > 1:
+        pt = ai_courses.post_title(course, n - 1)
+        if pt in published:
+            prev = (course.lessons[n - 2].title, published[pt]["link"])
+    return {"hub_url": hub_url, "prev": prev, "published": published, "hub": hub}
+
+
+def finish_lesson(topic: str, link: str, ctx: dict) -> None:
+    """After a lesson is live: refresh the course page and give the previous lesson a Next link."""
+    course, n = ai_courses.lesson_info(topic)
+    published = {t: v["link"] for t, v in ctx["published"].items()}
+    published[topic] = link
+    body = ai_courses.hub_html(published)
+    if ctx["hub"]:
+        resilient.request_with_retry("POST", f"{WP_URL}/wp-json/wp/v2/pages/{ctx['hub']['id']}",
+                                     attempts=3, label="wp/hub", auth=auth,
+                                     json={"content": body}, timeout=60)
+    else:
+        resilient.request_with_retry("POST", f"{WP_URL}/wp-json/wp/v2/pages", attempts=3,
+                                     label="wp/hub-create", auth=auth, timeout=60,
+                                     json={"title": ai_courses.HUB_TITLE, "slug": ai_courses.HUB_SLUG,
+                                           "status": "publish", "content": body})
+    print("Course page updated.", flush=True)
+    if n > 1:
+        pt = ai_courses.post_title(course, n - 1)
+        prev = ctx["published"].get(pt)
+        if prev:
+            r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts/{prev['id']}",
+                             params={"context": "edit", "_fields": "content"}, auth=auth, timeout=60)
+            raw = r.json()["content"]["raw"]
+            prev_prev = None
+            if n > 2:
+                ppt = ai_courses.post_title(course, n - 2)
+                if ppt in ctx["published"]:
+                    prev_prev = (course.lessons[n - 3].title, ctx["published"][ppt]["link"])
+            nav = ai_courses.nav_block(pt, ctx["hub_url"], prev_prev, (course.lessons[n - 1].title, link))
+            resilient.request_with_retry("POST", f"{WP_URL}/wp-json/wp/v2/posts/{prev['id']}",
+                                         attempts=3, label="wp/prev-nav", auth=auth, timeout=60,
+                                         json={"content": ai_courses.replace_nav(raw, nav)})
+            print(f"Previous lesson now links here: {pt}", flush=True)
+
+
 # ─── Main ────────────────────────────────────────────────────────────────────
+
+def _topic_news(topic: str) -> list:
+    """Recent trade-press headlines on this topic; [] if the feeds fail."""
+    spec = TOPICS.get(topic) or {}
+    iq = spec.get("image_query") or []
+    terms = ([iq] if isinstance(iq, str) else list(iq)) + [spec.get("query") or ""]
+    try:
+        items = article_sources.news_for(topic, terms, article_sources.sector_for(topic, cluster_of(topic)))
+        print(f"News: {len(items)} trade-press headline(s) found.", flush=True)
+        return items
+    except Exception as exc:
+        print(f"News: skipped ({exc}).", flush=True)
+        return []
+
 
 def main() -> None:
     """Generate one article and publish it, or hold it as a draft if QC fails."""
@@ -1007,8 +1284,9 @@ def main() -> None:
 
     html_content = None
     model_used = "cached"
+    news_items = _topic_news(topic)
 
-    if cached_content:
+    if cached_content and not DRY_RUN:
         print("✓ Found cached article — skipping generation", flush=True)
         html_content = cached_content
         cache.log_api_call("gemini_cache_hit", tokens_used=0, cached=True)
@@ -1020,7 +1298,7 @@ def main() -> None:
         print("Generating article via Gemini...", flush=True)
         html_content, model_used = resilient.generate_text(
             GEMINI_API_KEY,
-            build_gemini_prompt(topic),
+            build_gemini_prompt(topic, news_items),
             # 300 s, not 90: on 17 and 18 Nov 2026 the main model was cut off
             # mid-answer at 90 s twice per run ("Read timed out") and every
             # article fell through to the weaker lite model. A 2,000-word
@@ -1033,6 +1311,12 @@ def main() -> None:
             print("ERROR: Could not generate content from any Gemini model.", flush=True)
             exit(1)
         print(f"Article generated with model {model_used}.", flush=True)
+
+        # Plain-English pass, before caching so a re-run reuses the easy version.
+        html_content = plain_english(sanitize_content(html_content))
+        if DRY_RUN:
+            write_preview(topic, html_content)
+            return
 
         # Cache the generated content (estimate: 1200 words ≈ 1200 tokens)
         cache.cache_content(
@@ -1128,14 +1412,25 @@ def main() -> None:
             reviewer=editorial_provenance.DEFAULT_REVIEWER,
             role=editorial_provenance.DEFAULT_ROLE,
             reviewed=datetime.date.today().strftime("%d %B %Y"),
+            body=html_content,
+            news=news_items,
         )
         print("Provenance block added.", flush=True)
     except Exception as exc:
         # A missing byline is not worth losing a finished article over.
         print(f"WARNING: provenance block not added ({exc}).", flush=True)
 
+    # 6c. Course lessons end with course navigation (course page, previous
+    #     lesson). The previous lesson gets its "Next" link after publishing.
+    course_links = None
+    if ai_courses.lesson_info(topic):
+        course_links = course_context(topic)
+        html_content += "\n" + ai_courses.nav_block(
+            topic, course_links["hub_url"], course_links["prev"], None)
+
     # 7. Publish to WordPress with topic-specific categories and SEO excerpt
-    categories = (TOPICS.get(topic) or {}).get("categories", [59])
+    #    (slugs for the categories added in Nov 2026 are created on first use).
+    categories = wp_categories.resolve((TOPICS.get(topic) or {}).get("categories", [59]), WP_URL, auth)
     print(f"Sending to WordPress as '{publish_status}' (categories: {categories})...", flush=True)
     payload = {
         "title": post_title,
@@ -1166,6 +1461,11 @@ def main() -> None:
         )
         # Non-zero exit makes the workflow run go red so a held draft is visible
         # in the Actions tab instead of passing silently.
+        if course_links is not None and publish_status == "publish":
+            try:
+                finish_lesson(topic, wp_res.json().get("link", ""), course_links)
+            except Exception as exc:   # navigation is not worth failing the run over
+                print(f"WARNING: course page/navigation not updated ({exc}).", flush=True)
         if publish_status == "draft":
             print("Review the draft in WordPress before publishing.", flush=True)
             print("recover_drafts.py will retry the image on its next run.", flush=True)
@@ -1179,4 +1479,22 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    ap = argparse.ArgumentParser(description="Generate and publish one Avoltium article.")
+    ap.add_argument("--dry-run", action="store_true", help="write a preview, publish nothing")
+    ap.add_argument("--topic", default="", help="with --dry-run: draft this backlog topic")
+    ap.add_argument("--simplify-post", type=int, default=0,
+                    help="plain-English edit of an existing post (preview unless --apply)")
+    ap.add_argument("--apply", action="store_true", help="with --simplify-post: update the post")
+    cli = ap.parse_args()
+    if cli.dry_run:
+        DRY_RUN = True
+    if cli.simplify_post:
+        simplify_existing(cli.simplify_post, apply=cli.apply and not DRY_RUN)
+    elif DRY_RUN and cli.topic:
+        if cli.topic not in TOPICS:
+            raise SystemExit(f"Unknown topic: {cli.topic!r}")
+        pick_topic = lambda: (cli.topic, cli.topic)  # noqa: E731
+        main()
+    else:
+        main()
