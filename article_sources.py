@@ -116,6 +116,7 @@ STANDARDS: List[Standard] = [
     S("IEC 60534", "Industrial-process control valves (series)", "IEC", ("valves",), series=True),
     S("ISO 5208", "Industrial valves — Pressure testing of metallic valves", "ISO", ("valves", "testing")),
     S("ISO 15848-1", "Industrial valves — Measurement, test and qualification procedures for fugitive emissions — Part 1: Classification system and qualification procedures for type testing of valves", "ISO", ("valves", "emissions"), ("ISO 15848",)),
+    S("EN 13555", "Flanges and their joints — Gasket parameters and test procedures relevant to the design rules for gasketed circular flange connections", "CEN", ("mech", "valves")),
     S("EN 12266-1", "Industrial valves — Testing of metallic valves — Part 1: Pressure tests, test procedures and acceptance criteria", "CEN", ("valves", "testing")),
     S("MSS SP-61", "Pressure Testing of Valves", "MSS", ("valves", "testing")),
     # Castings, inspection, materials

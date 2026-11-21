@@ -116,6 +116,10 @@ def check_content(html: str) -> list[tuple[str, str]]:
     body = plain_text(html)
     try:
         import article_sources
+        import readability
+        words = readability.measure(html).words
+        if 0 < words < 1300:
+            issues.append(("WARN", f"short article: {words} words of prose (target 1,700+)"))
         unknown = article_sources.unknown_standards(html)
         if unknown:
             issues.append(("WARN", "standard(s) not in the checked list, verify they exist: "
