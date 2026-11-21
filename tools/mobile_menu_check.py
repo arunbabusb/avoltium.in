@@ -60,4 +60,19 @@ with sync_playwright() as p:
             print("TAP", target["text"], "-> no navigation", str(e)[:120], "url still", page.url == before)
         page.screenshot(path="after_tap.png")
     print("ERRORS", json.dumps(errors[:15]))
+    import time
+    seen = []
+    for l in links:
+        h = l["href"]
+        if h and h.startswith("http") and h not in seen:
+            seen.append(h)
+    for h in seen:
+        t0 = time.time()
+        try:
+            r = page.goto(h, wait_until="domcontentloaded", timeout=45000)
+            st = r.status if r else "?"
+            cache = (r.headers.get("x-litespeed-cache") or r.headers.get("x-qc-cache") or "-") if r else "-"
+        except Exception as e:
+            st, cache = "TIMEOUT/" + type(e).__name__, "-"
+        print("LOAD", st, f"{time.time()-t0:.1f}s", cache, h.replace("https://www.avoltium.in", ""))
     b.close()
