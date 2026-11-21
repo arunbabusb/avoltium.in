@@ -1,0 +1,32 @@
+name: Mobile menu check (phone emulation)
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Page to test'
+        default: 'https://www.avoltium.in/'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --quiet playwright && python -m playwright install --with-deps chromium > /dev/null
+      - env:
+          CHECK_URL: ${{ inputs.url }}
+        run: python tools/mobile_menu_check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-menu-check
+          path: '*.png'
+          if-no-files-found: ignore
+          retention-days: 14
