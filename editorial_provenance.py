@@ -198,7 +198,11 @@ def fetch_all(s):
     out, page = [], 1
     while True:
         r = s.get(POSTS_READ, params={"per_page": 100, "page": page,
-                                      "_fields": "id,title,content,modified"}, timeout=60)
+                                      "_fields": "id,title,content,modified",
+                                      # Raw, not rendered: writing rendered HTML back
+                                      # would bake theme and plugin filter output
+                                      # into the stored post.
+                                      "context": "edit", "status": "publish"}, timeout=60)
         if r.status_code != 200:
             break
         batch = r.json()
@@ -218,23 +222,24 @@ def main() -> int:
     ap.add_argument("--role", default=DEFAULT_ROLE)
     ap.add_argument("--execute", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--offset", type=int, default=0, help="skip this many posts (batches)")
     ap.add_argument("--news", action="store_true", help="also add trade-press headlines (slow)")
     args = ap.parse_args()
 
     s = session()
-    posts = fetch_all(s)
+    posts = fetch_all(s)[args.offset:]
     if args.limit:
         posts = posts[:args.limit]
     logger.info("%d post(s)", len(posts))
 
-    changed = 0
+    changed, backup = 0, {}
     for p in posts:
         title = html.unescape(re.sub(r"<[^>]+>", "", p["title"]["rendered"]))
         # This write itself updates WordPress's `modified` timestamp, so
         # reading the pre-update value printed a date that stopped being true
         # the moment the post saved. Use the date of the edit.
         reviewed = dt.date.today().strftime("%d %B %Y")
-        body = p["content"]["rendered"]
+        body = p["content"].get("raw") or p["content"]["rendered"]
         news = []
         if args.news:
             import article_sources
@@ -243,13 +248,20 @@ def main() -> int:
         new = BLOCK.sub(block, body) if BLOCK.search(body) else body.rstrip() + "\n" + block
         if new.strip() == body.strip():
             continue
-        logger.info("[%s] %s", p["id"], title[:60])
+        import article_sources
+        found = [x.code for x in article_sources.standards_in(body)]
+        logger.info("[%s] %s — standards: %s", p["id"], title[:60], ", ".join(found) or "none")
         changed += 1
+        backup[p["id"]] = body
         if args.execute:
             r = s.post(f"{POSTS_WRITE}/{p['id']}", json={"content": new}, timeout=60)
             if r.status_code != 200:
                 logger.error("      update failed: HTTP %s", r.status_code)
 
+    if args.execute and backup:
+        import json
+        with open("provenance_backup.json", "w", encoding="utf-8") as fh:
+            json.dump(backup, fh)
     logger.info("done — %d post(s) %s", changed,
                 "updated" if args.execute else "would be updated (dry run)")
     return 0
