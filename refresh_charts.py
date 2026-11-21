@@ -126,7 +126,9 @@ def main() -> int:
         raw = p["content"]["raw"]
         new = raw
         swaps = []
-        for block in list(_FIGURE.findall(raw)) + [t for t in _IMG.findall(raw) if "<figure" not in t]:
+        figures = _FIGURE.findall(raw)
+        inside = {t for f in figures for t in _IMG.findall(f)}
+        for block in figures + [t for t in _IMG.findall(raw) if t not in inside]:
             img = _IMG.search(block).group(0) if block.lower().startswith("<figure") else block
             fig = match_chart(img, index)
             if fig is None or "-infographic-2x" in _attr(img, "src"):
