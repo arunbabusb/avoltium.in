@@ -420,6 +420,13 @@ def _vision(image_bytes: bytes, topic: str, tier: str) -> tuple[bool, dict | Non
     return ok, v
 
 
+# The draft model chain. On 21 Nov 2026 gemini-flash-latest answered 503
+# (overloaded) for hours and the lite model wrote 968–1,180 words against a
+# 1,700 target. Pro runs on separate capacity, so it is the second choice; the
+# lite models stay as the last resort so a day is never skipped.
+ARTICLE_MODELS = ["gemini-flash-latest", "gemini-pro-latest", "gemini-3.7-flash",
+                  "gemini-flash-lite-latest", "gemini-2.5-flash-lite"]
+
 PHOTO_TRIES = 6   # licensed photos put through the vision check per article
 
 
@@ -1299,6 +1306,7 @@ def main() -> None:
         html_content, model_used = resilient.generate_text(
             GEMINI_API_KEY,
             build_gemini_prompt(topic, news_items),
+            models=ARTICLE_MODELS,
             # 300 s, not 90: on 17 and 18 Nov 2026 the main model was cut off
             # mid-answer at 90 s twice per run ("Read timed out") and every
             # article fell through to the weaker lite model. A 2,000-word
