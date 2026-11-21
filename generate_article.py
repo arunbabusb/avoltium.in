@@ -1438,7 +1438,17 @@ def main() -> None:
 
     # 7. Publish to WordPress with topic-specific categories and SEO excerpt
     #    (slugs for the categories added in Nov 2026 are created on first use).
-    categories = wp_categories.resolve((TOPICS.get(topic) or {}).get("categories", [59]), WP_URL, auth)
+    # Plus the sections recategorise.py files existing posts under (22 Nov
+    # 2026): Learn > Fundamentals for explainers, Pumps or Valves, and the
+    # engineering subjects, so new posts land where the menu points.
+    extra = []
+    try:
+        import recategorise
+        extra, _ = recategorise.plan_for(post_title, [], {})
+    except Exception as exc:
+        print(f"    extra categories skipped ({exc})", flush=True)
+    categories = wp_categories.resolve(
+        list((TOPICS.get(topic) or {}).get("categories", [59])) + extra, WP_URL, auth)
     print(f"Sending to WordPress as '{publish_status}' (categories: {categories})...", flush=True)
     payload = {
         "title": post_title,
