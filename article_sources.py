@@ -162,7 +162,9 @@ def _pattern(code: str, series: bool) -> str:
     tail = r"(?:\s*-\s*\d+)*" if series else ""
     # Not followed by another digit or a ".digit"/"-digit": API 61 ≠ API 610,
     # ISO 15848-1 ≠ ISO 15848-2, ASME B16.5 ≠ ASME B16.54.
-    return rf"(?<![\w/]){esc}{tail}(?![\d])(?!\.\d)(?!\s*-\s*\d)"
+    # An edition year may follow: ASME B16.34-2020, ISO 22734:2019.
+    year = r"(?:\s*[-:]\s*(?:19|20)\d{2}(?!\d))?"
+    return rf"(?<![\w/]){esc}{tail}{year}(?![\d])(?!\.\d)(?!\s*-\s*\d)"
 
 
 _MATCHERS = [(st, re.compile("|".join(_pattern(c, st.series) for c in (st.code,) + st.aliases), re.I))

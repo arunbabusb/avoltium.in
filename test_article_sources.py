@@ -59,3 +59,9 @@ def test_news_filters_and_resolves():
                      fetch=lambda name, url: items,
                      resolve=lambda u: "https://pumpsandsystems.com/b" if u.endswith("/b") else None)
     assert [n.url for n in out] == ["https://pumpsandsystems.com/b"]
+
+
+def test_edition_years_match():
+    body = "<p>ASME B16.34-2020, ANSI/HI 14.6-2016 and ISO 22734:2019.</p>"
+    assert [x.code for x in a.standards_in(body)] == ["ASME B16.34", "ANSI/HI 14.6", "ISO 22734"]
+    assert a.unknown_standards(body) == []
