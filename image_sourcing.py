@@ -31,8 +31,11 @@ refuses anything it cannot tie back to the article:
                           a "PEM electrolyzer" query returns "Superheroes of
                           our time". Used only after Wikimedia, and only
                           through the same relevance gate.
-  3. Pexels             — optional, needs PEXELS_API_KEY. High quality but
-                          generic stock; no attribution required.
+  3. Pexels             — optional, needs PEXELS_API_KEY (free). High
+                          quality but generic stock; no attribution required.
+  4. Pixabay            — optional, needs PIXABAY_API_KEY (free). Same
+                          kind of pool as Pexels; Pixabay asks that images
+                          be downloaded to your own server, which we do.
 
 Where no real photograph exists — PEM stack cutaways, EDI train schematics —
 callers should fall back to a generated diagram rather than settle for a
@@ -109,6 +112,23 @@ class SourcedImage:
     def needs_credit(self) -> bool:
         """Whether the licence obliges a visible credit line."""
         return _licence_key(self.licence) in NEEDS_CREDIT
+
+    def credit_text(self) -> str:
+        """Plain credit line for every photo, required or not.
+
+        Arun (21 Nov 2026): free pictures "with credits". CC BY and BY-SA
+        oblige one; Pexels, Pixabay and CC0 do not, but naming the
+        photographer costs nothing and tells the reader the photo is real.
+        """
+        if self.needs_credit:
+            return re.sub(r"<[^>]+>", "", self.attribution_html())
+        who = re.sub(r"\s+", " ", self.creator or "").strip()
+        if self.source == "Pixabay":
+            return f"Image by {who} from Pixabay." if who else "Image from Pixabay."
+        if self.source == "Pexels":
+            return f"Photo by {who} on Pexels." if who else "Photo from Pexels."
+        lic = f" ({self.licence})" if self.licence else ""
+        return f"Image: {who}, {self.source}{lic}." if who else f"Image: {self.source}{lic}."
 
     def attribution_html(self) -> str:
         """Caption line. CC BY and BY-SA require this to be visible."""
@@ -281,6 +301,64 @@ def search_pexels(query: str, limit: int = 10) -> List[SourcedImage]:
     return results
 
 
+def search_pixabay(query: str, limit: int = 12) -> List[SourcedImage]:
+    """Optional. Requires PIXABAY_API_KEY; returns [] when unset."""
+    key = os.environ.get("PIXABAY_API_KEY")
+    if not key:
+        return []
+    url = ("https://pixabay.com/api/?" + urllib.parse.urlencode({
+        "key": key, "q": query[:100], "image_type": "photo", "safesearch": "true",
+        "min_width": MIN_WIDTH, "min_height": MIN_HEIGHT, "per_page": max(3, min(limit, 50)),
+    }))
+    try:
+        data = _get_json(url)
+    except Exception:
+        return []
+
+    results = []
+    for h in data.get("hits", []):
+        w, ht = h.get("imageWidth") or 0, h.get("imageHeight") or 0
+        if w < MIN_WIDTH or ht < MIN_HEIGHT:
+            continue
+        results.append(SourcedImage(
+            url=h.get("largeImageURL") or h.get("webformatURL", ""),
+            width=w, height=ht,
+            # Pixabay has no titles; its tags are the description.
+            title=h.get("tags", "") or query,
+            creator=h.get("user", "") or "Pixabay",
+            licence="Pixabay Content License",
+            source="Pixabay",
+            source_page=h.get("pageURL", ""),
+        ))
+    return results
+
+
+SEARCHES = (search_wikimedia, search_openverse, search_pexels, search_pixabay)
+
+
+def find_images(query: str, extra_context: str = "", limit: int = 4) -> List[SourcedImage]:
+    """Relevant licensed photos from every source, best first.
+
+    The caller runs each through the vision check, so it needs more than one
+    candidate: the largest Commons hit is often a dull or cluttered shot, and
+    a second source may have the clean one. Source order is the tie-break
+    (Commons is most often the actual equipment), then size.
+    """
+    haystack = f"{query} {extra_context}".strip()
+    found = []
+    for rank, search in enumerate(SEARCHES):
+        try:
+            candidates = search(query)
+        except Exception:
+            continue
+        relevant = [c for c in candidates if is_relevant(haystack, f"{c.title} {c.creator}")]
+        relevant.sort(key=lambda c: c.width * c.height, reverse=True)
+        found += [(rank, i, c) for i, c in enumerate(relevant[:2])]
+    # Round-robin across sources: each source's best before anyone's second.
+    found.sort(key=lambda t: (t[1], t[0]))
+    return [c for _, _, c in found[:limit]]
+
+
 def find_image(query: str, extra_context: str = "") -> Optional[SourcedImage]:
     """Best licensed photo for a topic, or None when nothing is defensible.
 
@@ -292,7 +370,7 @@ def find_image(query: str, extra_context: str = "") -> Optional[SourcedImage]:
     should draw a diagram rather than accept a vaguely industrial picture.
     """
     haystack = f"{query} {extra_context}".strip()
-    for search in (search_wikimedia, search_openverse, search_pexels):
+    for search in SEARCHES:
         try:
             candidates = search(query)
         except Exception:

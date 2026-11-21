@@ -37,6 +37,11 @@ from typing import Dict, List, Optional
 from PIL import Image, ImageDraw, ImageFont
 
 WIDTH, HEIGHT = 1200, 675
+# Figures are laid out in 1200x675 units and drawn at SCALE times that, so a
+# chart stays sharp on a phone or a retina screen and when a reader taps it
+# to zoom. Until 21 Nov 2026 they were drawn at 1x with 16 px grey detail
+# text, which Arun found unclear once the column shrank it.
+SCALE = 2
 
 # Muted technical palette. Deliberately not the saturated blue-and-orange of
 # stock infographics — this should read as a reference drawing.
@@ -44,6 +49,9 @@ BG = (247, 248, 250)
 INK = (28, 34, 43)
 MUTED = (104, 116, 132)
 RULE = (206, 213, 222)
+# Body text inside boxes and cells. MUTED grey on white was too faint to read
+# at article-column size, so detail text is near-black now.
+DETAIL = (55, 65, 81)
 BOX_FILL = (255, 255, 255)
 # Dark green, in keeping with the site's "Engineering the Green Future" line
 # (and Arun asked for no blue). Was (10, 102, 148) until 19 Nov 2026; figures
@@ -53,7 +61,8 @@ ACCENT_SOFT = (225, 240, 231)
 
 
 def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
-    """A TrueType face at `size`, falling back to Pillow's bitmap font."""
+    """A TrueType face at `size` layout units (drawn at SCALE), or Pillow's bitmap font."""
+    size = int(round(size * SCALE))
     names = (["DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf"] if bold
              else ["DejaVuSans.ttf", "LiberationSans-Regular.ttf"])
     for name in names:
@@ -121,6 +130,52 @@ class CrossSection:
     right_note: str = ""
 
 
+class _ScaledDraw:
+    """ImageDraw in layout units: every coordinate and width is multiplied by
+    SCALE on the way in, and text lengths are divided by it on the way out, so
+    the layout code reads exactly as it did at 1x."""
+
+    def __init__(self, img: Image.Image, k: float = SCALE):
+        self._d = ImageDraw.Draw(img)
+        self.k = k
+
+    def _pt(self, xy):
+        return [(x * self.k, y * self.k) for x, y in xy]
+
+    def _box(self, box):
+        return [v * self.k for v in box]
+
+    def textlength(self, text, font=None):
+        return self._d.textlength(text, font=font) / self.k
+
+    def text(self, xy, text, font=None, fill=None):
+        self._d.text((xy[0] * self.k, xy[1] * self.k), text, font=font, fill=fill)
+
+    def line(self, xy, fill=None, width=1):
+        self._d.line(self._pt(xy), fill=fill, width=max(1, int(round(width * self.k))))
+
+    def polygon(self, xy, fill=None, outline=None):
+        self._d.polygon(self._pt(xy), fill=fill, outline=outline)
+
+    def rectangle(self, box, fill=None, outline=None, width=1):
+        self._d.rectangle(self._box(box), fill=fill, outline=outline,
+                          width=max(1, int(round(width * self.k))))
+
+    def rounded_rectangle(self, box, radius=0, fill=None, outline=None, width=1):
+        self._d.rounded_rectangle(self._box(box), radius=radius * self.k, fill=fill,
+                                  outline=outline, width=max(1, int(round(width * self.k))))
+
+    def ellipse(self, box, fill=None, outline=None, width=1):
+        self._d.ellipse(self._box(box), fill=fill, outline=outline,
+                        width=max(1, int(round(width * self.k))))
+
+
+def _canvas():
+    """A blank figure and a layout-unit drawing context on it."""
+    img = Image.new("RGB", (int(WIDTH * SCALE), int(HEIGHT * SCALE)), BG)
+    return img, _ScaledDraw(img)
+
+
 def _wrap(draw, text, font, max_width) -> List[str]:
     """Word-wrap, honouring explicit newlines as hard breaks.
 
@@ -144,118 +199,100 @@ def _wrap(draw, text, font, max_width) -> List[str]:
 
 
 def render(diagram: Diagram) -> Image.Image:
-    """Draw a diagram to an RGB image at the module's fixed canvas size."""
-    img = Image.new("RGB", (WIDTH, HEIGHT), BG)
-    d = ImageDraw.Draw(img)
+    """Draw a diagram: one row of boxes for up to four stages, two rows for more.
 
-    f_title = _font(38, bold=True)
-    f_cap = _font(20)
-    f_box = _font(21, bold=True)
-    f_detail = _font(16)
-    f_foot = _font(15)
-
+    Six boxes in one row left each about 150 px wide, which forced 13-16 px
+    detail text (Nov 2026). Two rows of three give each box twice the width,
+    so the text can be large enough to read in an article column. Sequential
+    diagrams number their boxes, so the order is clear across rows too.
+    """
+    img, d = _canvas()
     margin = 60
-    # The title is one line by design. A long one used to run off the right
-    # edge and get cropped by the canvas — "…repeat the solar cost curve"
-    # lost its last two words — so step the size down until it fits.
-    size = 38
-    while size > 24 and d.textlength(diagram.title, font=f_title) > WIDTH - 2 * margin:
-        size -= 2
-        f_title = _font(size, bold=True)
-    d.text((margin, 52 + (38 - size) // 2), diagram.title, font=f_title, fill=INK)
-
-    y = 108
-    for line in _wrap(d, diagram.caption, f_cap, WIDTH - 2 * margin)[:2]:
-        d.text((margin, y), line, font=f_cap, fill=MUTED)
-        y += 26
-
-    d.line([(margin, y + 14), (WIDTH - margin, y + 14)], fill=RULE, width=2)
+    rule_y = _header(d, diagram.title, diagram.caption, margin)
 
     n = len(diagram.stages)
     if n == 0:
+        d.rectangle([0, HEIGHT - 6, WIDTH, HEIGHT], fill=ACCENT_SOFT)
         return img
 
-    gap = 34
-    total_gap = gap * (n - 1)
-    box_w = (WIDTH - 2 * margin - total_gap) / n
+    per_row = n if n <= 4 else (n + 1) // 2
+    rows = [diagram.stages[i:i + per_row] for i in range(0, n, per_row)]
+    gap_x, gap_y = 34, 26
+    box_w = (WIDTH - 2 * margin - gap_x * (per_row - 1)) / per_row
+    foot_h = 50 if diagram.footnote else 0
+    avail_top, avail_bot = rule_y + 24, HEIGHT - 16 - foot_h
+    avail_h = avail_bot - avail_top - gap_y * (len(rows) - 1)
+    PAD_TOP, PAD_BOT, LABEL_GAP = 22, 18, 6
+    badge = 30 if diagram.sequential else 0
 
-    # Size the boxes to their content and centre the band in the space left
-    # between the rule and the footnote. Stretching boxes to fill the frame
-    # just moved the empty space inside them.
-    LABEL_LH, PAD_TOP, PAD_BOT, LABEL_GAP = 27, 30, 26, 8
-
-    # A label word longer than its box cannot be wrapped, so it used to be
-    # drawn straight over the border — "Pre-commissioning" and
-    # "Instrumentation" both spilled out in five-box diagrams. Shrink the
-    # label font until the longest single word fits.
-    longest = max((w for st in diagram.stages for w in st.label.split()),
-                  key=lambda w: d.textlength(w, font=f_box), default="")
-    # Track the size separately: the bitmap fallback from _font() does not
-    # promise a .size attribute, and reading it would raise mid-render.
-    box_size = 21
-    while d.textlength(longest, font=f_box) > box_w - 28 and box_size > 15:
-        box_size -= 1
-        f_box = _font(box_size, bold=True)
-
-    # Shrink the detail font until every box's detail fits in seven lines.
-    # It used to be cut at five lines without warning, which dropped the last
-    # words of six-box figures ("must exceed NPSHr +" lost "margin").
-    for det_size in (16, 15, 14, 13):
-        f_detail = _font(det_size)
+    # Largest fonts at which every box fits: labels and details shrink
+    # together, so no box's text is cut and none is drawn over its border.
+    for lab_size, det_size in ((26, 21), (25, 20), (24, 19), (23, 18), (22, 17),
+                               (21, 16), (20, 15), (19, 14), (18, 13)):
+        f_box, f_detail = _font(lab_size, bold=True), _font(det_size)
+        inner = box_w - 28
+        longest = max((w for st in diagram.stages for w in st.label.split()),
+                      key=lambda w: d.textlength(w, font=f_box), default="")
+        if d.textlength(longest, font=f_box) > inner - badge:
+            continue
+        label_lh, detail_lh = lab_size + 6, det_size + 6
         wrapped = []
-        for stage in diagram.stages:
-            lab = _wrap(d, stage.label, f_box, box_w - 28)[:3]
-            det = _wrap(d, stage.detail, f_detail, box_w - 28) if stage.detail else []
+        for st in diagram.stages:
+            lab = _wrap(d, st.label, f_box, inner - badge)[:3]
+            det = _wrap(d, st.detail, f_detail, inner) if st.detail else []
             wrapped.append((lab, det))
-        if all(len(det) <= 6 for _, det in wrapped):
+        heights = [PAD_TOP + len(lab) * label_lh + (LABEL_GAP + len(det) * detail_lh if det else 0) + PAD_BOT
+                   for lab, det in wrapped]
+        row_h = [max(heights[i:i + per_row]) for i in range(0, n, per_row)]
+        if sum(row_h) <= avail_h and all(len(det) <= 6 for _, det in wrapped):
             break
     wrapped = [(lab, det[:7]) for lab, det in wrapped]
-    DETAIL_LH = det_size + 5
-    band_h = max(
-        PAD_TOP + len(lab) * LABEL_LH + (LABEL_GAP + len(det) * DETAIL_LH if det else 0) + PAD_BOT
-        for lab, det in wrapped
-    )
 
-    rule_y = y + 14
-    foot_h = 44 if diagram.footnote else 0
-    avail_top, avail_bot = rule_y + 30, HEIGHT - 18 - foot_h
-    band_top = avail_top + max(0, (avail_bot - avail_top - band_h) / 2)
-
-    for i, stage in enumerate(diagram.stages):
-        lab, det = wrapped[i]
-        x0 = margin + i * (box_w + gap)
-        x1 = x0 + box_w
-        d.rounded_rectangle([x0, band_top, x1, band_top + band_h],
-                            radius=10, fill=BOX_FILL, outline=RULE, width=2)
-        # Accent strip marks flow direction without needing a legend.
-        d.rounded_rectangle([x0, band_top, x1, band_top + 7],
-                            radius=3, fill=ACCENT)
-
-        ty = band_top + PAD_TOP
-        for line in lab:
-            tw = d.textlength(line, font=f_box)
-            d.text((x0 + (box_w - tw) / 2, ty), line, font=f_box, fill=INK)
-            ty += LABEL_LH
-
-        if det:
-            ty += LABEL_GAP
-            for line in det:
-                tw = d.textlength(line, font=f_detail)
-                d.text((x0 + (box_w - tw) / 2, ty), line, font=f_detail, fill=MUTED)
-                ty += DETAIL_LH
-
-        if diagram.sequential and i < n - 1:
-            ax0 = x1 + 8
-            ax1 = x1 + gap - 8
-            ay = band_top + band_h / 2
-            d.line([(ax0, ay), (ax1 - 5, ay)], fill=ACCENT, width=3)
-            d.polygon([(ax1, ay), (ax1 - 11, ay - 7), (ax1 - 11, ay + 7)], fill=ACCENT)
+    total_h = sum(row_h) + gap_y * (len(rows) - 1)
+    y = avail_top + max(0, (avail_bot - avail_top - total_h) / 2)
+    idx = 0
+    for r, row in enumerate(rows):
+        h = row_h[r]
+        # A short last row is centred under the one above it.
+        x_start = margin + (per_row - len(row)) * (box_w + gap_x) / 2
+        for c, stage in enumerate(row):
+            lab, det = wrapped[idx]
+            x0 = x_start + c * (box_w + gap_x)
+            x1 = x0 + box_w
+            d.rounded_rectangle([x0, y, x1, y + h], radius=10, fill=BOX_FILL, outline=RULE, width=2)
+            d.rounded_rectangle([x0, y, x1, y + 7], radius=3, fill=ACCENT)
+            ty = y + PAD_TOP
+            if diagram.sequential:
+                # Step number: the order reads at a glance, row breaks included.
+                d.ellipse([x0 + 12, ty - 2, x0 + 12 + 26, ty + 24], fill=ACCENT)
+                num = str(idx + 1)
+                f_num = _font(16, bold=True)
+                d.text((x0 + 25 - d.textlength(num, font=f_num) / 2, ty + 1), num, font=f_num,
+                       fill=(255, 255, 255))
+            for line in lab:
+                tw = d.textlength(line, font=f_box)
+                cx = x0 + badge / 2 + (box_w - tw) / 2
+                d.text((cx, ty), line, font=f_box, fill=INK)
+                ty += label_lh
+            if det:
+                ty += LABEL_GAP
+                for line in det:
+                    tw = d.textlength(line, font=f_detail)
+                    d.text((x0 + (box_w - tw) / 2, ty), line, font=f_detail, fill=DETAIL)
+                    ty += detail_lh
+            if diagram.sequential and c < len(row) - 1:
+                ax0, ax1, ay = x1 + 7, x1 + gap_x - 7, y + h / 2
+                d.line([(ax0, ay), (ax1 - 5, ay)], fill=ACCENT, width=3)
+                d.polygon([(ax1, ay), (ax1 - 11, ay - 7), (ax1 - 11, ay + 7)], fill=ACCENT)
+            idx += 1
+        y += h + gap_y
 
     if diagram.footnote:
-        fy = band_top + band_h + 34
+        f_foot = _font(17)
+        fy = y - gap_y + 22
         for line in _wrap(d, diagram.footnote, f_foot, WIDTH - 2 * margin)[:2]:
             d.text((margin, fy), line, font=f_foot, fill=MUTED)
-            fy += 20
+            fy += 23
 
     d.rectangle([0, HEIGHT - 6, WIDTH, HEIGHT], fill=ACCENT_SOFT)
     return img
@@ -280,37 +317,41 @@ class Matrix:
 
 def _header(d, title: str, caption: str, margin: int) -> int:
     """Draw the shared title, caption and rule; return the y of the rule."""
-    f_title = _font(38, bold=True)
-    size = 38
+    size = 40
+    f_title = _font(size, bold=True)
     while size > 24 and d.textlength(title, font=f_title) > WIDTH - 2 * margin:
         size -= 2
         f_title = _font(size, bold=True)
-    d.text((margin, 52 + (38 - size) // 2), title, font=f_title, fill=INK)
-    y = 108
-    for line in _wrap(d, caption, _font(20), WIDTH - 2 * margin)[:2]:
-        d.text((margin, y), line, font=_font(20), fill=MUTED)
-        y += 26
-    d.line([(margin, y + 14), (WIDTH - margin, y + 14)], fill=RULE, width=2)
-    return y + 14
+    d.text((margin, 40 + (40 - size) // 2), title, font=f_title, fill=INK)
+    y = 96
+    f_cap = _font(22)
+    for line in _wrap(d, caption, f_cap, WIDTH - 2 * margin)[:2]:
+        d.text((margin, y), line, font=f_cap, fill=MUTED)
+        y += 28
+    d.line([(margin, y + 12), (WIDTH - margin, y + 12)], fill=RULE, width=2)
+    return y + 12
 
 
 def render_matrix(mx: Matrix) -> Image.Image:
     """Draw a comparison grid at the module's fixed canvas size."""
-    img = Image.new("RGB", (WIDTH, HEIGHT), BG)
-    d = ImageDraw.Draw(img)
+    img, d = _canvas()
     margin = 60
     rule_y = _header(d, mx.title, mx.caption, margin)
 
     ncol = len(mx.columns)
     if ncol == 0 or not mx.rows:
         return img
-    label_w = 230
+    # Label column as wide as its longest word needs, within limits.
+    probe = _font(19, bold=True)
+    longest = max((w for label, _ in mx.rows for w in label.split()),
+                  key=lambda w: d.textlength(w, font=probe), default="")
+    label_w = min(280, max(200, d.textlength(longest, font=probe) + 40))
     col_w = (WIDTH - 2 * margin - label_w) / ncol
-    foot_h = 44 if mx.footnote else 0
-    top, bottom = rule_y + 22, HEIGHT - 18 - foot_h
+    foot_h = 50 if mx.footnote else 0
+    top, bottom = rule_y + 20, HEIGHT - 16 - foot_h
 
-    # Shrink the cell font until the whole grid fits the space under the rule.
-    for size in (17, 16, 15, 14, 13):
+    # Largest cell font at which the whole grid fits under the rule.
+    for size in (21, 20, 19, 18, 17, 16, 15, 14, 13):
         f_cell, f_head = _font(size), _font(size + 2, bold=True)
         f_lab = _font(size, bold=True)
         lh = size + 5
@@ -349,7 +390,7 @@ def render_matrix(mx: Matrix) -> Image.Image:
             ty = y + (h - len(lines) * lh) / 2
             for ln in lines:
                 tw = d.textlength(ln, font=f_cell)
-                d.text((cx + (col_w - tw) / 2, ty), ln, font=f_cell, fill=INK)
+                d.text((cx + (col_w - tw) / 2, ty), ln, font=f_cell, fill=DETAIL)
                 ty += lh
         d.line([(margin, y + h), (x_end, y + h)], fill=RULE, width=1)
         y += h
@@ -358,10 +399,10 @@ def render_matrix(mx: Matrix) -> Image.Image:
         d.line([(cx, y0), (cx, y)], fill=RULE, width=1)
 
     if mx.footnote:
-        fy = y + 22
-        for line in _wrap(d, mx.footnote, _font(15), WIDTH - 2 * margin)[:2]:
-            d.text((margin, fy), line, font=_font(15), fill=MUTED)
-            fy += 20
+        fy = y + 20
+        for line in _wrap(d, mx.footnote, _font(17), WIDTH - 2 * margin)[:2]:
+            d.text((margin, fy), line, font=_font(17), fill=MUTED)
+            fy += 23
     d.rectangle([0, HEIGHT - 6, WIDTH, HEIGHT], fill=ACCENT_SOFT)
     return img
 
@@ -377,8 +418,7 @@ def render_any(fig) -> Image.Image:
 
 def render_cross_section(cs: CrossSection) -> Image.Image:
     """Draw a layered cutaway with the stack running left to right."""
-    img = Image.new("RGB", (WIDTH, HEIGHT), BG)
-    d = ImageDraw.Draw(img)
+    img, d = _canvas()
 
     f_title = _font(38, bold=True)
     f_cap = _font(20)

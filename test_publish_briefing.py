@@ -105,3 +105,22 @@ def test_feeds_cover_three_sectors_in_two_editions():
     f = b.feeds()
     assert len(f) == 6 and {s for s, _, _ in f} == {"pumps", "valves", "water"}
     assert all("when%3A7d" in u for _, _, u in f)
+
+
+def test_numbers_in_words_are_refused():
+    # 18 Nov 2026 live dry run: "three million liters", "sixty-nine million dollar".
+    entry = {"heading": "Chennai plant orders turbine pumps",
+             "summary": "Acme will supply twenty-four vertical turbine pumps for a Chennai water plant.",
+             "engineer_note": "Sump design matters."}
+    assert "number written in words" in b.check_item(entry, SOURCE)
+
+
+def test_heading_numbers_are_checked_too():
+    entry = {"heading": "Chennai plant orders 30 pumps",
+             "summary": "Acme will supply 24 vertical turbine pumps to a Chennai plant.",
+             "engineer_note": "Sump design matters."}
+    assert any("numbers not in source" in p for p in b.check_item(entry, SOURCE))
+
+
+def test_tender_is_not_a_number_word():
+    assert not b._NUMBER_WORDS.search("A tender for 24 pumps; tension in the network")

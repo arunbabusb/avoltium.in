@@ -75,6 +75,26 @@ LIBRARY = {
         ("Clean Hydrogen Partnership (European Union)",
          "https://www.clean-hydrogen.europa.eu/index_en"),
     ],
+    # Checked 18 Nov 2026: each answered on its own homepage and names itself.
+    "pumps_valves": [
+        ("Hydraulic Institute — pump standards and guidance", "https://www.pumps.org/"),
+        ("Valve Manufacturers Association (VMA)", "https://www.vma.org/"),
+    ],
+    "water": [
+        ("American Water Works Association (AWWA)", "https://www.awwa.org/"),
+        ("Water Environment Federation (WEF)", "https://www.wef.org/"),
+    ],
+    # Checked 21 Nov 2026: each answered on its own page and names itself.
+    "ai": [
+        ("NIST AI Risk Management Framework", "https://www.nist.gov/itl/ai-risk-management-framework"),
+        ("OECD AI Policy Observatory", "https://oecd.ai/en/"),
+    ],
+    "mechanical": [
+        ("ASME — The American Society of Mechanical Engineers", "https://www.asme.org/"),
+    ],
+    "trade": [
+        ("ICC — Incoterms rules", "https://iccwbo.org/business-solutions/incoterms-rules/"),
+    ],
     "rail": [
         ("Alstom Coradia iLint — the first hydrogen passenger train",
          "https://www.alstom.com/solutions/rolling-stock/"
@@ -85,6 +105,20 @@ LIBRARY = {
 INDIA = re.compile(r"\b(india|indian|modi|centre|haryana|gujarat|paradip|iit|"
                    r"parliament|crore|jind|sonipat)\b", re.I)
 RAIL = re.compile(r"\b(train|rail|railway|locomotive|traction)\b", re.I)
+HYDROGEN = re.compile(r"(hydrogen|electroly|fuel cell|ammonia|balance of plant|\bh2\b|\blcoh\b|\bpem\b|"
+                      r"\baem\b|alkaline|refuell?ing)", re.I)
+PUMPS_VALVES = re.compile(r"(pump|valve|seal|npsh|impeller|cavitation|actuator|"
+                          r"positioner|water hammer|asme b16|api \d{3})", re.I)
+WATER = re.compile(r"(water|sewage|effluent|desalination|\bzld\b|\betp\b|\bstp\b|"
+                   r"reverse osmosis|\bro\b|ultrafiltration|cooling tower|sludge)", re.I)
+
+
+AI_TERMS = re.compile(r"(\bai\b|machine learning|language model|\bllms?\b|prompt|neural|\brag\b|"
+                      r"agents?\b|digital twin|generative design|computer vision|anomaly detection)", re.I)
+MECHANICAL = re.compile(r"(tolerance|gd&t|fea\b|dfm|dfmea|casting|forg|machining|machined|hardfac|heat treat|"
+                        r"surface finish|assembl|alignment|flange|shaft|hydrostatic|leakage class|ndt|"
+                        r"vibration|fire test|emission|helium leak|ldar|asme|value engineering)", re.I)
+TRADE = re.compile(r"(incoterm|supplier|vendor|lead time|spare parts|en 10204|procure)", re.I)
 
 
 def further_reading(title: str) -> list[tuple[str, str]]:
@@ -94,7 +128,22 @@ def further_reading(title: str) -> list[tuple[str, str]]:
         out += LIBRARY["rail"]
     if INDIA.search(title):
         out += LIBRARY["india"]
-    out += LIBRARY["hydrogen"]
+    # Pump, valve and water articles got the hydrogen list too until
+    # 18 Nov 2026 ("Further reading: US DOE Hydrogen Program" under a pump
+    # guide). Hydrogen links now go only where the title is about hydrogen,
+    # and a title about nothing listed here (DFMEA, VA/VE) gets no list.
+    if PUMPS_VALVES.search(title):
+        out += LIBRARY["pumps_valves"]
+    if WATER.search(title):
+        out += LIBRARY["water"]
+    if HYDROGEN.search(title):
+        out += LIBRARY["hydrogen"]
+    if AI_TERMS.search(title):
+        out += LIBRARY["ai"]
+    if MECHANICAL.search(title):
+        out += LIBRARY["mechanical"]
+    if TRADE.search(title):
+        out += LIBRARY["trade"]
     seen, uniq = set(), []
     for label, url in out:
         if url not in seen:
@@ -103,12 +152,16 @@ def further_reading(title: str) -> list[tuple[str, str]]:
     return uniq[:4]
 
 
-def build_block(title: str, reviewer: str, role: str, reviewed: str) -> str:
+def build_block(title: str, reviewer: str, role: str, reviewed: str,
+                body: str = "", news=None) -> str:
     """Build the provenance aside, wrapped in the sentinel comments.
 
     The sentinels are what make this idempotent: a later run substitutes the
     block in place instead of appending a second copy.
     """
+    import article_sources
+    standards = article_sources.standards_html(article_sources.standards_in(body)) if body else ""
+    in_news = article_sources.news_html(news or [])
     links = "".join(
         f'<li><a href="{html.escape(u)}" rel="nofollow noopener" '
         f'target="_blank">{html.escape(l)}</a></li>'
@@ -130,11 +183,13 @@ def build_block(title: str, reviewer: str, role: str, reviewed: str) -> str:
         f'publication. Figures quoted above are the ones this article works from; '
         f'where a number carries a decision, verify it against the primary source '
         f'for your own case.</p>'
-        f'<h3>Further reading</h3>'
-        f'<p class="av-fr-note">Background on this subject. These are not citations '
-        f'for individual statements above.</p>'
-        f'<ul class="av-further-reading">{links}</ul>'
-        f'</aside>{END}'
+        + standards
+        + (f'<h3>References and further reading</h3>'
+           f'<p class="av-fr-note">Background on this subject. These are not citations '
+           f'for individual statements above.</p>'
+           f'<ul class="av-further-reading">{links}</ul>' if links else '')
+        + in_news
+        + f'</aside>{END}'
     )
 
 
@@ -163,6 +218,7 @@ def main() -> int:
     ap.add_argument("--role", default=DEFAULT_ROLE)
     ap.add_argument("--execute", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--news", action="store_true", help="also add trade-press headlines (slow)")
     args = ap.parse_args()
 
     s = session()
@@ -178,8 +234,12 @@ def main() -> int:
         # reading the pre-update value printed a date that stopped being true
         # the moment the post saved. Use the date of the edit.
         reviewed = dt.date.today().strftime("%d %B %Y")
-        block = build_block(title, args.reviewer, args.role, reviewed)
         body = p["content"]["rendered"]
+        news = []
+        if args.news:
+            import article_sources
+            news = article_sources.news_for(title, [title], article_sources.sector_for(title))
+        block = build_block(title, args.reviewer, args.role, reviewed, body=body, news=news)
         new = BLOCK.sub(block, body) if BLOCK.search(body) else body.rstrip() + "\n" + block
         if new.strip() == body.strip():
             continue

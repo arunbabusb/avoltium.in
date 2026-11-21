@@ -46,6 +46,7 @@ import diagrams
 import news_sources
 import qc_check
 import resilient
+import wp_categories
 
 WP_URL = os.environ.get("WP_URL", "https://www.avoltium.in").rstrip("/")
 AUTH = (os.environ.get("WP_USERNAME", ""), os.environ.get("WP_APP_PASSWORD", ""))
@@ -75,7 +76,7 @@ _EDITIONS = [("en-US", "US", "US:en"), ("en-IN", "IN", "IN:en")]
 def feeds() -> list[tuple[str, str, str]]:
     """(sector, feed name, URL) for every search feed."""
     out = []
-    for sector, q in _Q.items():
+    for sector, q in BEAT.queries.items():
         for hl, gl, ceid in _EDITIONS:
             url = ("https://news.google.com/rss/search?" + urllib.parse.urlencode(
                 {"q": f"{q} when:{MAX_AGE_DAYS}d", "hl": hl, "gl": gl, "ceid": ceid}))
@@ -95,7 +96,8 @@ _NOISE = re.compile(
     r"\b(heat pumps?|insulin|breast pump|petrol pump|gas pump|fuel pump|"
     r"pump and dump|pump-and-dump|crypto|bitcoin|meme ?coin|share price|stocks?|"
     r"shares|multibagger|sensex|nifty|target price|dividend|"
-    r"heart valve|aortic|mitral|tricuspid|valvular|patient|surgery)\b", re.I)
+    r"heart valve|aortic|mitral|tricuspid|valvular|patient|surgery|cardiac|"
+    r"defibrillators?|AED)\b", re.I)
 # Industry events worth an engineer's attention score higher than generic
 # features and opinion pieces.
 _SIGNAL = re.compile(
@@ -104,6 +106,94 @@ _SIGNAL = re.compile(
     r"standard|regulation|tender|project|investment|capacity|MLD|MW)\b", re.I)
 # Editorial rule (editorial_standards.md §10): the former employer is not named.
 _FORBIDDEN = re.compile(r"new\s*trace", re.I)
+
+
+@dataclass
+class Beat:
+    """Everything that differs between one weekly briefing and another."""
+    key: str
+    name: str                 # post title before ": Week to ..."
+    categories: list          # IDs and/or slugs (wp_categories)
+    queries: dict             # sector -> Google News query
+    terms: dict               # sector -> headline must match
+    noise: re.Pattern
+    signal: re.Pattern
+    labels: dict              # sector -> label shown in the post
+    focus: str                # what counts as relevant, for the prompt
+    note_hint: str            # what the engineer's note is about
+    blurb: str                # paragraph under the insight box
+    about: str                # closing paragraph
+    card_title: str
+    intro_default: str
+    file_prefix: str
+
+
+PVW = Beat(
+    key="pvw",
+    name="Pumps, Valves and Water Treatment Briefing",
+    categories=CATEGORIES,
+    queries=_Q, terms=_SECTOR_TERMS, noise=_NOISE, signal=_SIGNAL,
+    labels={"pumps": "Pumps", "valves": "Valves", "water": "Water treatment"},
+    focus="not really about pumps, valves or water treatment",
+    note_hint="design, selection, procurement, operation or standards",
+    blurb="Each week Avoltium picks the pumps, valves and water treatment stories most useful to "
+          "practising engineers, summarises them in plain English and adds a short note on what they "
+          "mean for design, selection and operation. Follow the source links for the full reports.",
+    about="Summaries are written by Avoltium from the publishers' own reports, which are linked "
+          "above; figures are as reported by the source. For help with a pump, valve or water "
+          "treatment problem of your own, contact Avoltium.",
+    card_title="Pumps, Valves & Water Briefing",
+    intro_default="This week's stories from across pumps, valves and water treatment.",
+    file_prefix="pvw-briefing",
+)
+
+# AI news for engineers (Arun, 21 Nov 2026: "include AI news in AI categories").
+# Three strands: AI used in industry and engineering, the models and tools
+# engineers use, and the rules and standards taking shape.
+_AI_WORDS = r"\b(AI|A\.I\.|artificial intelligence|machine learning|LLMs?|language models?|generative|" \
+            r"GenAI|chatbot|neural|deep learning|AI model|AI agents?)\b"
+AI_BEAT = Beat(
+    key="ai",
+    name="AI News for Engineers",
+    categories=["ai-news", 90],
+    queries={
+        "industry": '"industrial AI" OR "AI in manufacturing" OR "predictive maintenance AI" OR '
+                    '"digital twin" OR "generative design" OR "AI for engineering" OR "AI factory automation"',
+        "models": '"AI model" OR "language model" OR "open-source model" OR "OpenAI" OR "Google Gemini" OR '
+                  '"Anthropic" OR "Mistral AI" OR "Meta Llama" OR "AI agents"',
+        "policy": '"AI Act" OR "AI regulation" OR "AI safety institute" OR "AI standard" OR '
+                  '"ISO/IEC 42001" OR "NIST AI"',
+    },
+    terms={
+        "industry": re.compile(_AI_WORDS, re.I),
+        "models": re.compile(_AI_WORDS + r"|\b(OpenAI|ChatGPT|GPT-\d\w*|Gemini|Anthropic|Claude|Llama|"
+                             r"Mistral|Copilot|DeepSeek|Qwen|Grok)\b", re.I),
+        "policy": re.compile(_AI_WORDS, re.I),
+    },
+    noise=re.compile(
+        r"\b(stocks?|shares|share price|crypto|bitcoin|meme ?coin|sensex|nifty|target price|dividend|"
+        r"multibagger|horoscope|astrology|dating|celebrity|box office|movie|film|song|music video|"
+        r"deepfake|nude|porn|lottery|betting|casino|smartphone deal|discount|coupon|price drop)\b", re.I),
+    signal=re.compile(
+        r"\b(launch\w*|release\w*|unveil\w*|open[- ]source|benchmark|standard|regulation|law|act|"
+        r"factory|plant|manufactur\w*|deploy\w*|partnership|engineer\w*|industrial|robot\w*)\b", re.I),
+    labels={"industry": "AI in industry", "models": "AI models and tools", "policy": "AI rules and standards"},
+    focus="not really about artificial intelligence, or only about stock prices, celebrities or gadgets",
+    note_hint="how engineers can use it, its limits, data and safety, or what it changes in engineering work",
+    blurb="Each week Avoltium picks the AI news most useful to engineers: AI at work in industry, the "
+          "new models and tools, and the rules taking shape. Each story is summarised in plain English "
+          "with a short note on what it means for engineering work. Follow the source links for the "
+          "full reports.",
+    about="Summaries are written by Avoltium from the publishers' own reports, which are linked above; "
+          "figures are as reported by the source. To learn to use AI well at work, see Avoltium's free "
+          "AI courses, or contact Avoltium for help with an AI project.",
+    card_title="AI News for Engineers",
+    intro_default="This week's AI news that matters to engineers.",
+    file_prefix="ai-news",
+)
+
+BEATS = {"pvw": PVW, "ai": AI_BEAT}
+BEAT = PVW
 
 
 @dataclass
@@ -116,12 +206,12 @@ class Candidate:
 
     def score(self) -> float:
         fresh = -min(self.item.age_hours(), MAX_AGE_DAYS * 24) / (MAX_AGE_DAYS * 24)
-        return (2.0 if _SIGNAL.search(self.item.title) else 0.0) + fresh
+        return (2.0 if BEAT.signal.search(self.item.title) else 0.0) + fresh
 
 
 def relevant(title: str, sector: str) -> bool:
     """Whether a headline is about our equipment and not a lookalike."""
-    return bool(_SECTOR_TERMS[sector].search(title)) and not _NOISE.search(title) \
+    return bool(BEAT.terms[sector].search(title)) and not BEAT.noise.search(title) \
         and not _FORBIDDEN.search(title)
 
 
@@ -150,7 +240,7 @@ def pick(cands: list[Candidate], resolve=article_source.resolve_google_news,
     there is one.
     """
     order, seen = [], set()
-    for sector in _Q:
+    for sector in BEAT.queries:
         first = next((c for c in cands if c.sector == sector), None)
         if first:
             order.append(first)
@@ -179,25 +269,28 @@ def build_prompt(chosen: list[Candidate]) -> str:
         blocks.append(
             f"### ITEM {i}\nSector: {c.sector}\nHeadline: {c.item.title}\n"
             f"Publisher: {c.item.publisher}\nSource text:\n{c.text[:SOURCE_CHARS]}\n")
-    return f"""You are the editor of Avoltium (avoltium.in), an independent engineering consultancy
-covering pumps, valves, water treatment and green hydrogen. Readers are practising engineers,
-buyers and students worldwide.
+    return f"""You are the editor of Avoltium (avoltium.in), an independent engineering and AI consultancy
+covering pumps, valves, water treatment, green hydrogen and AI for engineering. Readers are
+practising engineers, buyers and students worldwide.
 
-Write this week's "Pumps, Valves and Water Treatment Briefing" from the source texts below.
+Write this week's "{BEAT.name}" from the source texts below, in plain English with short
+sentences.
 
 Return ONLY a JSON object, no code fences, in this shape:
 {{"intro": "...", "items": [{{"id": 0, "heading": "...", "summary": "...", "engineer_note": "..."}}]}}
 
 Rules:
 1. Choose the {MIN_ITEMS}-{MAX_ITEMS} items most useful to engineers; skip items that are
-   marketing fluff, financial-market stories or not really about pumps, valves or water treatment.
-2. heading: your own words, at most 70 characters. Do not copy the source headline.
+   marketing fluff, financial-market stories or {BEAT.focus}.
+2. heading: your own words, at most 70 characters. Do not copy the source headline. Any number
+   in it follows rule 3.
 3. summary: 3 sentences (50-80 words) stating what happened: who, what, where, scale, timing.
    Use ONLY facts in that item's source text. Every number you write must appear in the source
-   text. Paraphrase fully; never copy a phrase of 8 or more words; no quotation marks.
-4. engineer_note: 2 sentences (25-50 words) on what it means for engineers — design, selection,
-   procurement, operation or standards. General engineering insight, no new facts and no
-   numbers. Do not speculate about the companies.
+   text, written in digits exactly as the source has it (e.g. 3, 1.5 million, 23rd) — never
+   spell numbers out as words. Paraphrase fully; never copy a phrase of 8 or more words; no
+   quotation marks.
+4. engineer_note: 2 sentences (25-50 words) on what it means for engineers — {BEAT.note_hint}.
+   General insight, no new facts and no numbers. Do not speculate about the companies.
 5. intro: 1-2 sentences introducing the week's themes. No numbers.
 6. Do not name Newtrace. No hype words ("revolutionary", "game-changer"). Plain English.
 
@@ -216,6 +309,18 @@ def _ngrams(text: str, n: int = 8) -> set[tuple]:
     return {tuple(w[i:i + n]) for i in range(len(w) - n + 1)}
 
 
+# Spelled-out numbers. The first live dry run (18 Nov 2026) wrote "three
+# million liters" and "sixty-nine million dollar", which the digit check
+# cannot compare with the source — so a number in words is refused outright.
+# "one" is left alone: "one of the", "one plant" are ordinary English.
+_NUMBER_WORDS = re.compile(
+    r"\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|"
+    r"fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|"
+    r"fifty|sixty|seventy|eighty|ninety|hundred)(?:th|s)?\b"
+    r"|\b(third|fifth|eighth|ninth|twelfth|\w+ieth)\b"
+    r"|(?<![\d.,] )\b(thousand|million|billion|lakh|crore)\b", re.I)
+
+
 def check_item(entry: dict, source_text: str) -> list[str]:
     """Problems with one drafted item; empty means it may be published."""
     problems = []
@@ -225,7 +330,9 @@ def check_item(entry: dict, source_text: str) -> list[str]:
     if not (summary and note and heading):
         problems.append("missing field")
     src_nums = _numbers(source_text)
-    stray = sorted(_numbers(summary) - src_nums)
+    if _NUMBER_WORDS.search(summary + " " + heading + " " + note):
+        problems.append("number written in words")
+    stray = sorted((_numbers(summary) | _numbers(heading)) - src_nums)
     if stray:
         problems.append(f"numbers not in source: {stray}")
     if _numbers(note) - src_nums:
@@ -264,11 +371,9 @@ def build_html(intro: str, items: list[tuple[dict, Candidate]]) -> str:
     parts = [
         '<div style="background-color: #f8f9fa; border-left: 4px solid #1f6f4a; padding: 15px; '
         f'margin-bottom: 20px;"><strong>Engineering Insight:</strong> {e(intro)}</div>',
-        "<p>Each week Avoltium picks the pumps, valves and water treatment stories most useful to "
-        "practising engineers, summarises them in plain English and adds a short note on what they "
-        "mean for design, selection and operation. Follow the source links for the full reports.</p>",
+        f"<p>{e(BEAT.blurb)}</p>",
     ]
-    labels = {"pumps": "Pumps", "valves": "Valves", "water": "Water treatment"}
+    labels = BEAT.labels
     for entry, c in items:
         date = c.item.published.astimezone(dt.timezone(dt.timedelta(hours=5, minutes=30)))
         parts.append(f"<h2>{e(entry['heading'])}</h2>")
@@ -279,18 +384,15 @@ def build_html(intro: str, items: list[tuple[dict, Candidate]]) -> str:
             f'<p style="font-size: 0.9em;">Source: <a href="{e(c.url, quote=True)}" '
             f'target="_blank" rel="noopener nofollow">{e(c.item.publisher)}</a>, '
             f"{date.day} {date.strftime('%b %Y')}</p>")
-    parts.append(
-        "<h2>About this briefing</h2><p>Summaries are written by Avoltium from the publishers' own "
-        "reports, which are linked above; figures are as reported by the source. For help with a pump, "
-        "valve or water treatment problem of your own, contact Avoltium.</p>")
+    parts.append(f"<h2>About this briefing</h2><p>{e(BEAT.about)}</p>")
     return "\n".join(parts)
 
 
 def card(items: list[tuple[dict, Candidate]], label: str) -> bytes:
     """Featured image: the week's items drawn as a card, no photo needed."""
-    labels = {"pumps": "Pumps", "valves": "Valves", "water": "Water treatment"}
+    labels = BEAT.labels
     fig = diagrams.Diagram(
-        title="Pumps, Valves & Water Briefing",
+        title=BEAT.card_title,
         caption=f"Week to {label}: what engineers should know.",
         stages=[diagrams.Stage(labels[c.sector], entry["heading"]) for entry, c in items],
         sequential=False,
@@ -306,12 +408,12 @@ def upload_card(png: bytes, label: str) -> int | None:
     res = resilient.request_with_retry(
         "POST", f"{WP_URL}/wp-json/wp/v2/media", attempts=3, label="wp/media-upload",
         headers={"Content-Type": "image/png",
-                 "Content-Disposition": f'attachment; filename="pvw-briefing-{label.replace(" ", "-").lower()}.png"'},
+                 "Content-Disposition": f'attachment; filename="{BEAT.file_prefix}-{label.replace(" ", "-").lower()}.png"'},
         auth=AUTH, data=png, timeout=60)
     if res is None or res.status_code != 201:
         return None
     mid = res.json()["id"]
-    alt = f"Pumps, valves and water treatment briefing for the week to {label}"
+    alt = f"{BEAT.name} for the week to {label}"
     resilient.request_with_retry(
         "POST", f"{WP_URL}/wp-json/wp/v2/media/{mid}", attempts=3, label="wp/media-alt",
         auth=AUTH, json={"alt_text": alt, "title": alt, "caption": ""}, timeout=30)
@@ -322,7 +424,7 @@ def already_published(title: str) -> bool:
     """True if a post with this title exists in any status (one briefing per week)."""
     try:
         r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts",
-                         params={"search": "Water Treatment Briefing", "per_page": 20,
+                         params={"search": BEAT.name, "per_page": 20,
                                  "status": "publish,draft,pending,future", "_fields": "title"},
                          auth=AUTH, timeout=30)
         titles = {html.unescape(p["title"]["rendered"]).strip() for p in r.json()}
@@ -334,11 +436,15 @@ def already_published(title: str) -> bool:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="write the briefing, publish nothing")
+    ap.add_argument("--beat", choices=sorted(BEATS), default="pvw",
+                    help="pvw = pumps, valves and water (Sundays); ai = AI news for engineers")
     args = ap.parse_args(argv)
+    global BEAT
+    BEAT = BEATS[args.beat]
 
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date()
     label = week_label(today)
-    title = f"Pumps, Valves and Water Treatment Briefing: Week to {label}"
+    title = f"{BEAT.name}: Week to {label}"
     if not args.dry_run and already_published(title):
         print(f"Already posted: {title!r}. Nothing to do.", flush=True)
         return 0
@@ -379,7 +485,7 @@ def main(argv=None) -> int:
 
     intro = str(data.get("intro", "")).strip()
     if _numbers(intro):
-        intro = "This week's stories from across pumps, valves and water treatment."
+        intro = BEAT.intro_default
     body = build_html(intro, items)
 
     issues = qc_check.check_post(title, body, {"alt_text": f"Briefing for the week to {label}",
@@ -409,7 +515,7 @@ def main(argv=None) -> int:
     media_id = upload_card(png, label)
     excerpt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", intro))[:155]
     payload = {"title": title, "content": body, "status": status,
-               "categories": CATEGORIES, "excerpt": excerpt}
+               "categories": wp_categories.resolve(BEAT.categories, WP_URL, AUTH), "excerpt": excerpt}
     if media_id:
         payload["featured_media"] = media_id
     res = resilient.request_with_retry("POST", f"{WP_URL}/wp-json/wp/v2/posts", attempts=3,

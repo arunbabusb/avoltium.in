@@ -2,9 +2,10 @@ name: Publish Article to WordPress
 
 on:
   # One evergreen article a day, Monday to Saturday, at a different time each
-  # day (all between 09:00 and 15:00 IST). Topics come from the ordered
-  # backlog in generate_article.py, alternating hydrogen with pumps, valves
-  # and water treatment (pvw_topics.py); no news.
+  # day (all between 09:00 and 15:00 IST). Every other day is an engineering
+  # guide (pvw_topics.py and eng_topics.py, alternating); the days between
+  # rotate green hydrogen, an AI course lesson (ai_courses.py) and an AI guide
+  # (ai_topics.py). See generate_article.choose_topic. No news.
   schedule:
     - cron: '47 4 * * 1'   # Mon 10:17 IST
     - cron: '13 7 * * 2'   # Tue 12:43 IST
@@ -22,6 +23,22 @@ on:
         description: "Publish even if an article already went out today"
         type: boolean
         default: true
+      dry_run:
+        description: "Write the article and show it, but publish nothing"
+        type: boolean
+        default: false
+      topic:
+        description: "With dry run: the backlog title to draft (blank = today's pick)"
+        type: string
+        default: ""
+      simplify_post:
+        description: "Plain-English edit of an existing post ID (preview unless 'apply')"
+        type: string
+        default: ""
+      apply:
+        description: "With simplify_post: update the post on the site"
+        type: boolean
+        default: false
 
 concurrency:
   group: publish-article
@@ -49,6 +66,8 @@ jobs:
           WP_USERNAME: ${{ secrets.WP_USERNAME }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           # Optional. Unset means Auto Ads only, with no manual in-article unit.
           ADSENSE_SLOT_ID: ${{ secrets.ADSENSE_SLOT_ID }}
           # Optional. Unset means article generation calls Gemini directly.
@@ -56,4 +75,24 @@ jobs:
           OMNIROUTE_API_KEY: ${{ secrets.OMNIROUTE_API_KEY }}
           # Scheduled runs post at most once a day; a manual run overrides it.
           FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.force || 'false' }}
-        run: python generate_article.py
+          TOPIC: ${{ inputs.topic }}
+        run: |
+          ARGS=()
+          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}" = "true" ]; then
+            ARGS+=(--dry-run)
+            [ -n "$TOPIC" ] && ARGS+=(--topic "$TOPIC")
+          fi
+          if [ -n "${{ inputs.simplify_post }}" ]; then
+            ARGS=(--simplify-post "${{ inputs.simplify_post }}")
+            [ "${{ inputs.apply }}" = "true" ] && ARGS+=(--apply)
+          fi
+          python generate_article.py "${ARGS[@]}"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: article-preview-${{ github.run_id }}
+          path: |
+            article_preview.html
+            simplified_*.html
+          if-no-files-found: ignore

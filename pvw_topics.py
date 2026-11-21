@@ -815,9 +815,8 @@ PVW_ORDER = [
     "Smart Valve Positioners Explained",
     "Impeller Balancing Grades (ISO 21940-11) Explained",
     "Control Valve Selection for Hydrogen Service",
-    "Predictive Maintenance for Pumps Using AI",
-    "DFMEA for Mechanical Engineers: A Practical Guide",
-    "Value Engineering (VA/VE) for Industrial Equipment",
+    # Predictive maintenance moved to ai_topics, DFMEA and VA/VE to
+    # eng_topics on 21 Nov 2026, when those clusters were added.
 ]
 
 

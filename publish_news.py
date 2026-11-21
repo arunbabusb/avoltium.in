@@ -366,8 +366,7 @@ def attach_image(item) -> dict | None:
     mime = "image/png" if is_png else "image/jpeg"
     fname = f"{slugify(item.title)}.{'png' if is_png else 'jpg'}"
     alt = re.sub(r"\.(jpe?g|png|webp)$", "", hit.title, flags=re.I).strip() or item.title
-    caption = (f"Image: {alt} by {hit.creator or 'Unknown'}, licensed under {hit.licence}."
-               if hit.needs_credit else "")
+    caption = hit.credit_text()
     data, mime, fname = compress(data, fname)
     mid = upload(s, data, fname, mime, alt, caption)
     if not mid:
