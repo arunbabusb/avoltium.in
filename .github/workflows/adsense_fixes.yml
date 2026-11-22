@@ -1,0 +1,37 @@
+name: AdSense clean-ups (demo pages, calculators, contact)
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: 'Change the live site (false = dry run)'
+        type: boolean
+        default: false
+jobs:
+  fixes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --quiet -r requirements.txt
+      - env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+        run: |
+          ARGS=""
+          [ -f sections/calculators_page.html ] && ARGS="--calculators-html sections/calculators_page.html"
+          python adsense_fixes.py $ARGS ${{ inputs.execute && '--execute' || '' }}
+          if [ "${{ inputs.execute }}" = "true" ]; then
+            curl -s -o /dev/null -w "cache purge: HTTP %{http_code}\n" -u "$WP_USERNAME:$WP_APP_PASSWORD" -X POST "$WP_URL/wp-json/av/v1/purge" || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adsense-fixes-backup-${{ github.run_id }}
+          path: adsense_fixes_backup.json
+          if-no-files-found: ignore
