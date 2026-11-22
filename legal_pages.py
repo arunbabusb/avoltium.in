@@ -368,6 +368,32 @@ def contact_page():
 <p>{C['operator']}.</p>""")
 
 
+def tj_editorial():
+    # Borrowed from Avoltium (Arun, 22 Nov 2026: bring each site's strengths to
+    # the other). Says only what the pipelines really do.
+    return ("How TechJobs360 finds jobs, writes career guides and fixes mistakes.", f"""
+<h2 id="jobs">How jobs get on the site</h2>
+<ul>
+<li>Listings come from employers' own career pages, their applicant tracking systems, public job boards and a few remote-work platforms. Each listing links to the original, and the Apply button goes to the employer or platform.</li>
+<li>We keep a short summary only. The full job description stays with the employer.</li>
+<li>Old and duplicate listings are removed automatically. If a job is closed or wrong, tell us and we take it down.</li>
+<li>Some remote-platform links are <strong>referral links</strong>. They are labelled as referral links where they appear. Using them costs you nothing and never changes which jobs we show.</li>
+</ul>
+<h2 id="guides">How career guides are written</h2>
+<ul>
+<li>Career guides are drafted with the help of AI tools from an outline we set: one practical topic per guide, written for job seekers in plain English.</li>
+<li>Before a guide is published, automatic checks look at its length, structure and figures. A guide that fails stays unpublished.</li>
+<li>Guides must not invent statistics, salary figures, quotes or company rankings. For pay, they explain what drives it and where to check current ranges (for example the employer's offer, AmbitionBox, Glassdoor or LinkedIn Salary).</li>
+<li>Guides are general career information, not legal, immigration, tax or financial advice.</li>
+</ul>
+<h2 id="who">Who runs TechJobs360</h2>
+<p>TechJobs360 is run by Arun Babu, a mechanical engineer with more than 15 years in industry, who also publishes <a href="https://www.avoltium.in/" target="_blank" rel="noopener">Avoltium</a>, a site of plain-English guides on pumps, valves, water treatment, hydrogen and AI for engineers.</p>
+<h2 id="independence">Independence</h2>
+<p>No employer pays to appear in our job listings or career guides. Advertising, if shown, is served by Google and is kept separate from what we write.</p>
+<h2 id="corrections">Corrections</h2>
+<p>If something on TechJobs360 is wrong, out of date or unfair, email {MAIL} with the page link and what needs fixing. We correct factual mistakes as soon as we can and say so on the page when a change matters. Complaints under India's IT Rules 2021 can also go to our <a href="/grievance-officer/">Grievance Officer</a>.</p>""")
+
+
 def av_privacy():
     return ("This policy explains what personal data Avoltium collects, why, who we share it with, and how you can control it.", f"""
 <h2 id="who-we-are">Who we are</h2>
@@ -463,6 +489,7 @@ PAGES = {
         ("copyright-policy", "Copyright and Takedown Policy", "copy",
          lambda: copyright_policy('<li><strong>Job listings</strong> are written by employers and job boards and remain theirs. We show a summary and link to the original. Employers can ask us to change or remove a listing at any time.</li>')),
         ("grievance-officer", "Grievance Officer", "flag", grievance_page),
+        ("editorial-standards", "Editorial Standards", "info", tj_editorial),
         ("contact", "Contact TechJobs360", "mail", contact_page),
     ],
     "avoltium": [
