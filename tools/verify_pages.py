@@ -14,6 +14,8 @@ with sync_playwright() as p:
                   lp: !!document.querySelector('.lp'),
                   h1: [...document.querySelectorAll('h1')].filter(h => h.offsetParent).map(h => h.textContent.trim().slice(0,30) + ' <' + h.className + ' | ' + (h.parentElement.className||h.parentElement.tagName) + ' | ' + ((h.parentElement.parentElement||{}).className||'') + '>'),
                   chips: [...document.querySelectorAll('.tj360-co a, .tj360-plat-card strong')].map(a => a.textContent.trim()).slice(0,12),
+                  chipLogos: [...document.querySelectorAll('.tj360-co a')].map(a => a.textContent.trim() + ':' + (a.querySelector('img') ? 'logo' : '-')),
+                  cardLogos: [...document.querySelectorAll('.tj360c-list img')].slice(0,6).map(i => (i.getAttribute('src')||'').split('/').pop().slice(0,40)),
                   cards: document.querySelectorAll('.tj360c-list article, .tj360c-list .tj360c-card').length,
                   font: document.querySelector('.lp') ? getComputedStyle(document.querySelector('.lp p')).fontFamily.slice(0,30) + ' ' + getComputedStyle(document.querySelector('.lp p')).fontSize : '',
                   logo: !!document.querySelector('.lp-logo') && document.querySelector('.lp-logo').naturalWidth > 0,
