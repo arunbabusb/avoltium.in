@@ -14,6 +14,10 @@ for n, u in enumerate(os.environ["CHECK_URLS"].split()):
     ops = sorted([((v.get("metricSavings") or {}).get("LCP", 0) + (v.get("metricSavings") or {}).get("FCP", 0) + (v.get("details") or {}).get("overallSavingsMs", 0), k, v.get("displayValue", ""))
                   for k, v in a.items() if (v.get("score") is not None and v.get("score") < 0.9) and (v.get("details") or {}).get("type") in ("opportunity", "table")], reverse=True)[:7]
     for ms, k, dv in ops: print("LH  fix", int(ms), k, "|", dv)
+    print("LH  redirect-items", json.dumps([(i.get("url"), int(i.get("wastedMs", 0))) for i in ((a.get("redirects") or {}).get("details") or {}).get("items", [])])[:600])
+    nr = ((a.get("network-requests") or {}).get("details") or {}).get("items", [])
+    print("LH  docs", json.dumps([(i.get("url")[-90:], i.get("statusCode"), int(i.get("networkRequestTime", 0))) for i in nr if i.get("resourceType") == "Document" or "vary" in i.get("url", "")][:8]))
+    print("LH  final", lr.get("finalDisplayedUrl"), "| main", lr.get("mainDocumentUrl"), "| ua", lr.get("environment", {}).get("networkUserAgent", "")[-40:])
     try: print("LH  lcp-el", a["largest-contentful-paint-element"]["details"]["items"][0]["items"][0]["node"]["snippet"][:200])
     except Exception: pass
     for k in ("third-party-summary", "bootup-time", "render-blocking-resources"):
