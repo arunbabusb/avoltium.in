@@ -12,7 +12,12 @@ JS = """() => {
   const sels = ['.tdc-header-wrap', '.td-header-template-wrap', '.tdc_zone', '.vc_row:has(.tdb_header_logo)', '.tdc-header-wrap .vc_row:has(.tdb_header_logo)', '.tdc-header-wrap .tdm_block_socials', '.tdm_block_socials', 'header', '#td-header-menu'];
   const counts = Object.fromEntries(sels.map(s => { try { return [s, document.querySelectorAll(s).length]; } catch (e) { return [s, 'ERR']; } }));
   const st = document.getElementById('av-header-layout');
-  return {counts, cssLen: st && st.textContent.length, cssHead: st && st.textContent.slice(0,160), css: !!document.getElementById('av-header-layout'), readab: !!document.getElementById('av-readability'), vw: innerWidth, logo: logo && {src: logo.src.split('/').pop(), chain: chain(logo)}, linkedin: li && {html: li.outerHTML.slice(0,200), chain: chain(li)}, title: title && chain(title).slice(0,4)};
+  const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) return `${e.tagName}.${String(e.className).slice(0,40)} ${cs.backgroundColor} ${cs.backgroundImage.slice(0,60)}`; } return 'none'; };
+  const pill = document.querySelector('.td-header-desktop-wrap .tdm_block_socials .tdm-social-item');
+  const pr = pill && pill.getBoundingClientRect();
+  const lg = document.querySelector('.td-header-desktop-wrap .tdb_header_logo .tdb-logo-a'); const lr = lg && lg.getBoundingClientRect();
+  const summary = {logoCentre: lr && Math.round(lr.x + lr.width / 2), logoBox: lr && [Math.round(lr.x), Math.round(lr.y), Math.round(lr.width), Math.round(lr.height)], pillBox: pr && [Math.round(pr.x), Math.round(pr.y), Math.round(pr.width), Math.round(pr.height)], pillText: pill && pill.innerText.trim(), behindPill: pill && bgOf(pill.parentElement), topBarH: (() => { const r = document.querySelector('.td-header-desktop-wrap .vc_row:has(.tdm_block_socials)'); return r && Math.round(r.getBoundingClientRect().height); })()};
+  return {summary, counts, cssLen: st && st.textContent.length, cssHead: st && st.textContent.slice(0,160), css: !!document.getElementById('av-header-layout'), readab: !!document.getElementById('av-readability'), vw: innerWidth, logo: logo && {src: logo.src.split('/').pop(), chain: chain(logo)}, linkedin: li && {html: li.outerHTML.slice(0,200), chain: chain(li)}, title: title && chain(title).slice(0,4)};
 }"""
 with sync_playwright() as p:
     b = p.chromium.launch()
