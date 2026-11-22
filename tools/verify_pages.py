@@ -25,8 +25,11 @@ with sync_playwright() as p:
                   text: document.body.innerText })""")
                 emails = sorted(set(EMAIL.findall(info.pop("text"))))
                 print(name, r.status if r else "?", u, "->", pg.url if pg.url != u else "same", json.dumps(info), "emails", emails)
-                if name == "mob" and i < 6:
+                if i < 6:
                     pg.screenshot(path=f"shot_{i}_{name}.png")
+                    if pg.locator(".lp-related").count():
+                        pg.locator(".lp-related").first.screenshot(path=f"related_{i}_{name}.png")
+                        print("related links:", pg.eval_on_selector_all(".lp-related a", "els => els.map(e => e.textContent + ' [' + Math.round(e.getBoundingClientRect().x) + ',' + Math.round(e.getBoundingClientRect().y) + ']').join(' | ')"))
             except Exception as e:
                 print(name, "ERR", u, str(e)[:100])
             c.close()
