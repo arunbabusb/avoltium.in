@@ -64,7 +64,7 @@ def photo_media(s, beat: str, week: int, label: str) -> int | None:
         return None
     try:
         data = download_image(hit.url, image_sourcing.USER_AGENT)
-        data, filename, mime = compress(data, f"{CARD_PREFIX[beat]}-photo-{label.replace(' ', '-').lower()}.jpg")
+        data, mime, filename = compress(data, f"{CARD_PREFIX[beat]}-photo-{label.replace(' ', '-').lower()}.jpg")
     except Exception as exc:
         print(f"  photo download failed ({exc}).", flush=True)
         return None
