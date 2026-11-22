@@ -18,6 +18,10 @@ with sync_playwright() as p:
                   font: document.querySelector('.lp') ? getComputedStyle(document.querySelector('.lp p')).fontFamily.slice(0,30) + ' ' + getComputedStyle(document.querySelector('.lp p')).fontSize : '',
                   logo: !!document.querySelector('.lp-logo') && document.querySelector('.lp-logo').naturalWidth > 0,
                   overflow: document.documentElement.scrollWidth > innerWidth + 2,
+                  sw: document.documentElement.scrollWidth, iw: innerWidth,
+                  wide: [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1; })
+                        .filter(e => ![...e.children].some(c => c.getBoundingClientRect().right > innerWidth + 1))
+                        .slice(0, 8).map(e => e.tagName + '#' + e.id + '.' + String(e.className).slice(0, 50) + ' L' + Math.round(e.getBoundingClientRect().left) + ' R' + Math.round(e.getBoundingClientRect().right) + ' <' + (e.parentElement && (e.parentElement.id || String(e.parentElement.className).slice(0,40))) + '>'),
                   text: document.body.innerText })""")
                 emails = sorted(set(EMAIL.findall(info.pop("text"))))
                 print(name, r.status if r else "?", u, "->", pg.url if pg.url != u else "same", json.dumps(info), "emails", emails)
