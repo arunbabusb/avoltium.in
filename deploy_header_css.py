@@ -33,6 +33,12 @@ def main():
     if not d.get("active") and d.get("id"):
         requests.post(f"{CS}/{d['id']}", json={"active": True}, auth=auth, headers=H, timeout=60)
     print(f"HTTP {r.status_code}; snippet #{d.get('id')} active={d.get('active')}")
+    try:
+        p = requests.post(f"{os.environ.get('WP_URL', 'https://www.avoltium.in').rstrip('/')}/wp-json/av/v1/purge",
+                          auth=auth, timeout=90, headers=H)
+        print(f"cache purge: HTTP {p.status_code}")
+    except requests.RequestException as e:
+        print(f"cache purge failed ({e}); pages refresh as the cache expires")
     return 0 if r.status_code in (200, 201) else 1
 
 
