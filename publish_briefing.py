@@ -609,7 +609,7 @@ def main(argv=None) -> int:
         print(f"Fewer than {MIN_ITEMS} usable stories — no briefing this week.", flush=True)
         return 0
 
-    reply, model = resilient.generate_text(GEMINI_API_KEY, build_prompt(chosen), models=MODELS, attempts_per_model=2, timeout=300)
+    reply, model = resilient.generate_text(GEMINI_API_KEY, build_prompt(chosen), models=MODELS, attempts_per_model=2, timeout=180)
     data = parse_json(reply)
     if not data or not isinstance(data.get("items"), list):
         print("ERROR: model returned no usable JSON.", flush=True)
@@ -640,7 +640,7 @@ def main(argv=None) -> int:
     # One repair pass: a smaller model often copies a phrase or spells a
     # number out; telling it exactly what broke usually fixes it.
     if failed and len(items) < MAX_ITEMS:
-        reply2, model2 = resilient.generate_text(GEMINI_API_KEY, repair_prompt(failed), models=MODELS, attempts_per_model=2, timeout=300)
+        reply2, model2 = resilient.generate_text(GEMINI_API_KEY, repair_prompt(failed), models=MODELS, attempts_per_model=2, timeout=180)
         fixed = parse_json(reply2)
         if fixed and isinstance(fixed.get("items"), list):
             print(f"Repair pass with {model2}.", flush=True)
