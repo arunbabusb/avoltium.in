@@ -72,7 +72,7 @@ ICONS = {  # simple line icons, drawn in the accent colour
 
 CSS = """@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 body:has(.lp) .td-page-title, body:has(.lp) .tdb-title-text, body:has(.lp) h1.entry-title,
-body:has(.lp) .page-header .page-title, body:has(.lp) header.entry-header h1 {display:none}
+body:has(.lp) .page-header .page-title, body:has(.lp) .entry-header h1 {display:none!important}
 .lp{--accent:ACCENT;--soft:SOFT;--ink:#111827;--body:#1f2937;--muted:#4b5563;--line:#e5e7eb;
 max-width:780px;margin:0 auto;padding:6px 2px 40px;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
 color:var(--body);font-size:17px;line-height:1.75;-webkit-font-smoothing:antialiased}
