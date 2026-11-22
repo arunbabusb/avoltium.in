@@ -369,8 +369,9 @@ Return ONLY a JSON object, no code fences, in this shape:
 {{"intro": "...", "items": [{{"id": 0, "heading": "...", "summary": "...", "engineer_note": "..."}}]}}
 
 Rules:
-1. Choose the {MIN_ITEMS}-{MAX_ITEMS} items most useful to engineers; skip items that are
-   marketing fluff, financial-market stories or {BEAT.focus}.
+1. Write an item for every source below that is useful to engineers, best first; skip only
+   items that are marketing fluff, financial-market or investor stories, or {BEAT.focus}.
+   (We keep the best {MAX_ITEMS} that pass our checks.)
 2. heading: your own words, at most 70 characters. Do not copy the source headline. Any number
    in it follows rule 3.
 3. summary: 3 sentences (50-80 words) stating what happened: who, what, where, scale, timing.
