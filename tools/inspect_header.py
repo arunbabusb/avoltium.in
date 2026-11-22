@@ -9,12 +9,12 @@ JS = """() => {
   const logo = [...document.querySelectorAll('header img, .td-header-template-wrap img, .tdc-header-wrap img, img')].find(i => /logo|avoltium/i.test(i.alt + i.src) && i.getBoundingClientRect().width > 20);
   const li = [...document.querySelectorAll('a')].find(a => /linkedin/i.test(a.href) && a.getBoundingClientRect().width > 0);
   const title = [...document.querySelectorAll('a, span, div, h1, p')].find(e => e.children.length === 0 && /^Avoltium$/.test(e.textContent.trim()) && e.getBoundingClientRect().y < 300);
-  return {vw: innerWidth, logo: logo && {src: logo.src.split('/').pop(), chain: chain(logo)}, linkedin: li && {html: li.outerHTML.slice(0,200), chain: chain(li)}, title: title && chain(title).slice(0,4)};
+  return {css: !!document.getElementById('av-header-layout'), readab: !!document.getElementById('av-readability'), vw: innerWidth, logo: logo && {src: logo.src.split('/').pop(), chain: chain(logo)}, linkedin: li && {html: li.outerHTML.slice(0,200), chain: chain(li)}, title: title && chain(title).slice(0,4)};
 }"""
 with sync_playwright() as p:
     b = p.chromium.launch()
     for name, ctx in (("desk", {"viewport": {"width": 1440, "height": 900}}), ("mob", p.devices["Pixel 7"])):
-        c = b.new_context(**ctx); pg = c.new_page(); pg.goto(U, wait_until="load", timeout=90000); pg.wait_for_timeout(3000)
+        c = b.new_context(**ctx); pg = c.new_page(); pg.goto(U + ("&" if "?" in U else "?") + "nocache=" + str(__import__("time").time()), wait_until="load", timeout=90000); pg.wait_for_timeout(3000)
         print(name, json.dumps(pg.evaluate(JS), indent=1)[:6000])
         c.close()
     b.close()
