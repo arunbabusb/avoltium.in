@@ -124,3 +124,25 @@ def test_heading_numbers_are_checked_too():
 
 def test_tender_is_not_a_number_word():
     assert not b._NUMBER_WORDS.search("A tender for 24 pumps; tension in the network")
+
+
+
+SPEC_SRC = ("The company will supply 200 megawatts of proton exchange membrane electrolysis capacity "
+            "for the project in Denmark. Construction is expected to start next year and the plant "
+            "will serve a nearby refinery that wants to cut its emissions sharply.")
+
+
+def test_one_short_spec_phrase_is_allowed():
+    s = "It is to deliver 200 megawatts of proton exchange membrane electrolysis capacity to a Danish site."
+    assert not b._copy_problem(s, SPEC_SRC)
+
+
+def test_long_copied_run_is_refused():
+    s = "Building is due soon. Construction is expected to start next year and the plant will serve a refinery."
+    assert b._copy_problem(s, SPEC_SRC)
+
+
+def test_two_copied_runs_are_refused():
+    s = ("It will supply 200 megawatts of proton exchange membrane electrolysis capacity, and the "
+         "plant will serve a nearby refinery that wants lower emissions.")
+    assert b._copy_problem(s, SPEC_SRC)

@@ -418,6 +418,31 @@ _NUMBER_WORDS = re.compile(
     r"|(?<![\d.,] )\b(thousand|million|billion|lakh|crore)\b", re.I)
 
 
+def _copy_runs(summary: str, source_text: str, n: int = 8) -> list[int]:
+    """Lengths, in words, of the runs a summary shares with its source."""
+    w = re.findall(r"[a-z0-9]+", summary.lower())
+    src = _ngrams(source_text, n)
+    hits = [i for i in range(len(w) - n + 1)
+            if tuple(w[i:i + n]) in src and sum(t.isdigit() for t in w[i:i + n]) < 2]
+    runs, start = [], None
+    for k, i in enumerate(hits):
+        if start is None:
+            start = i
+        if k + 1 == len(hits) or hits[k + 1] != i + 1:
+            runs.append(i - start + n)
+            start = None
+    return runs
+
+
+def _copy_problem(summary: str, source_text: str) -> bool:
+    """One short shared run (8-9 words) is allowed: a technical spec such as
+    "200 megawatts of proton exchange membrane electrolysis capacity" or an
+    event's name often has no other wording. A run of 10+ words, or copied
+    runs in two places, means the summary leans on the source's prose."""
+    runs = _copy_runs(summary, source_text)
+    return any(r >= 10 for r in runs) or len(runs) >= 2
+
+
 def check_item(entry: dict, source_text: str) -> list[str]:
     """Problems with one drafted item; empty means it may be published."""
     problems = []
@@ -434,7 +459,7 @@ def check_item(entry: dict, source_text: str) -> list[str]:
         problems.append(f"numbers not in source: {stray}")
     if _numbers(note) - src_nums:
         problems.append("engineer note adds numbers")
-    if _copied(summary, source_text):
+    if _copy_problem(summary, source_text):
         problems.append("copies 8+ words from source")
     if len(heading) > 90:
         problems.append("heading too long")
