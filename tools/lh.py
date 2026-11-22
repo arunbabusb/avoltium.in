@@ -10,7 +10,7 @@ for n, u in enumerate(os.environ["CHECK_URLS"].split()):
     if r.returncode or not os.path.exists(out): print("LH fail", u, r.stderr[-300:]); continue
     lr = json.load(open(out)); a = lr["audits"]
     m = {k.split('-')[0] + k.split('-')[-1][:4]: a[k]["displayValue"] for k in ("first-contentful-paint", "largest-contentful-paint", "total-blocking-time", "cumulative-layout-shift", "speed-index") if k in a}
-    print("LH", u.split('.com')[1] or "/", "score", round((lr["categories"]["performance"]["score"] or 0) * 100), json.dumps(m))
+    print("LH", (u.split("//",1)[1].split("/",1)+[""])[1] or "/", "score", round((lr["categories"]["performance"]["score"] or 0) * 100), json.dumps(m))
     ops = sorted([((v.get("metricSavings") or {}).get("LCP", 0) + (v.get("metricSavings") or {}).get("FCP", 0) + (v.get("details") or {}).get("overallSavingsMs", 0), k, v.get("displayValue", ""))
                   for k, v in a.items() if (v.get("score") is not None and v.get("score") < 0.9) and (v.get("details") or {}).get("type") in ("opportunity", "table")], reverse=True)[:7]
     for ms, k, dv in ops: print("LH  fix", int(ms), k, "|", dv)
