@@ -12,7 +12,9 @@ with sync_playwright() as p:
                 r = pg.goto(u, wait_until="load", timeout=60000); pg.wait_for_timeout(2500)
                 info = pg.evaluate("""() => ({
                   lp: !!document.querySelector('.lp'),
-                  h1: [...document.querySelectorAll('h1')].filter(h => h.offsetParent).map(h => h.textContent.trim().slice(0,40)),
+                  h1: [...document.querySelectorAll('h1')].filter(h => h.offsetParent).map(h => h.textContent.trim().slice(0,30) + ' <' + h.className + ' | ' + (h.parentElement.className||h.parentElement.tagName) + ' | ' + ((h.parentElement.parentElement||{}).className||'') + '>'),
+                  chips: [...document.querySelectorAll('.tj360-co a, .tj360-plat-card strong')].map(a => a.textContent.trim()).slice(0,12),
+                  cards: document.querySelectorAll('.tj360c-list article, .tj360c-list .tj360c-card').length,
                   font: document.querySelector('.lp') ? getComputedStyle(document.querySelector('.lp p')).fontFamily.slice(0,30) + ' ' + getComputedStyle(document.querySelector('.lp p')).fontSize : '',
                   logo: !!document.querySelector('.lp-logo') && document.querySelector('.lp-logo').naturalWidth > 0,
                   overflow: document.documentElement.scrollWidth > innerWidth + 2,
