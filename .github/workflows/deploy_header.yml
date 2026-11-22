@@ -1,4 +1,4 @@
-name: Header layout (centred logo, LinkedIn button)
+name: Front-end snippets (header layout, sister-site box)
 permissions:
   contents: read
 on:
@@ -8,6 +8,9 @@ on:
         description: 'Install on the live site (false = dry run)'
         type: boolean
         default: false
+      script:
+        description: 'deploy_header_css.py or deploy_sister_box.py'
+        default: 'deploy_header_css.py'
 jobs:
   header:
     runs-on: ubuntu-latest
@@ -22,4 +25,4 @@ jobs:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USERNAME: ${{ secrets.WP_USERNAME }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
-        run: python deploy_header_css.py ${{ inputs.execute && '--execute' || '' }}
+        run: python "${{ inputs.script || 'deploy_header_css.py' }}" ${{ inputs.execute && '--execute' || '' }}
