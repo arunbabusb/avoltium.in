@@ -1,0 +1,27 @@
+"""Open pages as a phone and a laptop; report status, redirects, emails, theme title, and screenshot."""
+import json, os, re
+from playwright.sync_api import sync_playwright
+URLS = os.environ["CHECK_URLS"].split()
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for i, u in enumerate(URLS):
+        for name, ctx in (("mob", p.devices["Pixel 7"]), ("desk", {"viewport": {"width": 1280, "height": 900}})):
+            c = b.new_context(**ctx); pg = c.new_page()
+            try:
+                r = pg.goto(u, wait_until="load", timeout=60000); pg.wait_for_timeout(2500)
+                info = pg.evaluate("""() => ({
+                  lp: !!document.querySelector('.lp'),
+                  h1: [...document.querySelectorAll('h1')].filter(h => h.offsetParent).map(h => h.textContent.trim().slice(0,40)),
+                  font: document.querySelector('.lp') ? getComputedStyle(document.querySelector('.lp p')).fontFamily.slice(0,30) + ' ' + getComputedStyle(document.querySelector('.lp p')).fontSize : '',
+                  logo: !!document.querySelector('.lp-logo') && document.querySelector('.lp-logo').naturalWidth > 0,
+                  overflow: document.documentElement.scrollWidth > innerWidth + 2,
+                  text: document.body.innerText })""")
+                emails = sorted(set(EMAIL.findall(info.pop("text"))))
+                print(name, r.status if r else "?", u, "->", pg.url if pg.url != u else "same", json.dumps(info), "emails", emails)
+                if name == "mob" and i < 6:
+                    pg.screenshot(path=f"shot_{i}_{name}.png")
+            except Exception as e:
+                print(name, "ERR", u, str(e)[:100])
+            c.close()
+    b.close()
