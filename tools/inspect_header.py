@@ -3,13 +3,16 @@ import json, os
 from playwright.sync_api import sync_playwright
 U = os.environ.get("CHECK_URLS", "https://www.avoltium.in/").split()[0]
 JS = """() => {
-  const chain = (el) => { const out = []; for (let e = el, i = 0; e && i < 9; e = e.parentElement, i++) {
+  const chain = (el) => { const out = []; for (let e = el, i = 0; e && i < 16; e = e.parentElement, i++) {
       const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
       out.push(`${e.tagName}#${e.id}.${String(e.className).replace(/\\s+/g,'.').slice(0,90)} [x${Math.round(r.x)} w${Math.round(r.width)} y${Math.round(r.y)} h${Math.round(r.height)} ${cs.display} jc:${cs.justifyContent} ta:${cs.textAlign}]`); } return out; };
   const logo = [...document.querySelectorAll('header img, .td-header-template-wrap img, .tdc-header-wrap img, img')].find(i => /logo|avoltium/i.test(i.alt + i.src) && i.getBoundingClientRect().width > 20);
   const li = [...document.querySelectorAll('a')].find(a => /linkedin/i.test(a.href) && a.getBoundingClientRect().width > 0);
   const title = [...document.querySelectorAll('a, span, div, h1, p')].find(e => e.children.length === 0 && /^Avoltium$/.test(e.textContent.trim()) && e.getBoundingClientRect().y < 300);
-  return {css: !!document.getElementById('av-header-layout'), readab: !!document.getElementById('av-readability'), vw: innerWidth, logo: logo && {src: logo.src.split('/').pop(), chain: chain(logo)}, linkedin: li && {html: li.outerHTML.slice(0,200), chain: chain(li)}, title: title && chain(title).slice(0,4)};
+  const sels = ['.tdc-header-wrap', '.td-header-template-wrap', '.tdc_zone', '.vc_row:has(.tdb_header_logo)', '.tdc-header-wrap .vc_row:has(.tdb_header_logo)', '.tdc-header-wrap .tdm_block_socials', '.tdm_block_socials', 'header', '#td-header-menu'];
+  const counts = Object.fromEntries(sels.map(s => { try { return [s, document.querySelectorAll(s).length]; } catch (e) { return [s, 'ERR']; } }));
+  const st = document.getElementById('av-header-layout');
+  return {counts, cssLen: st && st.textContent.length, cssHead: st && st.textContent.slice(0,160), css: !!document.getElementById('av-header-layout'), readab: !!document.getElementById('av-readability'), vw: innerWidth, logo: logo && {src: logo.src.split('/').pop(), chain: chain(logo)}, linkedin: li && {html: li.outerHTML.slice(0,200), chain: chain(li)}, title: title && chain(title).slice(0,4)};
 }"""
 with sync_playwright() as p:
     b = p.chromium.launch()
