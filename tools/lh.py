@@ -1,0 +1,23 @@
+"""Phone speed with Lighthouse run in this runner (mobile preset): score, vitals, top fixes, third parties."""
+import json, os, subprocess
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p: chrome = p.chromium.executable_path
+env = dict(os.environ, CHROME_PATH=chrome)
+for n, u in enumerate(os.environ["CHECK_URLS"].split()):
+    out = f"/tmp/lh{n}.json"
+    r = subprocess.run(["npx", "-y", "lighthouse@12", u, "--only-categories=performance", "--output=json", f"--output-path={out}", "--quiet",
+                        "--chrome-flags=--headless=new --no-sandbox --disable-gpu"], env=env, capture_output=True, text=True, timeout=400)
+    if r.returncode or not os.path.exists(out): print("LH fail", u, r.stderr[-300:]); continue
+    lr = json.load(open(out)); a = lr["audits"]
+    m = {k.split('-')[0] + k.split('-')[-1][:4]: a[k]["displayValue"] for k in ("first-contentful-paint", "largest-contentful-paint", "total-blocking-time", "cumulative-layout-shift", "speed-index") if k in a}
+    print("LH", u.split('.com')[1] or "/", "score", round((lr["categories"]["performance"]["score"] or 0) * 100), json.dumps(m))
+    ops = sorted([((v.get("metricSavings") or {}).get("LCP", 0) + (v.get("metricSavings") or {}).get("FCP", 0) + (v.get("details") or {}).get("overallSavingsMs", 0), k, v.get("displayValue", ""))
+                  for k, v in a.items() if (v.get("score") is not None and v.get("score") < 0.9) and (v.get("details") or {}).get("type") in ("opportunity", "table")], reverse=True)[:7]
+    for ms, k, dv in ops: print("LH  fix", int(ms), k, "|", dv)
+    try: print("LH  lcp-el", a["largest-contentful-paint-element"]["details"]["items"][0]["items"][0]["node"]["snippet"][:200])
+    except Exception: pass
+    for k in ("third-party-summary", "bootup-time", "render-blocking-resources"):
+        it = ((a.get(k) or {}).get("details") or {}).get("items", [])[:5]
+        print("LH ", k, json.dumps([((i.get("entity") or {}).get("text") if isinstance(i.get("entity"), dict) else (i.get("entity") or i.get("url", "")[-45:]), int(i.get("blockingTime", i.get("total", i.get("wastedMs", 0))) or 0)) for i in it]))
+    cls = ((a.get("layout-shifts") or {}).get("details") or {}).get("items", [])[:3]
+    for i in cls: print("LH  shift", round(i.get("score", 0), 3), (i.get("node") or {}).get("snippet", "")[:120])
