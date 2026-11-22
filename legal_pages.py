@@ -104,9 +104,14 @@ background:linear-gradient(135deg,var(--soft) 0%,#ffffff 70%);border:1px solid v
 .lp th{background:#f3f4f6;font-weight:600;color:var(--ink)}
 .lp-box{border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:18px 0;background:#fff}
 .lp-box p:last-child{margin:0}
+.lp a{text-transform:none!important;letter-spacing:normal!important}
 .lp-related{margin-top:40px;padding:18px 22px;border-radius:14px;background:#f9fafb;border:1px solid var(--line)}
-.lp-related p{margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.lp-related a{display:inline-block;margin:4px 16px 4px 0;font-size:15.5px}
+.lp .lp-related p{margin:0 0 10px!important;font-size:13px!important;font-weight:600!important;letter-spacing:.08em!important;text-transform:uppercase!important;color:var(--muted)!important}
+.lp .lp-related ul{list-style:none!important;margin:0!important;padding:0!important;display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+.lp .lp-related li{margin:0!important;padding:0!important;list-style:none!important}
+.lp .lp-related li::before,.lp .lp-related li::marker{content:none!important}
+.lp .lp-related a{display:inline-block!important;padding:8px 14px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--ink)!important;text-decoration:none!important;font-size:15px!important;font-weight:500!important;line-height:1.3!important}
+.lp .lp-related a:hover{border-color:var(--accent)!important;color:var(--accent)!important}
 @media (max-width:640px){.lp{font-size:16px}.lp p,.lp li{font-size:16px}
 .lp-hero{flex-direction:column;align-items:flex-start;padding:20px}.lp h1{font-size:26px}
 .lp h2{font-size:21px}.lp-toc ol{columns:1}.lp table{font-size:14.5px}}"""
@@ -480,13 +485,13 @@ def render(slug, title, icon, summary, body, logo_url):
                 "".join(f'<li><a href="#{i}">{t}</a></li>' for i, t in toc) + "</ol></nav>") if len(toc) > 3 else ""
     logo = (f'<img class="lp-logo" src="{html.escape(logo_url)}" alt="{N} logo" width="160" height="54">'
             if logo_url else f'<svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[icon]}</svg>')
-    related = "".join(f'<a href="/{s}/">{t}</a>' for s, t in RELATED if s != slug)
+    related = "<ul>" + "".join(f'<li><a href="/{s}/">{t}</a></li>' for s, t in RELATED if s != slug) + "</ul>"
     return (f'<style>{CSS.replace("ACCENT", C["accent"]).replace("SOFT", C["soft"])}</style>\n'
-            f'<div class="lp">'
+            f'<div class="lp google-anno-skip" data-google-anno-skip="true">'
             f'<header class="lp-hero">{logo}<div><p class="lp-kicker">{N} · Legal</p><h1>{html.escape(title)}</h1>'
             f'<p class="lp-meta">Last updated {UPDATED} · Questions: {MAIL}</p></div></header>'
             f'<div class="lp-summary"><p>{summary}</p></div>{toc_html}{body}'
-            f'<div class="lp-related"><p>Related</p>{related}</div></div>')
+            f'<nav class="lp-related" aria-label="Related policies"><p>Related policies</p>{related}</nav></div>')
 
 
 # ── WordPress ────────────────────────────────────────────────────────────────
