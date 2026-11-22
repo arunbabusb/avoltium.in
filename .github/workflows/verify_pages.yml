@@ -7,6 +7,9 @@ on:
       urls:
         description: 'Space-separated URLs'
         required: true
+      script:
+        description: 'Script in tools/'
+        default: 'verify_pages.py'
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -19,7 +22,7 @@ jobs:
       - run: pip install --quiet playwright && python -m playwright install --with-deps chromium > /dev/null
       - env:
           CHECK_URLS: ${{ inputs.urls }}
-        run: python tools/verify_pages.py
+        run: python tools/${{ inputs.script || 'verify_pages.py' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

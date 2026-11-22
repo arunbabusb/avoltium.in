@@ -1,0 +1,20 @@
+"""Print the header structure around the logo and the LinkedIn link (desktop and phone)."""
+import json, os
+from playwright.sync_api import sync_playwright
+U = os.environ.get("CHECK_URLS", "https://www.avoltium.in/").split()[0]
+JS = """() => {
+  const chain = (el) => { const out = []; for (let e = el, i = 0; e && i < 9; e = e.parentElement, i++) {
+      const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+      out.push(`${e.tagName}#${e.id}.${String(e.className).replace(/\\s+/g,'.').slice(0,90)} [x${Math.round(r.x)} w${Math.round(r.width)} y${Math.round(r.y)} h${Math.round(r.height)} ${cs.display} jc:${cs.justifyContent} ta:${cs.textAlign}]`); } return out; };
+  const logo = [...document.querySelectorAll('header img, .td-header-template-wrap img, .tdc-header-wrap img, img')].find(i => /logo|avoltium/i.test(i.alt + i.src) && i.getBoundingClientRect().width > 20);
+  const li = [...document.querySelectorAll('a')].find(a => /linkedin/i.test(a.href) && a.getBoundingClientRect().width > 0);
+  const title = [...document.querySelectorAll('a, span, div, h1, p')].find(e => e.children.length === 0 && /^Avoltium$/.test(e.textContent.trim()) && e.getBoundingClientRect().y < 300);
+  return {vw: innerWidth, logo: logo && {src: logo.src.split('/').pop(), chain: chain(logo)}, linkedin: li && {html: li.outerHTML.slice(0,200), chain: chain(li)}, title: title && chain(title).slice(0,4)};
+}"""
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for name, ctx in (("desk", {"viewport": {"width": 1440, "height": 900}}), ("mob", p.devices["Pixel 7"])):
+        c = b.new_context(**ctx); pg = c.new_page(); pg.goto(U, wait_until="load", timeout=90000); pg.wait_for_timeout(3000)
+        print(name, json.dumps(pg.evaluate(JS), indent=1)[:6000])
+        c.close()
+    b.close()
