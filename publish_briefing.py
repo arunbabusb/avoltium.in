@@ -56,6 +56,10 @@ CATEGORIES = [29, 15]          # Pumps & Valves, Water Treatment
 MIN_ITEMS, MAX_ITEMS = 3, 5
 MAX_AGE_DAYS = 7
 SOURCE_CHARS = 3000            # per item, into the prompt
+# Same chain as the article generator: the lite models copy source phrases
+# far more often, so the stronger ones are tried first.
+MODELS = ["gemini-flash-latest", "gemini-3.7-flash", "gemini-pro-latest",
+          "gemini-flash-lite-latest", "gemini-2.5-flash-lite"]
 
 # Google News search feeds, global and Indian editions. Google News is used
 # because it covers the trade press (Pumps & Systems, Flow Control, Valve
@@ -230,7 +234,7 @@ COMPANY_BEAT = Beat(
     },
     noise=re.compile(_NOISE.pattern + r"|\b(ONGC|BPCL|price target|stake sale|block deal|insider|"
                      r"short interest|analyst rating|upgrade[sd]?|downgrade[sd]?|buy rating|sell rating|"
-                     r"fundamentals|financial results|stock|line replacement|water main|boil water|"
+                     r"fundamentals|financial results|stock|broker'?s?|shares? (fell|rose|jump\w*|slump\w*)|fell while|line replacement|water main|boil water|"
                      r"water rates?|rate (increase|hike)|service interruption|hydrant|streets?)\b", re.I),
     signal=re.compile(
         r"\b(contract|order|awarded|wins|commission\w*|launch\w*|unveil\w*|acquir\w*|acquisition|"
@@ -572,7 +576,7 @@ def main(argv=None) -> int:
         print(f"Fewer than {MIN_ITEMS} usable stories — no briefing this week.", flush=True)
         return 0
 
-    reply, model = resilient.generate_text(GEMINI_API_KEY, build_prompt(chosen), timeout=300)
+    reply, model = resilient.generate_text(GEMINI_API_KEY, build_prompt(chosen), models=MODELS, attempts_per_model=2, timeout=300)
     data = parse_json(reply)
     if not data or not isinstance(data.get("items"), list):
         print("ERROR: model returned no usable JSON.", flush=True)
@@ -591,7 +595,9 @@ def main(argv=None) -> int:
                 continue
             problems = check_item(entry, c.text)
             if problems:
-                print(f"  {'still ' if second_try else ''}dropped item {entry.get('id')}: {'; '.join(problems)}", flush=True)
+                copied = copied_phrases(str(entry.get("summary", "")), c.text)
+                print(f"  {'still ' if second_try else ''}dropped item {entry.get('id')}: {'; '.join(problems)}"
+                      + (f" [{' | '.join(copied[:2])}]" if copied else ""), flush=True)
                 if not second_try and "forbidden name" not in problems:
                     failed.append((entry, c, problems))
                 continue
@@ -601,7 +607,7 @@ def main(argv=None) -> int:
     # One repair pass: a smaller model often copies a phrase or spells a
     # number out; telling it exactly what broke usually fixes it.
     if failed and len(items) < MAX_ITEMS:
-        reply2, model2 = resilient.generate_text(GEMINI_API_KEY, repair_prompt(failed), timeout=300)
+        reply2, model2 = resilient.generate_text(GEMINI_API_KEY, repair_prompt(failed), models=MODELS, attempts_per_model=2, timeout=300)
         fixed = parse_json(reply2)
         if fixed and isinstance(fixed.get("items"), list):
             print(f"Repair pass with {model2}.", flush=True)
