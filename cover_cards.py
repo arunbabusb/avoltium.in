@@ -257,13 +257,6 @@ def render(title: str, kind: str | None = None, keyword: str | None = None,
             d.line([(x, y), (x + sx * 50, y)], fill=SOFT, width=3)
             d.line([(x, y), (x, y + sy * 50)], fill=SOFT, width=3)
 
-    _icon(d, kind, W / 2, 330, s=0.9)
-
-    label = SECTIONS.get(kind, "ENGINEERING")
-    f_lab = _f(38, bold=True)
-    lw = d.textlength(label, font=f_lab)
-    d.text(((W - lw) / 2, 520), label, font=f_lab, fill=ACCENT)
-
     size = 92
     while size > 50:
         f_kw = _f(size, bold=True)
@@ -271,7 +264,21 @@ def render(title: str, kind: str | None = None, keyword: str | None = None,
         if len(lines) <= 2:
             break
         size -= 4
-    y = 580 if len(lines) == 2 else 615
+    # Two lines need the room: smaller icon and type, everything moved up, so
+    # the keyword never runs into the logo row (Arun's screenshot, 22 Nov 2026:
+    # "Natural Hydrogen" over the Avoltium wordmark).
+    two = len(lines) == 2
+    if two and size > 70:
+        size = 70
+        f_kw = _f(size, bold=True)
+        lines = diagrams._wrap(d, keyword, f_kw, SAFE_W - 40)
+    _icon(d, kind, W / 2, 290 if two else 330, s=0.75 if two else 0.9)
+
+    label = SECTIONS.get(kind, "ENGINEERING")
+    f_lab = _f(36 if two else 38, bold=True)
+    lw = d.textlength(label, font=f_lab)
+    d.text(((W - lw) / 2, 455 if two else 520), label, font=f_lab, fill=ACCENT)
+    y = 515 if two else 598
     for ln in lines[:2]:
         tw = d.textlength(ln, font=f_kw)
         d.text(((W - tw) / 2, y), ln, font=f_kw, fill=WHITE)

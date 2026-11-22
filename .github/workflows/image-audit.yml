@@ -25,6 +25,10 @@ on:
       offset:
         description: 'Skip the first N posts (batches)'
         default: '0'
+      photos_for_cards:
+        description: 'Posts showing a cover card: switch to a real photo when one passes'
+        type: boolean
+        default: true
       force_replace:
         description: 'With execute + only: replace every selected post image'
         type: boolean
@@ -59,6 +63,7 @@ jobs:
           [ "${{ inputs.execute }}" = "true" ] && ARGS+=(--execute)
           [ "${{ inputs.force_replace }}" = "true" ] && ARGS+=(--force-replace)
           [ "${{ inputs.preview }}" = "true" ] && ARGS+=(--preview)
+          [ "${{ inputs.photos_for_cards }}" = "true" ] && ARGS+=(--photos-for-cards)
           python image_audit.py "${ARGS[@]}"
           # Scheduled report: go red if anything needs replacing.
           if [ "${{ github.event_name }}" = "schedule" ] && \

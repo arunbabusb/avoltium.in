@@ -351,11 +351,37 @@ PHOTO_SUBJECTS = {
     "paradip": ["Paradip Port", "Paradip", "port jetty"],
     "data centre": ["data center", "server room", "data centre"],
     "seashuttle": ["hydrogen ship", "gas carrier ship", "liquefied gas carrier"],
+    # 22 Nov 2026: broader phrases that free photo libraries (Pexels, Pixabay)
+    # actually have, so more posts get a real photo instead of a cover card.
+    "natural hydrogen": ["drilling rig", "gas well drilling", "geology rock layers"],
+    "pem": ["fuel cell", "hydrogen fuel cell", "electrolysis laboratory"],
+    "aem": ["electrolysis laboratory", "hydrogen fuel cell", "chemistry laboratory"],
+    "koh": ["chemistry laboratory", "chemical plant", "laboratory glassware"],
+    "lye": ["chemical plant pipes", "industrial pump", "chemical plant"],
+    "iso 22734": ["hydrogen plant", "industrial safety", "gas plant"],
+    "electroly": ["hydrogen plant", "electrolysis", "hydrogen tank"],
+    "hydrogen": ["hydrogen tank", "hydrogen plant", "hydrogen fuel station"],
+    "ammonia": ["ammonia plant", "chemical plant", "fertilizer plant"],
+    "toc": ["water laboratory", "water treatment plant", "water quality testing"],
+    "feedwater": ["water treatment plant", "reverse osmosis", "water filtration"],
+    "water": ["water treatment plant", "water filtration", "reverse osmosis"],
+    "npsh": ["centrifugal pump", "industrial pump", "pump station"],
+    "pump": ["industrial pump", "centrifugal pump", "pump station"],
+    "valve": ["industrial valve", "pipeline valve", "ball valve"],
+    "emission": ["industrial valve", "gas leak detection", "pipeline"],
+    "casting": ["metal casting foundry", "foundry", "molten metal"],
+    "machin": ["cnc machining", "lathe machining", "metalworking"],
+    "weld": ["welding", "pipe welding", "welder"],
+    "test": ["pressure gauge", "quality inspection", "industrial testing"],
+    "supply": ["shipping containers port", "warehouse logistics", "cargo ship"],
+    "llm": ["artificial intelligence", "computer code screen", "data center"],
+    " ai ": ["artificial intelligence", "robot arm factory", "engineer laptop"],
+    "machine learning": ["artificial intelligence", "data analytics screen", "robot arm factory"],
 }
 
 
 def _subjects(title: str) -> list[str]:
-    t = title.lower()
+    t = f" {title.lower()} "
     out = []
     for key, subs in PHOTO_SUBJECTS.items():
         if key in t:
@@ -411,6 +437,9 @@ def _replace(s, p, title, summary, row, backup, args, replaced, failed):
     """
     from backfill_images import compress, upload
     for n, (kind, data, fname, caption) in enumerate(candidates(title, summary), 1):
+        if kind == "card" and row.get("is_card"):
+            logger.info("    no photo passed; the cover card stays.")
+            break
         if kind == "card":
             import cover_cards
             cv = {"relevance": 10, "alt_text": cover_cards.alt_text(title), "visual_quality": 10}
@@ -457,6 +486,8 @@ def main() -> int:
     ap.add_argument("--execute", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="audit at most N posts (0 = all)")
     ap.add_argument("--offset", type=int, default=0, help="skip the first N posts (batches)")
+    ap.add_argument("--photos-for-cards", action="store_true",
+                    help="posts showing our cover card: switch to a real photo if one passes")
     ap.add_argument("--only", default="", help="substring filter on the title; '|' separates several")
     ap.add_argument("--preview", action="store_true",
                     help="find replacements and save them to image_previews/, change nothing")
@@ -508,6 +539,14 @@ def main() -> int:
             continue
         media = r.json()
         time.sleep(1.5)  # be gentle with the host between posts
+        if args.photos_for_cards and "-cover" in (media.get("source_url") or ""):
+            # Our own cover card: try for a real photo; keep the card if none passes.
+            row.update(verdict="card", is_card=True)
+            report.append(row)
+            logger.info("[CARD] %s — looking for a real photo", title[:60])
+            if args.execute or args.preview:
+                replaced, failed = _replace(s, p, title, summary, row, backup, args, replaced, failed)
+            continue
         img = download(image_url(media))
         v = vision_check(img, title, summary) if img else None
         row.update(verdict=verdict(v), check=v, alt=media.get("alt_text", ""))
