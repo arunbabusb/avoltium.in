@@ -17,7 +17,7 @@
   .td-header-desktop-wrap .vc_row:has(.tdm_block_socials) .vc_column:has(.tdm_block_socials),
   .td-header-desktop-wrap .vc_row:has(.tdm_block_socials) .vc_column:has(.tdm_block_socials) > .wpb_wrapper { position: static !important; }
   .td-header-desktop-wrap .tdm_block_socials {
-    position: absolute !important; top: 60px; right: 12px; z-index: 20; margin: 0 !important; width: auto !important;
+    position: absolute !important; top: 54px; right: 12px; z-index: 20; margin: 0 !important; width: auto !important;
   }
   .td-header-desktop-wrap .tdm_block_socials .tdm-social-item-wrap { display: inline-block !important; }
   .td-header-desktop-wrap .tdm_block_socials .tdm-social-item {
@@ -28,5 +28,6 @@
   }
   .td-header-desktop-wrap .tdm_block_socials .tdm-social-item:hover { background: rgba(255,255,255,.2); }
   .td-header-desktop-wrap .tdm_block_socials .tdm-social-item i { font-size: 16px !important; color: #fff !important; margin: 0 !important; }
-  .td-header-desktop-wrap .tdm_block_socials .tdm-social-item span { display: inline !important; color: #fff; font-family: inherit; }
+  .td-header-desktop-wrap .tdm_block_socials .tdm-social-item span { display: none !important; }
+  .td-header-desktop-wrap .tdm_block_socials .tdm-social-item::after { content: "Follow on LinkedIn"; color: #fff; font-family: inherit; }
 }
