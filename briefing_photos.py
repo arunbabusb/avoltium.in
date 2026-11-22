@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import logging
 import re
 import sys
 
@@ -91,6 +92,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--execute", action="store_true")
     args = ap.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     s = session()
     posts = []
     for name, _ in BEAT_OF_TITLE:
