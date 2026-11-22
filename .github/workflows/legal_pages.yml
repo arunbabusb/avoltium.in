@@ -1,0 +1,38 @@
+name: Policy pages
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: 'Apply (false = previews only)'
+        type: boolean
+        default: false
+
+jobs:
+  legal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE: avoltium
+      WP_URL: ${{ secrets.WP_URL }}
+      WP_USERNAME: ${{ secrets.WP_USERNAME }}
+      WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Policy pages
+        run: python legal_pages.py ${{ inputs.execute && '--execute' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legal-pages
+          path: |
+            legal_preview/
+            legal_backup.json
+          if-no-files-found: ignore
+          retention-days: 90
