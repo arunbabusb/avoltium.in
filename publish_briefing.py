@@ -679,6 +679,22 @@ def main(argv=None) -> int:
         return 0
 
     media_id = upload_card(png, label)
+    # Featured image: a real photo (crops cleanly in the home grid); the
+    # headline card goes inside the post, under the intro (Arun, 22 Nov 2026).
+    try:
+        import briefing_photos
+        from backfill_images import session as wp_session
+        s = wp_session()
+        week = int(today.strftime("%V"))
+        photo_id = briefing_photos.photo_media(s, BEAT.key, week, label)
+        if photo_id and media_id:
+            card_url = s.get(f"{WP_URL}/wp-json/wp/v2/media/{media_id}", params={"_fields": "source_url"},
+                             timeout=60).json().get("source_url", "")
+            if card_url:
+                body = briefing_photos.with_card(body, card_url, f"{BEAT.name} for the week to {label}")
+            media_id = photo_id
+    except Exception as exc:
+        print(f"WARNING: no photo for the briefing ({exc}); the card stays the featured image.", flush=True)
     excerpt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", intro))[:155]
     cats = list(BEAT.categories)
     for _, c in items:
