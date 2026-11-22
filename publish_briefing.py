@@ -234,7 +234,7 @@ COMPANY_BEAT = Beat(
     },
     noise=re.compile(_NOISE.pattern + r"|\b(ONGC|BPCL|price target|stake sale|block deal|insider|"
                      r"short interest|analyst rating|upgrade[sd]?|downgrade[sd]?|buy rating|sell rating|"
-                     r"fundamentals|financial results|stock|broker'?s?|shares? (fell|rose|jump\w*|slump\w*)|fell while|line replacement|water main|boil water|"
+                     r"fundamentals|financial results|stock|broker'?s?|shares? (fell|rose|jump\w*|slump\w*)|fell while|investors?|activist|hedge fund|pitches|winners|line replacement|water main|boil water|"
                      r"water rates?|rate (increase|hike)|service interruption|hydrant|streets?)\b", re.I),
     signal=re.compile(
         r"\b(contract|order|awarded|wins|commission\w*|launch\w*|unveil\w*|acquir\w*|acquisition|"
@@ -398,6 +398,14 @@ def _ngrams(text: str, n: int = 8) -> set[tuple]:
     return {tuple(w[i:i + n]) for i in range(len(w) - n + 1)}
 
 
+def _copied(summary: str, source_text: str, n: int = 8) -> set[tuple]:
+    """Word runs shared with the source, leaving out runs that are mostly
+    figures ("139.59 crore in FY24 to 239.11 crore"): a reported number has to
+    be written as the source has it, so those runs are facts, not copied prose."""
+    return {g for g in _ngrams(summary, n) & _ngrams(source_text, n)
+            if sum(t.isdigit() for t in g) < 2}
+
+
 # Spelled-out numbers. The first live dry run (18 Nov 2026) wrote "three
 # million liters" and "sixty-nine million dollar", which the digit check
 # cannot compare with the source — so a number in words is refused outright.
@@ -426,7 +434,7 @@ def check_item(entry: dict, source_text: str) -> list[str]:
         problems.append(f"numbers not in source: {stray}")
     if _numbers(note) - src_nums:
         problems.append("engineer note adds numbers")
-    if _ngrams(summary) & _ngrams(source_text):
+    if _copied(summary, source_text):
         problems.append("copies 8+ words from source")
     if len(heading) > 90:
         problems.append("heading too long")
@@ -439,8 +447,7 @@ def check_item(entry: dict, source_text: str) -> list[str]:
 
 def copied_phrases(summary: str, source_text: str, n: int = 8) -> list[str]:
     """The word runs a summary shares with its source, for the repair prompt."""
-    shared = _ngrams(summary, n) & _ngrams(source_text, n)
-    return sorted({" ".join(g) for g in shared})[:6]
+    return sorted({" ".join(g) for g in _copied(summary, source_text, n)})[:6]
 
 
 def repair_prompt(failed: list[tuple[dict, "Candidate", list[str]]]) -> str:
