@@ -3,6 +3,10 @@ permissions:
   contents: read
 on:
   workflow_dispatch:
+    inputs:
+      script:
+        description: 'Read-only tool to run (tools/site_inventory.py or tools/adsense_audit.py)'
+        default: 'tools/site_inventory.py'
 jobs:
   inventory:
     runs-on: ubuntu-latest
@@ -16,4 +20,4 @@ jobs:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USERNAME: ${{ secrets.WP_USERNAME }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
-        run: python tools/site_inventory.py
+        run: python "${{ inputs.script || 'tools/site_inventory.py' }}"
