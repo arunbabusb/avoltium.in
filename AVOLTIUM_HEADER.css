@@ -9,13 +9,15 @@
   .td-header-desktop-wrap .tdb_header_logo .tdb-block-inner { width: 100% !important; display: flex !important; justify-content: center !important; }
   .td-header-desktop-wrap .tdb_header_logo .tdb-logo-a,
   .td-header-desktop-wrap .tdb_header_logo .tdb-logo-a h1 { justify-content: center !important; align-items: center !important; margin: 0 auto !important; }
+  /* keep the emblem at the theme's size (it grows to its 512 px file size once the column is wide) */
+  .td-header-desktop-wrap .tdb_header_logo .tdb-logo-img { width: 131px !important; max-width: 131px !important; height: auto !important; }
 
   /* LinkedIn: lift it from the thin top bar to the right end of the logo row. */
   .td-header-desktop-wrap .vc_row:has(.tdm_block_socials) { position: relative !important; }
   .td-header-desktop-wrap .vc_row:has(.tdm_block_socials) .vc_column:has(.tdm_block_socials),
   .td-header-desktop-wrap .vc_row:has(.tdm_block_socials) .vc_column:has(.tdm_block_socials) > .wpb_wrapper { position: static !important; }
   .td-header-desktop-wrap .tdm_block_socials {
-    position: absolute !important; top: 84px; right: 12px; z-index: 20; margin: 0 !important; width: auto !important;
+    position: absolute !important; top: 60px; right: 12px; z-index: 20; margin: 0 !important; width: auto !important;
   }
   .td-header-desktop-wrap .tdm_block_socials .tdm-social-item-wrap { display: inline-block !important; }
   .td-header-desktop-wrap .tdm_block_socials .tdm-social-item {
