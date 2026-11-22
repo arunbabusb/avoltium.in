@@ -127,6 +127,7 @@ class Beat:
     intro_default: str
     file_prefix: str
     sector_categories: dict | None = None   # sector -> extra category for posts that carry it
+    one_per: re.Pattern | None = None       # at most one story per match (e.g. per company)
 
 
 PVW = Beat(
@@ -228,7 +229,9 @@ COMPANY_BEAT = Beat(
         "electrolysers": re.compile(rf"^(?=.*\b(hydrogen|electroly\w*|H2|ammonia)\b).*\b({_H2_CO})\b", re.I),
     },
     noise=re.compile(_NOISE.pattern + r"|\b(ONGC|BPCL|price target|stake sale|block deal|insider|"
-                     r"short interest|analyst rating|upgrade[sd]?|downgrade[sd]?|buy rating|sell rating)\b", re.I),
+                     r"short interest|analyst rating|upgrade[sd]?|downgrade[sd]?|buy rating|sell rating|"
+                     r"fundamentals|financial results|stock|line replacement|water main|boil water|"
+                     r"water rates?|rate (increase|hike)|service interruption|hydrant|streets?)\b", re.I),
     signal=re.compile(
         r"\b(contract|order|awarded|wins|commission\w*|launch\w*|unveil\w*|acquir\w*|acquisition|"
         r"merger|plant|factory|gigafactory|facility|expan\w*|standard|project|investment|capacity|"
@@ -249,6 +252,7 @@ COMPANY_BEAT = Beat(
     card_title="Company News for Engineers",
     intro_default="This week's news from the makers of pumps, valves, water treatment plant and electrolysers.",
     file_prefix="company-news",
+    one_per=re.compile(rf"\b({_PUMP_CO}|{_VALVE_CO}|{_WATER_CO}|{_H2_CO})\b", re.I),
 )
 
 BEATS = {"pvw": PVW, "ai": AI_BEAT, "companies": COMPANY_BEAT}
@@ -320,10 +324,16 @@ def pick(cands: list[Candidate], resolve=article_source.resolve_google_news,
             seen.add(id(first))
     order += [c for c in cands if id(c) not in seen]
 
-    chosen = []
+    chosen, owners = [], set()
     for c in order:
         if len(chosen) >= want:
             break
+        owner = None
+        if BEAT.one_per:
+            m = BEAT.one_per.search(c.item.title)
+            owner = m.group(1).lower().split()[0] if m else None
+            if owner in owners:
+                continue
         url = resolve(c.item.link)
         if not url or (skip_urls and url.split("#")[0].rstrip("/") in skip_urls):
             continue
@@ -332,6 +342,8 @@ def pick(cands: list[Candidate], resolve=article_source.resolve_google_news,
             continue
         c.url, c.text = url, text
         chosen.append(c)
+        if owner:
+            owners.add(owner)
     return chosen
 
 
@@ -419,6 +431,35 @@ def check_item(entry: dict, source_text: str) -> list[str]:
     if '"' in summary or "“" in summary:
         problems.append("quotation in summary")
     return problems
+
+
+def copied_phrases(summary: str, source_text: str, n: int = 8) -> list[str]:
+    """The word runs a summary shares with its source, for the repair prompt."""
+    shared = _ngrams(summary, n) & _ngrams(source_text, n)
+    return sorted({" ".join(g) for g in shared})[:6]
+
+
+def repair_prompt(failed: list[tuple[dict, "Candidate", list[str]]]) -> str:
+    """Ask once more for the items that broke a rule, saying exactly what broke."""
+    blocks = []
+    for entry, c, problems in failed:
+        copied = copied_phrases(str(entry.get("summary", "")), c.text)
+        blocks.append(
+            f"### ITEM {entry.get('id')}\nProblems: {'; '.join(problems)}\n"
+            + (f"Word runs copied from the source (do not reuse them): {' | '.join(copied)}\n" if copied else "")
+            + f"Your draft: {json.dumps(entry, ensure_ascii=False)}\nSource text:\n{c.text[:SOURCE_CHARS]}\n")
+    return f"""These briefing items broke the house rules. Rewrite each one so it passes.
+
+Return ONLY a JSON object, no code fences: {{"items": [{{"id": 0, "heading": "...", "summary": "...", "engineer_note": "..."}}]}}
+Keep each item's id.
+
+Rules: heading at most 70 characters, your own words. summary 3 short sentences (50-80 words) using only
+facts in the source text; write it as if explaining to a colleague, in your own sentence structure —
+never 8 or more words in a row from the source; every number in digits exactly as the source has it;
+no quotation marks. engineer_note 2 sentences (25-50 words) on {BEAT.note_hint}; no numbers, no new
+facts. Do not name Newtrace.
+
+{chr(10).join(blocks)}"""
 
 
 def parse_json(text: str) -> dict | None:
@@ -538,21 +579,33 @@ def main(argv=None) -> int:
         return 1
     print(f"Drafted with {model}.", flush=True)
 
-    items = []
-    for entry in data["items"]:
-        try:
-            c = chosen[int(entry.get("id"))]
-        except (TypeError, ValueError, IndexError):
-            continue
-        problems = check_item(entry, c.text)
-        if problems:
-            print(f"  dropped item {entry.get('id')}: {'; '.join(problems)}", flush=True)
-            continue
-        if any(c is kept for _, kept in items):
-            continue
-        items.append((entry, c))
-        if len(items) == MAX_ITEMS:
-            break
+    items, failed = [], []
+
+    def take(entries, second_try=False):
+        for entry in entries:
+            try:
+                c = chosen[int(entry.get("id"))]
+            except (TypeError, ValueError, IndexError):
+                continue
+            if len(items) == MAX_ITEMS or any(c is kept for _, kept in items):
+                continue
+            problems = check_item(entry, c.text)
+            if problems:
+                print(f"  {'still ' if second_try else ''}dropped item {entry.get('id')}: {'; '.join(problems)}", flush=True)
+                if not second_try and "forbidden name" not in problems:
+                    failed.append((entry, c, problems))
+                continue
+            items.append((entry, c))
+
+    take(data["items"])
+    # One repair pass: a smaller model often copies a phrase or spells a
+    # number out; telling it exactly what broke usually fixes it.
+    if failed and len(items) < MAX_ITEMS:
+        reply2, model2 = resilient.generate_text(GEMINI_API_KEY, repair_prompt(failed), timeout=300)
+        fixed = parse_json(reply2)
+        if fixed and isinstance(fixed.get("items"), list):
+            print(f"Repair pass with {model2}.", flush=True)
+            take(fixed["items"], second_try=True)
     if len(items) < MIN_ITEMS:
         print(f"Only {len(items)} items passed the source checks — no briefing this week.", flush=True)
         return 0
