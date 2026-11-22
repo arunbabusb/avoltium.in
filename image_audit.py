@@ -456,6 +456,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--execute", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="audit at most N posts (0 = all)")
+    ap.add_argument("--offset", type=int, default=0, help="skip the first N posts (batches)")
     ap.add_argument("--only", default="", help="substring filter on the title; '|' separates several")
     ap.add_argument("--preview", action="store_true",
                     help="find replacements and save them to image_previews/, change nothing")
@@ -475,6 +476,7 @@ def main() -> int:
         wanted = [w.strip().lower() for w in args.only.split("|") if w.strip()]
         posts = [p for p in posts
                  if any(w in plain(p["title"]["rendered"]).lower() for w in wanted)]
+    posts = posts[args.offset:]
     if args.limit:
         posts = posts[:args.limit]
     logger.info("Auditing %d published post(s)", len(posts))

@@ -22,6 +22,9 @@ on:
       limit:
         description: 'Max posts to audit (0 = all)'
         default: '0'
+      offset:
+        description: 'Skip the first N posts (batches)'
+        default: '0'
       force_replace:
         description: 'With execute + only: replace every selected post image'
         type: boolean
@@ -51,7 +54,7 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           ONLY: ${{ inputs.only }}
         run: |
-          ARGS=(--limit "${{ inputs.limit || '0' }}")
+          ARGS=(--limit "${{ inputs.limit || '0' }}" --offset "${{ inputs.offset || '0' }}")
           [ -n "$ONLY" ] && ARGS+=(--only "$ONLY")
           [ "${{ inputs.execute }}" = "true" ] && ARGS+=(--execute)
           [ "${{ inputs.force_replace }}" = "true" ] && ARGS+=(--force-replace)
