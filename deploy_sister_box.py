@@ -16,7 +16,7 @@ import requests
 from deploy_readability_css import CS, H, snippets
 
 NAME = "Avoltium Sister-site Box"
-URL = "https://techjobs360.com/job-category/worldwide-remote-jobs/"
+URL = "https://www.techjobs360.com/job-category/worldwide-remote-jobs/"
 CODE = r"""add_filter('the_content', function ($c) {
     if (!is_singular('post') || !in_the_loop() || !is_main_query()) { return $c; }
     if (!has_category(array(90, 'ai-for-engineering', 'ai-news', 'ai-courses'))) { return $c; }
