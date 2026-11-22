@@ -1,0 +1,58 @@
+name: Weekly Company News for Engineers
+
+on:
+  # One company news briefing a week, on Thursday (pumps/valves/water is Sunday,
+  # AI news Wednesday). The second slot is a catch-up: it exits at once if the
+  # week's briefing already exists (published or held as a draft).
+  schedule:
+    - cron: '19 10 * * 4'   # Thu 15:49 IST
+    - cron: '19 13 * * 4'   # Thu 18:49 IST, catch-up
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Write the briefing and show it in the log, but publish nothing"
+        type: boolean
+        default: false
+
+concurrency:
+  group: publish-briefing
+  cancel-in-progress: false
+
+jobs:
+  briefing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install --quiet -r requirements.txt
+
+      - name: Write and publish the company news briefing
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}" = "true" ]; then
+            python publish_briefing.py --beat companies --dry-run
+            echo "----- preview -----"
+            sed -e 's/<[^>]*>/ /g' briefing_preview.html | tr -s ' ' | head -c 6000
+          else
+            python publish_briefing.py --beat companies
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: company-briefing-preview-${{ github.run_id }}
+          path: |
+            briefing_preview.html
+            briefing_card.png
+          if-no-files-found: ignore

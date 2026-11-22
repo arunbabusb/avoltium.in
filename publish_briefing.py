@@ -126,6 +126,7 @@ class Beat:
     card_title: str
     intro_default: str
     file_prefix: str
+    sector_categories: dict | None = None   # sector -> extra category for posts that carry it
 
 
 PVW = Beat(
@@ -192,7 +193,65 @@ AI_BEAT = Beat(
     file_prefix="ai-news",
 )
 
-BEATS = {"pvw": PVW, "ai": AI_BEAT}
+# Company news from the well-known makers (Arun, 22 Nov 2026: "company news from
+# famous valves, pumps, water treatment, electrolyzers companies"). One post a
+# week, same rules as the other briefings: own-words summaries from the
+# publisher's text, a note for engineers, a link to the source. Headlines must
+# name one of these companies; for the electrolyser makers that also sell other
+# things (Siemens Energy, Topsoe, Bloom ...) the headline must be about hydrogen.
+_PUMP_CO = r"Grundfos|KSB|Sulzer|Flowserve|Xylem|Ebara|Wilo|Kirloskar Brothers|Weir Group|Weir Minerals|Shakti Pumps|WPIL"
+_VALVE_CO = r"Emerson|Velan|KITZ|IMI plc|Crane Company|Crane NXT|AVK|Valmet|L&T Valves|Baker Hughes|Curtiss-Wright|Flowserve"
+_WATER_CO = r"Veolia|Suez|Ecolab|Kurita|Wabag|VA Tech Wabag|Ion Exchange|Pentair|Thermax|Toray|Xylem|Evoqua"
+_H2_CO = r"Nel ASA|Nel Hydrogen|ITM Power|thyssenkrupp nucera|Plug Power|Siemens Energy|John Cockerill|Sunfire|" \
+         r"Ohmium|Electric Hydrogen|Enapter|Accelera|Topsoe|Bloom Energy|Stiesdal|Hysata|L&T Electrolysers|Avaada"
+
+
+def _quoted(names: str) -> str:
+    return " OR ".join(f'"{n}"' for n in names.split("|"))
+
+
+COMPANY_BEAT = Beat(
+    key="companies",
+    name="Company News for Engineers",
+    categories=[13, 84],          # Industry News, Deals & Investment
+    sector_categories={"pumps": 29, "valves": 29, "water": 15, "electrolysers": 81},
+    queries={
+        "pumps": _quoted(_PUMP_CO.replace("|Weir Minerals", "").replace("|WPIL", "")) ,
+        "valves": "(" + _quoted(_VALVE_CO) + ") valves",
+        "water": "(" + _quoted(_WATER_CO) + ") water",
+        "electrolysers": "(" + _quoted(_H2_CO) + ") (electrolyser OR electrolyzer OR hydrogen)",
+    },
+    terms={
+        "pumps": re.compile(rf"\b({_PUMP_CO})\b", re.I),
+        "valves": re.compile(rf"^(?=.*\b(valves?|flow control|automation|actuat\w*)\b).*\b({_VALVE_CO})\b", re.I),
+        "water": re.compile(rf"^(?=.*\b(water|wastewater|desalination|effluent|sewage|membrane|ZLD)\b).*\b({_WATER_CO})\b", re.I),
+        "electrolysers": re.compile(rf"^(?=.*\b(hydrogen|electroly\w*|H2|ammonia)\b).*\b({_H2_CO})\b", re.I),
+    },
+    noise=re.compile(_NOISE.pattern + r"|\b(ONGC|BPCL|price target|stake sale|block deal|insider|"
+                     r"short interest|analyst rating|upgrade[sd]?|downgrade[sd]?|buy rating|sell rating)\b", re.I),
+    signal=re.compile(
+        r"\b(contract|order|awarded|wins|commission\w*|launch\w*|unveil\w*|acquir\w*|acquisition|"
+        r"merger|plant|factory|gigafactory|facility|expan\w*|standard|project|investment|capacity|"
+        r"partnership|agreement|results|revenue|order intake|India|MW|GW|MLD)\b", re.I),
+    labels={"pumps": "Pump makers", "valves": "Valve makers",
+            "water": "Water treatment companies", "electrolysers": "Electrolyser makers"},
+    focus="not really about the company's pumps, valves, water treatment or electrolyser business, "
+          "or only about its share price",
+    note_hint="what it changes for engineers who specify, buy or run this kind of equipment: technology "
+              "direction, supply and lead times, local manufacturing or standards",
+    blurb="Each week Avoltium picks news from the well-known makers of pumps, valves, water treatment "
+          "plant and electrolysers: orders, new products, new factories and deals. Each story is "
+          "summarised in plain English with a short note on what it means for engineers who specify, "
+          "buy or run the equipment. Follow the source links for the full reports.",
+    about="Summaries are written by Avoltium from the publishers' own reports, which are linked above; "
+          "figures are as reported by the source. Avoltium is independent and is not paid by any company "
+          "named here. Company names are used only to identify the news.",
+    card_title="Company News for Engineers",
+    intro_default="This week's news from the makers of pumps, valves, water treatment plant and electrolysers.",
+    file_prefix="company-news",
+)
+
+BEATS = {"pvw": PVW, "ai": AI_BEAT, "companies": COMPANY_BEAT}
 BEAT = PVW
 
 
@@ -231,8 +290,22 @@ def gather(fetch=news_sources.fetch_feed) -> list[Candidate]:
     return cands
 
 
+def recent_source_urls(days: int = 14) -> set[str]:
+    """Publisher links already cited by posts of the last two weeks, so the
+    company briefing never repeats a story the Sunday briefing carried."""
+    after = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
+    try:
+        r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts",
+                         params={"after": after, "per_page": 50, "_fields": "content"}, timeout=60)
+        return {u.split("#")[0].rstrip("/") for p in r.json()
+                for u in re.findall(r'href="(https?://[^"]+)"', p["content"]["rendered"])}
+    except Exception:
+        return set()
+
+
 def pick(cands: list[Candidate], resolve=article_source.resolve_google_news,
-         fetch_text=article_source.fetch_article_text, want: int = MAX_ITEMS + 3) -> list[Candidate]:
+         fetch_text=article_source.fetch_article_text, want: int = MAX_ITEMS + 3,
+         skip_urls: set | None = None) -> list[Candidate]:
     """Resolve and fetch the best candidates until `want` have article text.
 
     Sector-balanced: one per sector first, then the best of the rest, so a
@@ -252,7 +325,7 @@ def pick(cands: list[Candidate], resolve=article_source.resolve_google_news,
         if len(chosen) >= want:
             break
         url = resolve(c.item.link)
-        if not url:
+        if not url or (skip_urls and url.split("#")[0].rstrip("/") in skip_urls):
             continue
         text = fetch_text(url)
         if len(text) < article_source.MIN_ARTICLE_CHARS or _FORBIDDEN.search(text):
@@ -437,7 +510,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="write the briefing, publish nothing")
     ap.add_argument("--beat", choices=sorted(BEATS), default="pvw",
-                    help="pvw = pumps, valves and water (Sundays); ai = AI news for engineers")
+                    help="pvw = pumps, valves and water (Sundays); ai = AI news (Wednesdays); "
+                         "companies = company news (Thursdays)")
     args = ap.parse_args(argv)
     global BEAT
     BEAT = BEATS[args.beat]
@@ -451,7 +525,7 @@ def main(argv=None) -> int:
 
     cands = gather()
     print(f"{len(cands)} relevant stories in the last {MAX_AGE_DAYS} days.", flush=True)
-    chosen = pick(cands)
+    chosen = pick(cands, skip_urls=recent_source_urls())
     print(f"{len(chosen)} with publisher text: " + "; ".join(c.item.title[:60] for c in chosen), flush=True)
     if len(chosen) < MIN_ITEMS:
         print(f"Fewer than {MIN_ITEMS} usable stories — no briefing this week.", flush=True)
@@ -514,8 +588,13 @@ def main(argv=None) -> int:
 
     media_id = upload_card(png, label)
     excerpt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", intro))[:155]
+    cats = list(BEAT.categories)
+    for _, c in items:
+        extra = (BEAT.sector_categories or {}).get(c.sector)
+        if extra is not None and extra not in cats:
+            cats.append(extra)
     payload = {"title": title, "content": body, "status": status,
-               "categories": wp_categories.resolve(BEAT.categories, WP_URL, AUTH), "excerpt": excerpt}
+               "categories": wp_categories.resolve(cats, WP_URL, AUTH), "excerpt": excerpt}
     if media_id:
         payload["featured_media"] = media_id
     res = resilient.request_with_retry("POST", f"{WP_URL}/wp-json/wp/v2/posts", attempts=3,
