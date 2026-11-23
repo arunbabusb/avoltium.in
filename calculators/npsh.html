@@ -31,7 +31,7 @@
 <div class="f"><label for="np-rho">Density (kg/m³)</label><input id="np-rho" type="number" inputmode="decimal" min="1" step="any" value="968.6"><p class="hint">Filled in for water.</p></div>
 <div class="f"><label for="np-pv">Vapour pressure (kPa abs)</label><input id="np-pv" type="number" inputmode="decimal" min="0" step="any" value="57.87"><p class="hint">At the highest temperature. Filled in for water.</p></div>
 <div class="f"><label for="np-mu">Viscosity (cP = mPa·s)</label><input id="np-mu" type="number" inputmode="decimal" min="0" step="any" value="0.330"><p class="hint">Filled in for water.</p></div>
-<div class="f"><label for="np-p">Pressure on the liquid surface</label><div class="row"><input id="np-p" type="number" inputmode="decimal" step="any" value="101.325"><select id="np-pu" class="u" aria-label="Pressure unit"><option value="kpa">kPa abs</option><option value="bara">bar abs</option><option value="barg">bar g</option><option value="psia">psia</option></select></div><p class="hint">Open tank: local air pressure, 101.3 kPa at sea level, about 89.9 kPa at 1,000 m. bar g assumes sea level.</p></div>
+<div class="f"><label for="np-p">Pressure on the liquid surface</label><div class="row"><input id="np-p" type="number" inputmode="decimal" step="any" value="101.325"><select id="np-pu" class="u" aria-label="Pressure unit" style="min-width:118px"><option value="kpa">kPa abs</option><option value="bara">bar abs</option><option value="barg">bar g</option><option value="psia">psia</option></select></div><p class="hint">Open tank: local air pressure, 101.3 kPa at sea level, about 89.9 kPa at 1,000 m. bar g assumes sea level.</p></div>
 <div class="f"><label for="np-z">Liquid level above pump centreline (m)</label><input id="np-z" type="number" inputmode="decimal" step="any" value="3.2"><p class="hint">Minimum level. Negative if the liquid is below the pump (suction lift).</p></div>
 <div class="f"><label for="np-q">Flow rate</label><div class="row"><input id="np-q" type="number" inputmode="decimal" min="0" step="any" value="45"><select id="np-qu" class="u" aria-label="Flow unit"><option value="m3h">m³/h</option><option value="ls">L/s</option><option value="gpm">US gpm</option></select></div><p class="hint">Highest flow, not only the rated flow.</p></div>
 <div class="f"><label for="np-d">Suction pipe inside diameter (mm)</label><input id="np-d" type="number" inputmode="decimal" min="0" step="any" value="102.3"><p class="hint">DN100 Sch 40: 102.3. DN150 Sch 40: 154.1.</p></div>
@@ -48,7 +48,7 @@
 <div class="r"><span>VAPOUR PRESSURE HEAD</span><b id="np-hvp">–</b></div>
 <div class="r"><span>SUCTION LINE LOSS</span><b id="np-hf">–</b></div>
 <div class="r"><span>VELOCITY IN SUCTION PIPE</span><b id="np-v">–</b></div>
-<div class="r"><span>FRICTION FACTOR</span><b id="np-f" style="font-size:20px">–</b></div>
+<div class="r"><span>FRICTION FACTOR</span><b id="np-f">–</b><span id="np-re"></span></div>
 </div>
 <p class="note" id="np-msg">Preliminary check only. Use the minimum liquid level, the highest temperature and the highest flow.</p>
 </div>

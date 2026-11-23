@@ -61,6 +61,7 @@ MENU = [
         ("Electrolyzer Calculator", "page", "electrolyzer-calculator", []),
         ("Water Consumption & Treatment", "page", "water-consumption-treatment-calculator", []),
         ("Pump Power Calculator", "page", "pump-power-calculator", []),
+        ("NPSH Calculator", "page", "npsh-calculator", []),
     ]),
     ("Consulting", "page", "consulting", []),
     ("About", "page", "about-us", []),

@@ -41,7 +41,7 @@ add_action('wp_footer', function () {
   function v(id){var x=parseFloat(el(id).value);return isFinite(x)?x:NaN;}
   function f(x,d){return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});}
   var outs=['np-v','np-f','np-hf','np-hp','np-hvp','np-a','np-mg','np-ra'];
-  function blank(msg){outs.forEach(function(i){el(i).textContent='–';});el('np-msg').textContent=msg;}
+  function blank(msg){outs.forEach(function(i){el(i).textContent='–';});el('np-re').textContent='';el('np-msg').textContent=msg;}
   function calc(){
     var liq=el('np-liq').value, t=v('np-t');
     var isW=liq==='water';
@@ -60,7 +60,7 @@ add_action('wp_footer', function () {
     if(o.pv>=o.p){blank('The vapour pressure is at or above the surface pressure: the liquid would boil in the tank. Check the pressure and temperature.');return;}
     var r=npsh(o);
     el('np-v').textContent=f(r.v,2)+' m/s';
-    el('np-f').textContent=f(r.f,4)+' (Re '+f(r.re,0)+')';
+    el('np-f').textContent=f(r.f,4); el('np-re').textContent='Re '+f(r.re,0);
     el('np-hf').textContent=f(r.hf,2)+' m';
     el('np-hp').textContent=f(r.hp,2)+' m';
     el('np-hvp').textContent=f(r.hvp,2)+' m';
