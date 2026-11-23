@@ -1,0 +1,93 @@
+<!-- wp:html -->
+<div id="avc-dp" class="avc">
+<style>
+.avc{--ink:#15171A;--ink2:#1B1E22;--line:#2F343A;--txt:#F5F3EE;--mut:#B9BEC4;--volt:#C8F04A;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--ink);color:var(--txt);border-radius:14px;padding:28px 24px;max-width:980px;margin:8px auto 28px;line-height:1.5}
+.avc *{box-sizing:border-box}
+.avc .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--volt);margin:0 0 6px}
+.avc h2{font-size:26px;line-height:1.2;margin:0 0 6px;color:var(--txt)}
+.avc p.sub{color:var(--mut);margin:0 0 22px;font-size:15px}
+.avc .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.avc .f{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc label{display:block;font-size:13px;font-weight:600;color:var(--txt);margin:0 0 8px}
+.avc .row{display:flex;gap:8px}
+.avc input,.avc select{width:100%;min-height:44px;background:#0F1113;color:var(--txt);border:1px solid #4A5058;border-radius:6px;padding:8px 10px;font-size:16px}
+.avc select.u{width:auto;min-width:96px}
+.avc input:focus,.avc select:focus{outline:2px solid var(--volt);outline-offset:1px}
+.avc .hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.avc .out{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.avc .r{background:#0F1113;border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc .r.main{border-color:var(--volt)}
+.avc .r span{display:block;font-size:12px;color:var(--mut);font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.avc .r b{display:block;font-size:26px;line-height:1.2;margin-top:4px;color:var(--txt)}
+.avc .r.main b{color:var(--volt)}
+.avc .note{margin:16px 0 0;font-size:13px;color:var(--mut)}
+</style>
+<p class="k">CALCULATOR · PIPING</p>
+<h2>Pipe pressure drop and velocity</h2>
+<p class="sub">Velocity, friction factor and pressure drop for a liquid in a full pipe, by the Darcy–Weisbach equation, plus the pressure needed to lift it. Results update as you type.</p>
+<div class="grid">
+<div class="f"><label for="pd-liq">Liquid</label><select id="pd-liq"><option value="water">Water (properties from temperature)</option><option value="other">Other liquid (enter properties)</option></select></div>
+<div class="f"><label for="pd-t">Liquid temperature (°C)</label><input id="pd-t" type="number" inputmode="decimal" step="any" value="20"><p class="hint">Water: 0 to 150 °C.</p></div>
+<div class="f"><label for="pd-rho">Density (kg/m³)</label><input id="pd-rho" type="number" inputmode="decimal" min="1" step="any" value="998.2"><p class="hint">Filled in for water.</p></div>
+<div class="f"><label for="pd-mu">Viscosity (cP = mPa·s)</label><input id="pd-mu" type="number" inputmode="decimal" min="0" step="any" value="1.002"><p class="hint">Filled in for water.</p></div>
+<div class="f"><label for="pd-q">Flow rate</label><div class="row"><input id="pd-q" type="number" inputmode="decimal" min="0" step="any" value="100"><select id="pd-qu" class="u" aria-label="Flow unit"><option value="m3h">m³/h</option><option value="ls">L/s</option><option value="gpm">US gpm</option></select></div></div>
+<div class="f"><label for="pd-size">Steel pipe size, Sch 40</label><select id="pd-size"><option value="">Custom inside diameter</option><option value="15.8">DN15 (½″): 15.8 mm</option><option value="20.9">DN20 (¾″): 20.9 mm</option><option value="26.6">DN25 (1″): 26.6 mm</option><option value="35.1">DN32 (1¼″): 35.1 mm</option><option value="40.9">DN40 (1½″): 40.9 mm</option><option value="52.5">DN50 (2″): 52.5 mm</option><option value="62.7">DN65 (2½″): 62.7 mm</option><option value="77.9">DN80 (3″): 77.9 mm</option><option value="102.3">DN100 (4″): 102.3 mm</option><option value="128.2">DN125 (5″): 128.2 mm</option><option value="154.1" selected>DN150 (6″): 154.1 mm</option><option value="202.7">DN200 (8″): 202.7 mm</option><option value="254.5">DN250 (10″): 254.5 mm</option><option value="303.3">DN300 (12″): 303.3 mm</option><option value="333.3">DN350 (14″): 333.3 mm</option><option value="381.0">DN400 (16″): 381.0 mm</option></select><p class="hint">Sets the inside diameter. Inside diameters per ASME B36.10.</p></div>
+<div class="f"><label for="pd-d">Inside diameter (mm)</label><input id="pd-d" type="number" inputmode="decimal" min="0" step="any" value="154.1"><p class="hint">Type your own for other schedules or materials.</p></div>
+<div class="f"><label for="pd-l">Straight pipe length (m)</label><input id="pd-l" type="number" inputmode="decimal" min="0" step="any" value="100"></div>
+<div class="f"><label for="pd-e">Pipe roughness (mm)</label><input id="pd-e" type="number" inputmode="decimal" min="0" step="any" value="0.045"><p class="hint">Commercial steel: 0.045. Plastic pipe: about 0.0015 to 0.007. Old, corroded steel: much higher.</p></div>
+<div class="f"><label for="pd-k">Sum of fitting K values</label><input id="pd-k" type="number" inputmode="decimal" min="0" step="any" value="3.0"><p class="hint">Long-radius elbow about 0.2 to 0.3, gate or ball valve open about 0.05 to 0.2, swing check valve about 2, pipe exit 1.0.</p></div>
+<div class="f"><label for="pd-z">Outlet height above inlet (m)</label><input id="pd-z" type="number" inputmode="decimal" step="any" value="10"><p class="hint">Negative if the line runs downhill.</p></div>
+</div>
+<div class="out" aria-live="polite">
+<div class="r main"><span>TOTAL PRESSURE NEEDED</span><b id="pd-tot">–</b></div>
+<div class="r"><span>FRICTION PRESSURE DROP</span><b id="pd-dpf">–</b></div>
+<div class="r"><span>HEIGHT (STATIC) PRESSURE</span><b id="pd-dps">–</b></div>
+<div class="r"><span>FRICTION HEAD LOSS</span><b id="pd-hl">–</b></div>
+<div class="r"><span>VELOCITY</span><b id="pd-v">–</b></div>
+<div class="r"><span>PIPE DROP PER 100 M</span><b id="pd-100">–</b></div>
+<div class="r"><span>REYNOLDS NUMBER</span><b id="pd-re">–</b></div>
+<div class="r"><span>FRICTION FACTOR (DARCY)</span><b id="pd-f">–</b></div>
+</div>
+<p class="note" id="pd-msg">Single-phase liquid, full pipe, constant density. Not for gas lines with large pressure drops.</p>
+</div>
+<!-- /wp:html -->
+
+<h2>How the calculator works</h2>
+<p>Liquid rubbing along the pipe wall and swirling through fittings loses energy. The Darcy–Weisbach equation turns that loss into a head (metres of liquid) and then a pressure.</p>
+<ul>
+<li><strong>Velocity:</strong> v = Q / A, with A = π D² / 4.</li>
+<li><strong>Reynolds number:</strong> Re = ρ v D / μ. Below about 2,300 the flow is laminar; above about 4,000 it is turbulent.</li>
+<li><strong>Friction factor:</strong> f = 64 / Re in laminar flow, otherwise from the Colebrook equation with the pipe's relative roughness ε / D.</li>
+<li><strong>Head loss:</strong> h<sub>L</sub> = (f × L / D + ΣK) × v² / (2g), with g = 9.80665 m/s².</li>
+<li><strong>Pressure drop:</strong> Δp = ρ g h<sub>L</sub>. The height pressure ρ g Δz is added for a line that climbs.</li>
+</ul>
+<p>The friction factor here is the Darcy (Moody) factor. Some older charts use the Fanning factor, which is a quarter of it.</p>
+
+<h2>Worked example</h2>
+<p>Water at 20 °C, 100 m³/h through 100 m of DN150 Sch 40 steel pipe (inside diameter 154.1 mm, roughness 0.045 mm), fittings adding up to K = 3.0, outlet 10 m above the inlet:</p>
+<table>
+<thead><tr><th>Step</th><th>Calculation</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Water at 20 °C</td><td>ρ = 998.2 kg/m³, μ = 1.002 mPa·s</td><td>–</td></tr>
+<tr><td>Velocity</td><td>0.02778 m³/s / 0.01865 m²</td><td>1.49 m/s</td></tr>
+<tr><td>Velocity head</td><td>1.49² / (2 × 9.80665)</td><td>0.113 m</td></tr>
+<tr><td>Reynolds number</td><td>998.2 × 1.49 × 0.1541 / 0.001002</td><td>228,600</td></tr>
+<tr><td>Friction factor</td><td>Colebrook, ε / D = 0.00029</td><td>0.0174</td></tr>
+<tr><td>Pipe loss</td><td>0.0174 × 100 / 0.1541 × 0.113</td><td>1.28 m</td></tr>
+<tr><td>Fittings loss</td><td>3.0 × 0.113</td><td>0.34 m</td></tr>
+<tr><td>Friction pressure drop</td><td>998.2 × 9.80665 × 1.62 / 1,000</td><td>15.8 kPa (0.158 bar)</td></tr>
+<tr><td>Height pressure</td><td>998.2 × 9.80665 × 10 / 1,000</td><td>97.9 kPa</td></tr>
+<tr><td>Total</td><td>15.8 + 97.9</td><td>113.7 kPa (1.137 bar)</td></tr>
+</tbody>
+</table>
+<p>The same flow in DN100 would run at 3.4 m/s and lose about seven times as much to friction, which is why line sizing usually starts from a target velocity.</p>
+
+<h2>Things that change the answer</h2>
+<ul>
+<li><strong>Pipe age:</strong> corrosion and scale raise the roughness and shrink the bore. Old steel lines can lose far more than a new-pipe calculation shows.</li>
+<li><strong>Fittings:</strong> K values vary between sources and sizes. For control valves, strainers and heat exchangers, use the vendor's pressure drop instead.</li>
+<li><strong>Viscous liquids:</strong> heavy oils and glycol mixtures can be laminar even at normal velocities; the friction factor then depends on viscosity, not roughness.</li>
+<li><strong>Gases and flashing liquids:</strong> when density changes along the line, this method is not enough.</li>
+</ul>
+<p>Related tools: <a href="https://www.avoltium.in/pump-power-calculator/">Pump Power Calculator</a> and <a href="https://www.avoltium.in/npsh-calculator/">NPSH Calculator</a>.</p>
+<p>Need a second opinion on a piping system? <a href="https://www.avoltium.in/consulting/">Talk to Avoltium</a> about a one-hour expert call.</p>
