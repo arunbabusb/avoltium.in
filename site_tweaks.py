@@ -28,11 +28,16 @@ Actions (all are dry runs unless --execute is given):
 from __future__ import annotations
 
 import argparse
+import base64
+import html
 import json
 import logging
 import re
 import sys
 import time
+import urllib.parse
+from collections import Counter
+from pathlib import Path
 
 import requests
 
@@ -45,6 +50,7 @@ CS = f"{WP_URL}/wp-json/code-snippets/v1/snippets"
 H = {"Cache-Control": "no-cache"}
 SNIPPET_NAME = "Avoltium site tweaks (used by site_tweaks.py)"
 HOME_ID = 1447
+BACKUP = Path("site_tweaks_backup.json")
 
 PHP = r"""
 /**
@@ -64,7 +70,7 @@ add_action('rest_api_init', function () {
             $pick = [];
             if (is_array($td)) {
                 foreach ($td as $k => $v) {
-                    if (preg_match('/weather|login|sign|copyright|copy_|footer|top_bar|top_menu|data_top|header_style/i', $k)) {
+                    if (preg_match('/weather|login|sign|copyright|copy_|footer|top_bar|top_menu|data_top|header_style|animation|lazy|featured|template/i', $k)) {
                         $pick[$k] = $mask($k, $v);
                     }
                 }
@@ -94,6 +100,73 @@ add_action('rest_api_init', function () {
                 'theme' => $theme->get('Name') . ' ' . $theme->get('Version'),
                 'server' => $_SERVER['SERVER_SOFTWARE'] ?? '',
             ];
+        },
+    ]);
+
+    // Read-only: search the active theme's PHP files for a string, so a
+    // setting's real key and values come from the theme, not from a guess.
+    register_rest_route('av/v1', '/tweaks/grep', [
+        'methods' => 'GET', 'permission_callback' => $admin,
+        'callback' => function ($req) {
+            $needle = (string) $req->get_param('q');
+            $ctx = min(12, max(0, (int) $req->get_param('ctx')));
+            if (strlen($needle) < 4) { return new WP_Error('short', 'q too short', ['status' => 400]); }
+            $base = get_template_directory();
+            $out = [];
+            $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $f) {
+                if (substr($f->getFilename(), -4) !== '.php' || $f->getSize() > 800000) { continue; }
+                $lines = @file($f->getPathname());
+                if (!$lines) { continue; }
+                foreach ($lines as $i => $line) {
+                    if (strpos($line, $needle) === false) { continue; }
+                    $from = max(0, $i - $ctx);
+                    $chunk = array_slice($lines, $from, 2 * $ctx + 1);
+                    $out[] = ['file' => substr($f->getPathname(), strlen($base)), 'line' => $i + 1,
+                              'text' => implode('', array_map(function ($l) { return substr($l, 0, 220); }, $chunk))];
+                    if (count($out) >= 40) { return $out; }
+                }
+            }
+            return $out;
+        },
+    ]);
+
+    register_rest_route('av/v1', '/tweaks/templates', [
+        'methods' => 'GET', 'permission_callback' => $admin,
+        'callback' => function () {
+            global $wpdb;
+            $out = [];
+            foreach ($wpdb->get_col("SELECT ID FROM {$wpdb->posts} WHERE post_type='tdb_templates' AND post_status='publish'") as $id) {
+                $out[$id] = ['title' => get_the_title($id), 'type' => get_post_meta($id, 'tdb_template_type', true),
+                             'content' => get_post_field('post_content', $id)];
+            }
+            $td = get_option('td_011', []);
+            $active = [];
+            foreach ((array) $td as $k => $v) {
+                if (preg_match('/^tdb_.*template/', $k)) { $active[$k] = $v; }
+            }
+            return ['templates' => $out, 'active' => $active];
+        },
+    ]);
+
+    register_rest_route('av/v1', '/tweaks/template', [
+        'methods' => 'POST', 'permission_callback' => $admin,
+        'callback' => function ($req) {
+            global $wpdb;
+            $p = $req->get_json_params();
+            $id = (int) ($p['id'] ?? 0);
+            if (get_post_type($id) !== 'tdb_templates') {
+                return new WP_Error('bad_id', 'not a tdb_templates row', ['status' => 400]);
+            }
+            // Written to the column directly: wp_update_post runs kses for some
+            // roles and would strip the shortcodes.
+            $res = $wpdb->update($wpdb->posts, ['post_content' => (string) $p['content']], ['ID' => $id]);
+            if ($res === false) {
+                return new WP_Error('failed', $wpdb->last_error ?: 'update failed', ['status' => 500]);
+            }
+            clean_post_cache($id);
+            delete_option('td_011_generated_css');
+            return ['updated' => $id];
         },
     ]);
 
@@ -195,11 +268,11 @@ def install_snippet(auth) -> None:
     log.info("endpoint snippet %s", "refreshed" if existing else "installed")
 
 
-def call(s, method: str, path: str, **kw):
+def call(s, method: str, path: str, params_extra=None, **kw):
     """Call one of the av/v1/tweaks routes, retrying while the snippet loads."""
     for attempt in range(6):
         r = s.request(method, f"{WP_URL}/wp-json/av/v1/{path}", timeout=120, headers=H,
-                      params={"_ts": time.time()}, **kw)
+                      params={"_ts": time.time(), **(params_extra or {})}, **kw)
         if r.status_code != 404 or "rest_no_route" not in r.text:
             break
         time.sleep(5)
@@ -224,6 +297,120 @@ def check_home(s) -> None:
     log.info("homepage check: HTTP %s, %d KB, %s", r.status_code, len(r.text) // 1024, "OK" if ok else "PROBLEM")
     if not ok:
         raise SystemExit("homepage did not load normally after the change — revert using the old values above")
+
+
+def _decode(content: str):
+    """tdb template content is either plain shortcodes or base64 JSON of zones."""
+    s = content.strip()
+    if s.startswith("eyJ"):
+        try:
+            return "zones", json.loads(base64.b64decode(s))
+        except Exception:
+            pass
+    return "plain", content
+
+
+def _encode(kind: str, data) -> str:
+    if kind == "plain":
+        return data
+    js = json.dumps(data, ensure_ascii=True, separators=(",", ":")).replace("/", "\\/")
+    return base64.b64encode(js.encode()).decode()
+
+
+def _inline_texts(sc: str) -> list[str]:
+    """Decoded text of tdm_block_inline_text / td_block_text blocks (base64 of urlencoded HTML)."""
+    out = []
+    for m in re.finditer(r'\[(tdm_block_inline_text|td_block_text_with_title|tdb_[a-z_]*copyright[a-z_]*)\b[^\]]*?description="([^"]+)"', sc):
+        try:
+            out.append(urllib.parse.unquote(base64.b64decode(m.group(2)).decode("utf-8", "replace")))
+        except Exception:
+            out.append("(undecodable)")
+    return out
+
+
+def templates(s) -> None:
+    data = call(s, "GET", "tweaks/templates")
+    print("== Active template settings ==")
+    for k, v in sorted(data["active"].items()):
+        print(f"  {k} = {json.dumps(v)[:200]}")
+    print("\\n== Cloud templates (published) ==")
+    for pid, t in sorted(data["templates"].items(), key=lambda kv: int(kv[0])):
+        kind, body = _decode(t["content"])
+        zones = body if kind == "zones" else {"(plain)": body}
+        print(f"  #{pid} {html.unescape(t['title'])[:50]}  type={t['type']}  {kind}  {len(t['content'])} chars")
+        for z, sc in zones.items():
+            if not isinstance(sc, str):
+                continue
+            tags = Counter(re.findall(r"\[([a-z][a-z_0-9]*)", sc))
+            titles = [x for x in re.findall(r'custom_title="([^"]*)"', sc) if x]
+            print(f"      {z}: " + ", ".join(f"{k}x{v}" if v > 1 else k for k, v in tags.items()
+                                         if k not in ("vc_row", "vc_column", "vc_row_inner", "vc_column_inner", "tdc_zone")))
+            if titles:
+                print(f"        titles: {titles}")
+            for txt in _inline_texts(sc):
+                print(f"        text: {txt[:160]!r}")
+
+
+def grep_theme(s, pattern: str, ctx: int) -> None:
+    hits = call(s, "GET", "tweaks/grep", params_extra={"q": pattern, "ctx": ctx})
+    print(f"== {len(hits)} hit(s) for {pattern!r} in the theme ==")
+    for h in hits:
+        print(f"--- {h['file']}:{h['line']}")
+        print(h["text"].rstrip())
+
+
+def template_remove(s, tid: int, tag: str, match: str, execute: bool) -> None:
+    data = call(s, "GET", "tweaks/templates")
+    t = data["templates"].get(str(tid))
+    if not t:
+        raise SystemExit(f"template {tid} not found among published tdb_templates")
+    kind, body = _decode(t["content"])
+    rx = re.compile(r"\[" + re.escape(tag) + r"\b([^\]]*)\](?:\s*\[/" + re.escape(tag) + r"\])?")
+    def strip(sc: str) -> tuple[str, int]:
+        n = 0
+        def repl(m):
+            nonlocal n
+            if match and match not in m.group(1):
+                return m.group(0)
+            n += 1
+            return ""
+        return rx.sub(repl, sc), n
+    total = 0
+    if kind == "zones":
+        new = {}
+        for z, sc in body.items():
+            if isinstance(sc, str):
+                new[z], n = strip(sc)
+                if n:
+                    log.info("  zone %s: -%d %s", z, n, tag)
+                total += n
+            else:
+                new[z] = sc
+    else:
+        new, total = strip(body)
+    log.info("template %s %r: %d %s block(s) to remove", tid, html.unescape(t["title"])[:50], total, tag)
+    if not total:
+        return
+    BACKUP.write_text(json.dumps({str(tid): t}, indent=2, ensure_ascii=False))
+    log.info("old content saved to %s (uploaded with this run)", BACKUP)
+    if not execute:
+        log.info("[DRY-RUN] nothing written")
+        return
+    call(s, "POST", "tweaks/template", json={"id": tid, "content": _encode(kind, new)})
+    log.info("template %s updated", tid)
+    purge(s)
+    check_home(s)
+
+
+def template_restore(s, execute: bool) -> None:
+    saved = json.loads(BACKUP.read_text())
+    for tid, t in saved.items():
+        log.info("restore template %s (%d chars)%s", tid, len(t["content"]), "" if execute else " [DRY-RUN]")
+        if execute:
+            call(s, "POST", "tweaks/template", json={"id": int(tid), "content": t["content"]})
+    if execute:
+        purge(s)
+        check_home(s)
 
 
 def probe(s) -> None:
@@ -297,20 +484,33 @@ def draft_post(s, post_id: int, execute: bool) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
     ap.add_argument("--widget-id", default="")
     ap.add_argument("--post-id", type=int, default=0)
+    ap.add_argument("--template-id", type=int, default=0)
+    ap.add_argument("--tag", default="")
+    ap.add_argument("--match", default="", help="only blocks whose attributes contain this text")
+    ap.add_argument("--pattern", default="")
+    ap.add_argument("--ctx", type=int, default=3)
     a = ap.parse_args()
 
     s = session()
-    if a.action in ("probe", "td_set", "widget_inactive", "ls_set"):
+    if a.action not in ("homepage_weather", "draft_post"):
         install_snippet(s.auth)
 
     if a.action == "probe":
         probe(s)
+    elif a.action == "templates":
+        templates(s)
+    elif a.action == "grep_theme":
+        grep_theme(s, a.pattern, a.ctx)
+    elif a.action == "template_remove":
+        template_remove(s, a.template_id, a.tag, a.match, a.execute)
+    elif a.action == "template_restore":
+        template_restore(s, a.execute)
     elif a.action == "td_set":
         res = call(s, "POST", "tweaks/td", json={"set": json.loads(a.set_json or "{}"),
                                                   "allow_new": a.allow_new, "dry_run": not a.execute})

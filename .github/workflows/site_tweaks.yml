@@ -7,7 +7,7 @@ on:
       action:
         description: 'What to do (see site_tweaks.py)'
         type: choice
-        options: [probe, td_set, widget_inactive, homepage_weather, ls_set, draft_post, demo_adbox]
+        options: [probe, templates, grep_theme, template_remove, template_restore, td_set, widget_inactive, homepage_weather, ls_set, draft_post, demo_adbox]
         default: probe
       execute:
         description: 'Change the live site (false = dry run)'
@@ -25,6 +25,18 @@ on:
         description: 'For draft_post'
         type: string
         default: '0'
+      template_id:
+        description: 'For template_remove'
+        type: string
+        default: '0'
+      tag:
+        description: 'For template_remove: shortcode name; or grep_theme: text to find'
+        type: string
+        default: ''
+      match:
+        description: 'For template_remove: only blocks whose attributes contain this'
+        type: string
+        default: ''
 jobs:
   tweak:
     runs-on: ubuntu-latest
@@ -44,15 +56,21 @@ jobs:
           WIDGET_ID: ${{ inputs.widget_id }}
           POST_ID: ${{ inputs.post_id }}
           EXECUTE: ${{ inputs.execute && '--execute' || '' }}
+          TEMPLATE_ID: ${{ inputs.template_id }}
+          TAG: ${{ inputs.tag }}
+          MATCH: ${{ inputs.match }}
         run: |
           if [ "$ACTION" = "demo_adbox" ]; then
             python remove_demo_adspots.py $EXECUTE
           else
-            python site_tweaks.py "$ACTION" $EXECUTE --set-json "$SET_JSON" --widget-id "$WIDGET_ID" --post-id "$POST_ID"
+            python site_tweaks.py "$ACTION" $EXECUTE --set-json "$SET_JSON" --widget-id "$WIDGET_ID" --post-id "$POST_ID" \
+              --template-id "$TEMPLATE_ID" --tag "$TAG" --match "$MATCH" --pattern "$TAG" --ctx 6
           fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: site-tweaks-backup-${{ github.run_id }}
-          path: tdb_templates_backup.json
+          path: |
+            tdb_templates_backup.json
+            site_tweaks_backup.json
           if-no-files-found: ignore
