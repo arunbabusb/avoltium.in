@@ -11,6 +11,13 @@
 .td-header-desktop-wrap .vc_column, .td-header-desktop-wrap .wpb_wrapper,
 .td-header-desktop-sticky-wrap .vc_column, .td-header-desktop-sticky-wrap .wpb_wrapper,
 .td-header-desktop-wrap .tdb_header_menu, .td-header-desktop-sticky-wrap .tdb_header_menu { background-color: transparent !important; background-image: none !important; }
+/* tagDiv paints row and column backgrounds on an inner .td-element-style layer */
+.td-header-desktop-wrap .td-element-style, .td-header-desktop-sticky-wrap .td-element-style,
+.td-header-mobile-wrap .td-element-style, .td-header-mobile-sticky-wrap .td-element-style,
+.td-header-desktop-wrap .td-element-style::before, .td-header-mobile-wrap .td-element-style::before,
+.td-header-desktop-sticky-wrap .td-element-style::before, .td-header-mobile-sticky-wrap .td-element-style::before {
+  background: #15171A !important; background-image: none !important; }
+.td-header-desktop-wrap .tdb_header_search .tdb-head-search-btn, .td-header-desktop-wrap .tdb_header_menu + * { background-color: transparent !important; }
 .td-header-desktop-wrap .tdc-row + .tdc-row, .td-header-desktop-sticky-wrap .tdc-row { border-top: 1px solid #2C3036; }
 .tdb-logo-text-tagline { color: var(--av-volt) !important; }
 .tdb-menu > li > a:hover, .sf-menu > li.current-menu-item > a, .tdb-menu > li.current-menu-item > a,
