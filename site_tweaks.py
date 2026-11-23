@@ -479,7 +479,59 @@ def homepage_weather(s, execute: bool) -> None:
     check_home(s)
 
 
-def draft_post(s, post_id: int, execute: bool) -> None:
+def _find_post(s, title: str) -> dict:
+    """The one published post whose title matches exactly (case-insensitive)."""
+    r = s.get(f"{WP_URL}/wp-json/wp/v2/posts", timeout=60, headers=H,
+              params={"search": title, "per_page": 20, "status": "publish", "context": "edit",
+                      "_fields": "id,title,status,date,categories,link", "_ts": time.time()})
+    r.raise_for_status()
+    hits = [p for p in r.json() if html.unescape(p["title"]["raw"]).strip().lower() == title.strip().lower()]
+    if len(hits) != 1:
+        raise SystemExit(f"expected one published post titled {title!r}, found {len(hits)}: "
+                         + ", ".join(html.unescape(p["title"]["raw"]) for p in r.json()[:8]))
+    return hits[0]
+
+
+def feature_posts(s, titles: list[str], execute: bool) -> None:
+    """Put posts in the theme's "Featured" category, which feeds the footer's Editor Picks.
+
+    Newspaper's Editor Picks block lists posts in the category named
+    "Featured" (TD_FEATURED_CAT) and the theme skips that category when it
+    picks the label shown on a post, so readers do not see it on the posts.
+    """
+    r = s.get(f"{WP_URL}/wp-json/wp/v2/categories", params={"slug": "featured", "_ts": time.time()},
+              timeout=60, headers=H)
+    r.raise_for_status()
+    cat = r.json()[0] if r.json() else None
+    if cat:
+        log.info("Featured category exists: id %s, %s post(s)", cat["id"], cat["count"])
+    elif execute:
+        c = s.post(f"{WP_URL}/wp-json/wp/v2/categories", json={"name": "Featured", "slug": "featured"},
+                   timeout=60, headers=H)
+        if c.status_code not in (200, 201):
+            raise SystemExit(f"could not create Featured: HTTP {c.status_code} — {c.text[:200]}")
+        cat = c.json()
+        log.info("created Featured category: id %s", cat["id"])
+    else:
+        log.info("[DRY-RUN] would create the Featured category")
+    for t in titles:
+        p = _find_post(s, t)
+        log.info("post %s %r categories before: %s", p["id"], t, p["categories"])
+        if not execute or not cat or cat["id"] in p["categories"]:
+            continue
+        u = s.post(f"{WP_URL}/wp-json/wp/v2/posts/{p['id']}", json={"categories": p["categories"] + [cat["id"]]},
+                   timeout=60, headers=H)
+        if u.status_code != 200:
+            raise SystemExit(f"post {p['id']} update failed: HTTP {u.status_code} — {u.text[:200]}")
+        log.info("post %s now featured", p["id"])
+    if execute:
+        purge(s)
+        check_home(s)
+
+
+def draft_post(s, post_id: int, execute: bool, title: str = "") -> None:
+    if not post_id and title:
+        post_id = _find_post(s, title)["id"]
     r = s.get(f"{WP_URL}/wp-json/wp/v2/posts/{post_id}", params={"context": "edit", "_ts": time.time()},
               timeout=60, headers=H)
     r.raise_for_status()
@@ -498,7 +550,7 @@ def draft_post(s, post_id: int, execute: bool) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
@@ -512,7 +564,7 @@ def main() -> int:
     a = ap.parse_args()
 
     s = session()
-    if a.action not in ("homepage_weather", "draft_post"):
+    if a.action not in ("homepage_weather", "draft_post", "feature_posts"):
         install_snippet(s.auth)
 
     if a.action == "probe":
@@ -548,7 +600,9 @@ def main() -> int:
     elif a.action == "homepage_weather":
         homepage_weather(s, a.execute)
     elif a.action == "draft_post":
-        draft_post(s, a.post_id, a.execute)
+        draft_post(s, a.post_id, a.execute, title=a.match)
+    elif a.action == "feature_posts":
+        feature_posts(s, [t for t in a.match.split("|") if t.strip()], a.execute)
     return 0
 
 

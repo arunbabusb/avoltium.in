@@ -7,7 +7,7 @@ on:
       action:
         description: 'What to do (see site_tweaks.py)'
         type: choice
-        options: [probe, templates, grep_theme, template_remove, template_restore, td_set, widget_inactive, homepage_weather, ls_set, draft_post, demo_adbox]
+        options: [probe, templates, grep_theme, template_remove, template_restore, td_set, widget_inactive, homepage_weather, ls_set, draft_post, feature_posts, demo_adbox]
         default: probe
       execute:
         description: 'Change the live site (false = dry run)'
@@ -34,7 +34,7 @@ on:
         type: string
         default: ''
       match:
-        description: 'For template_remove: only blocks whose attributes contain this'
+        description: 'template_remove: attribute filter; draft_post: exact title; feature_posts: titles separated by |'
         type: string
         default: ''
 jobs:
