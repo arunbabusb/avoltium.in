@@ -1,0 +1,80 @@
+<!-- wp:html -->
+<div id="avc-h2" class="avc">
+<style>
+.avc{--ink:#15171A;--ink2:#1B1E22;--line:#2F343A;--txt:#F5F3EE;--mut:#B9BEC4;--volt:#C8F04A;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--ink);color:var(--txt);border-radius:14px;padding:28px 24px;max-width:980px;margin:8px auto 28px;line-height:1.5}
+.avc *{box-sizing:border-box}
+.avc .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--volt);margin:0 0 6px}
+.avc h2{font-size:26px;line-height:1.2;margin:0 0 6px;color:var(--txt)}
+.avc p.sub{color:var(--mut);margin:0 0 22px;font-size:15px}
+.avc .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.avc .f{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc label{display:block;font-size:13px;font-weight:600;color:var(--txt);margin:0 0 8px}
+.avc .row{display:flex;gap:8px}
+.avc input,.avc select{width:100%;min-height:44px;background:#0F1113;color:var(--txt);border:1px solid #4A5058;border-radius:6px;padding:8px 10px;font-size:16px}
+.avc select.u{width:auto;min-width:96px}
+.avc input:focus,.avc select:focus{outline:2px solid var(--volt);outline-offset:1px}
+.avc .hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.avc .out{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.avc .r{background:#0F1113;border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc .r.main{border-color:var(--volt)}
+.avc .r span{display:block;font-size:12px;color:var(--mut);font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.avc .r b{display:block;font-size:26px;line-height:1.2;margin-top:4px;color:var(--txt)}
+.avc .r.main b{color:var(--volt)}
+.avc .note{margin:16px 0 0;font-size:13px;color:var(--mut)}
+</style>
+<p class="k">CALCULATOR · HYDROGEN</p>
+<h2>Hydrogen storage mass</h2>
+<p class="sub">How many kilograms of hydrogen a pressure vessel or cylinder bank holds, using real-gas density rather than the ideal gas law. Results update as you type.</p>
+<div class="grid">
+<div class="f"><label for="h2-v">Water volume per vessel</label><div class="row"><input id="h2-v" type="number" inputmode="decimal" min="0" step="any" value="50"><select id="h2-vu" class="u" aria-label="Volume unit"><option value="l">L</option><option value="m3">m³</option></select></div><p class="hint">The vessel's internal (water) volume, from its data plate.</p></div>
+<div class="f"><label for="h2-n">Number of vessels</label><input id="h2-n" type="number" inputmode="numeric" min="1" step="1" value="1"></div>
+<div class="f"><label for="h2-pu">Pressure unit</label><select id="h2-pu"><option value="barg">bar g</option><option value="bara">bar abs</option><option value="mpa">MPa abs</option><option value="psig">psig</option></select></div>
+<div class="f"><label for="h2-p">Storage pressure</label><input id="h2-p" type="number" inputmode="decimal" min="0" step="any" value="200"><p class="hint">Settled pressure at the temperature below, up to 1,000 bar.</p></div>
+<div class="f"><label for="h2-pm">Minimum (residual) pressure, optional</label><input id="h2-pm" type="number" inputmode="decimal" min="0" step="any" value="10"><p class="hint">The lowest pressure you can draw down to. Sets the usable mass.</p></div>
+<div class="f"><label for="h2-t">Gas temperature (°C)</label><input id="h2-t" type="number" inputmode="decimal" step="any" value="15"><p class="hint">−53 to 150 °C.</p></div>
+</div>
+<div class="out" aria-live="polite">
+<div class="r main"><span>HYDROGEN STORED</span><b id="h2-m">–</b></div>
+<div class="r main"><span>USABLE (DOWN TO MINIMUM)</span><b id="h2-u">–</b></div>
+<div class="r"><span>DENSITY</span><b id="h2-rho">–</b></div>
+<div class="r"><span>COMPRESSIBILITY Z</span><b id="h2-z">–</b></div>
+<div class="r"><span>USABLE ENERGY (LHV)</span><b id="h2-e">–</b></div>
+<div class="r"><span>STORED AS NORMAL VOLUME</span><b id="h2-nm">–</b></div>
+<div class="r"><span>IDEAL GAS LAW WOULD OVERSTATE BY</span><b id="h2-id">–</b></div>
+</div>
+<p class="note" id="h2-msg">Gas at a uniform temperature.</p>
+</div>
+<!-- /wp:html -->
+
+<h2>How the calculator works</h2>
+<p>At high pressure, hydrogen packs in less tightly than the ideal gas law predicts. The compressibility factor Z measures how much: Z = 1 for an ideal gas, and Z rises above 1 for hydrogen as pressure climbs.</p>
+<ul>
+<li><strong>Density:</strong> ρ = p M / (Z R T), with M = 2.01588 g/mol and R = 8.314 J/(mol·K).</li>
+<li><strong>Z:</strong> from the NIST equation of Lemmon, Huber and Leachman (2008), stated to hold from 220 to 1,000 K and up to 700 bar.</li>
+<li><strong>Mass:</strong> density × water volume × number of vessels. Usable mass is the difference between full and minimum pressure.</li>
+<li><strong>Energy:</strong> 33.33 kWh per kg (lower heating value). Normal volume is at 0 °C and 1.01325 bar.</li>
+</ul>
+
+<h2>Worked example</h2>
+<p>A standard 50 L industrial cylinder at 200 bar g and 15 °C, drawn down to 10 bar g:</p>
+<table>
+<thead><tr><th>Step</th><th>Calculation</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Absolute pressure</td><td>200 + 1.013 bar</td><td>20.10 MPa</td></tr>
+<tr><td>Compressibility</td><td>NIST equation at 288.15 K</td><td>Z = 1.127</td></tr>
+<tr><td>Density</td><td>20.10 × 10⁶ × 0.002016 / (1.127 × 8.314 × 288.15)</td><td>15.01 kg/m³</td></tr>
+<tr><td>Mass stored</td><td>15.01 × 0.050</td><td>0.750 kg</td></tr>
+<tr><td>Usable to 10 bar g</td><td>0.750 − 0.046</td><td>0.704 kg</td></tr>
+<tr><td>Ideal gas law</td><td>same sum with Z = 1</td><td>0.846 kg (13% too high)</td></tr>
+</tbody>
+</table>
+<p>At 700 bar and 15 °C the same method gives 40.2 kg/m³, the figure usually quoted for vehicle tanks. The ideal gas law would say 59 kg/m³, almost half as much again.</p>
+
+<h2>Things that change the answer</h2>
+<ul>
+<li><strong>Fill temperature:</strong> fast filling heats the gas. A tank that reads full while hot holds less once it cools to ambient.</li>
+<li><strong>Usable pressure:</strong> a compressor or dispenser that needs a high suction pressure leaves more hydrogen in the bank.</li>
+<li><strong>Vessel growth:</strong> composite vessels swell slightly under pressure; data-plate volume is close enough for sizing.</li>
+<li><strong>Design codes:</strong> vessel design, relief sizing and separation distances follow their own codes. This tool only counts the gas.</li>
+</ul>
+<p>Need help sizing hydrogen storage or a refuelling buffer? <a href="https://www.avoltium.in/consulting/">Talk to Avoltium</a> about a one-hour expert call.</p>

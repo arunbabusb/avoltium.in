@@ -66,6 +66,7 @@ MENU = [
         ("Control Valve Cv Calculator", "page", "valve-cv-calculator", []),
         ("Pump Affinity Laws Calculator", "page", "pump-affinity-laws-calculator", []),
         ("RO Recovery Calculator", "page", "ro-recovery-calculator", []),
+        ("Hydrogen Storage Calculator", "page", "hydrogen-storage-calculator", []),
     ]),
     ("Consulting", "page", "consulting", []),
     ("About", "page", "about-us", []),
