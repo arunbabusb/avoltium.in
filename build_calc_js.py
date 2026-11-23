@@ -6,6 +6,7 @@ a first line "// slug: <page-slug>", and this snippet prints it in the footer
 of that page only. Run this, then install the snippet with
 site_tweaks.py snippet.
 """
+import re
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -14,7 +15,7 @@ for js in sorted(HERE.glob("calculators/*.js")):
     text = js.read_text()
     first, body = text.split("\n", 1)
     slug = first.split("slug:", 1)[1].strip()
-    if "JS;" in body:
+    if re.search(r"^\s*JS\b", body, re.M):
         raise SystemExit(f"{js.name}: contains the nowdoc end marker")
     parts.append(f"    '{slug}' => <<<'JS'\n{body.rstrip()}\nJS\n,")
 

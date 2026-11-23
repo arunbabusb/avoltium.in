@@ -1,0 +1,94 @@
+<!-- wp:html -->
+<div id="avc-npsh" class="avc">
+<style>
+.avc{--ink:#15171A;--ink2:#1B1E22;--line:#2F343A;--txt:#F5F3EE;--mut:#B9BEC4;--volt:#C8F04A;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--ink);color:var(--txt);border-radius:14px;padding:28px 24px;max-width:980px;margin:8px auto 28px;line-height:1.5}
+.avc *{box-sizing:border-box}
+.avc .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--volt);margin:0 0 6px}
+.avc h2{font-size:26px;line-height:1.2;margin:0 0 6px;color:var(--txt)}
+.avc p.sub{color:var(--mut);margin:0 0 22px;font-size:15px}
+.avc .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.avc .f{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc label{display:block;font-size:13px;font-weight:600;color:var(--txt);margin:0 0 8px}
+.avc .row{display:flex;gap:8px}
+.avc input,.avc select{width:100%;min-height:44px;background:#0F1113;color:var(--txt);border:1px solid #4A5058;border-radius:6px;padding:8px 10px;font-size:16px}
+.avc select.u{width:auto;min-width:96px}
+.avc input:focus,.avc select:focus{outline:2px solid var(--volt);outline-offset:1px}
+.avc .hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.avc .out{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.avc .r{background:#0F1113;border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc .r.main{border-color:var(--volt)}
+.avc .r span{display:block;font-size:12px;color:var(--mut);font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.avc .r b{display:block;font-size:26px;line-height:1.2;margin-top:4px;color:var(--txt)}
+.avc .r.main b{color:var(--volt)}
+.avc .note{margin:16px 0 0;font-size:13px;color:var(--mut)}
+</style>
+<p class="k">CALCULATOR · PUMPS</p>
+<h2>NPSH available and margin</h2>
+<p class="sub">NPSH available from the suction tank, the suction pipe and the liquid, then the margin over the pump's NPSH required. Results update as you type.</p>
+<div class="grid">
+<div class="f"><label for="np-liq">Liquid</label><select id="np-liq"><option value="water">Water (properties from temperature)</option><option value="other">Other liquid (enter properties)</option></select></div>
+<div class="f"><label for="np-t">Liquid temperature (°C)</label><input id="np-t" type="number" inputmode="decimal" step="any" value="85"><p class="hint">Use the highest operating temperature. Water: 0 to 150 °C.</p></div>
+<div class="f"><label for="np-rho">Density (kg/m³)</label><input id="np-rho" type="number" inputmode="decimal" min="1" step="any" value="968.6"><p class="hint">Filled in for water.</p></div>
+<div class="f"><label for="np-pv">Vapour pressure (kPa abs)</label><input id="np-pv" type="number" inputmode="decimal" min="0" step="any" value="57.87"><p class="hint">At the highest temperature. Filled in for water.</p></div>
+<div class="f"><label for="np-mu">Viscosity (cP = mPa·s)</label><input id="np-mu" type="number" inputmode="decimal" min="0" step="any" value="0.330"><p class="hint">Filled in for water.</p></div>
+<div class="f"><label for="np-p">Pressure on the liquid surface</label><div class="row"><input id="np-p" type="number" inputmode="decimal" step="any" value="101.325"><select id="np-pu" class="u" aria-label="Pressure unit"><option value="kpa">kPa abs</option><option value="bara">bar abs</option><option value="barg">bar g</option><option value="psia">psia</option></select></div><p class="hint">Open tank: local air pressure, 101.3 kPa at sea level, about 89.9 kPa at 1,000 m. bar g assumes sea level.</p></div>
+<div class="f"><label for="np-z">Liquid level above pump centreline (m)</label><input id="np-z" type="number" inputmode="decimal" step="any" value="3.2"><p class="hint">Minimum level. Negative if the liquid is below the pump (suction lift).</p></div>
+<div class="f"><label for="np-q">Flow rate</label><div class="row"><input id="np-q" type="number" inputmode="decimal" min="0" step="any" value="45"><select id="np-qu" class="u" aria-label="Flow unit"><option value="m3h">m³/h</option><option value="ls">L/s</option><option value="gpm">US gpm</option></select></div><p class="hint">Highest flow, not only the rated flow.</p></div>
+<div class="f"><label for="np-d">Suction pipe inside diameter (mm)</label><input id="np-d" type="number" inputmode="decimal" min="0" step="any" value="102.3"><p class="hint">DN100 Sch 40: 102.3. DN150 Sch 40: 154.1.</p></div>
+<div class="f"><label for="np-l">Straight pipe length (m)</label><input id="np-l" type="number" inputmode="decimal" min="0" step="any" value="8.5"></div>
+<div class="f"><label for="np-e">Pipe roughness (mm)</label><input id="np-e" type="number" inputmode="decimal" min="0" step="any" value="0.045"><p class="hint">Commercial steel: 0.045. Plastic pipe: about 0.0015 to 0.007.</p></div>
+<div class="f"><label for="np-k">Sum of fitting K values</label><input id="np-k" type="number" inputmode="decimal" min="0" step="any" value="2.30"><p class="hint">Tank entrance 0.5, long-radius elbow 0.2, full-port ball valve 0.05, clean strainer about 1 to 2 (ask the vendor).</p></div>
+<div class="f"><label for="np-r">NPSH required, NPSH3 (m)</label><input id="np-r" type="number" inputmode="decimal" min="0" step="any" value="4.8"><p class="hint">From the pump curve at the highest flow. Leave empty to skip the margin.</p></div>
+</div>
+<div class="out" aria-live="polite">
+<div class="r main"><span>NPSH AVAILABLE</span><b id="np-a">–</b></div>
+<div class="r"><span>MARGIN (NPSHA − NPSHR)</span><b id="np-mg">–</b></div>
+<div class="r"><span>MARGIN RATIO (NPSHA / NPSHR)</span><b id="np-ra">–</b></div>
+<div class="r"><span>SURFACE PRESSURE HEAD</span><b id="np-hp">–</b></div>
+<div class="r"><span>VAPOUR PRESSURE HEAD</span><b id="np-hvp">–</b></div>
+<div class="r"><span>SUCTION LINE LOSS</span><b id="np-hf">–</b></div>
+<div class="r"><span>VELOCITY IN SUCTION PIPE</span><b id="np-v">–</b></div>
+<div class="r"><span>FRICTION FACTOR</span><b id="np-f" style="font-size:20px">–</b></div>
+</div>
+<p class="note" id="np-msg">Preliminary check only. Use the minimum liquid level, the highest temperature and the highest flow.</p>
+</div>
+<!-- /wp:html -->
+
+<h2>How the calculator works</h2>
+<p>NPSH available is the pressure the liquid has at the pump suction, above its own vapour pressure, written as metres of that liquid. If it falls too low, vapour bubbles form in the impeller eye and collapse further in: that is cavitation.</p>
+<ul>
+<li><strong>NPSH<sub>a</sub></strong> = h<sub>p</sub> + h<sub>z</sub> − h<sub>vp</sub> − h<sub>f</sub></li>
+<li><strong>Surface pressure head:</strong> h<sub>p</sub> = P<sub>abs</sub> / (ρ × g), with g = 9.80665 m/s².</li>
+<li><strong>Static head:</strong> h<sub>z</sub> is the minimum liquid level above the pump centreline (negative for suction lift).</li>
+<li><strong>Vapour pressure head:</strong> h<sub>vp</sub> = P<sub>v</sub> / (ρ × g) at the highest temperature.</li>
+<li><strong>Suction line loss:</strong> h<sub>f</sub> = (f × L / D + ΣK) × v² / (2g). The friction factor f comes from the Colebrook equation (64 / Re in laminar flow).</li>
+</ul>
+<p>For water, the calculator fills in the properties: vapour pressure from the IAPWS-IF97 saturation equation, density from Kell's equation and viscosity from a Vogel-type fit.</p>
+
+<h2>Worked example</h2>
+<p>Condensate at 85 °C drawn from a vented tank at sea level, minimum level 3.2 m above the pump centreline, 45 m³/h through 8.5 m of DN100 Sch 40 steel pipe (inside diameter 102.3 mm) with fittings adding up to K = 2.30. The pump curve gives NPSH3 = 4.8 m at that flow.</p>
+<table>
+<thead><tr><th>Step</th><th>Calculation</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Water at 85 °C</td><td>ρ = 968.6 kg/m³, P<sub>v</sub> = 57.87 kPa abs, μ = 0.330 mPa·s</td><td>–</td></tr>
+<tr><td>Velocity</td><td>0.0125 m³/s / 0.00822 m²</td><td>1.52 m/s</td></tr>
+<tr><td>Friction factor</td><td>Re ≈ 457,000, ε/D = 0.00044, Colebrook</td><td>0.0174</td></tr>
+<tr><td>Suction line loss</td><td>(0.0174 × 8.5 / 0.1023 + 2.30) × 0.118 m</td><td>0.44 m</td></tr>
+<tr><td>Surface pressure head</td><td>101,325 / (968.6 × 9.80665)</td><td>10.67 m</td></tr>
+<tr><td>Vapour pressure head</td><td>57,870 / (968.6 × 9.80665)</td><td>6.09 m</td></tr>
+<tr><td>NPSH available</td><td>10.67 + 3.20 − 6.09 − 0.44</td><td>7.33 m</td></tr>
+<tr><td>Margin and ratio</td><td>7.33 − 4.80; 7.33 / 4.80</td><td>2.53 m; 1.53</td></tr>
+</tbody>
+</table>
+<p>The same example is worked by hand in the <a href="https://www.avoltium.in/2026/11/20/npsh-explained-how-to-avoid-pump-cavitation/">NPSH guide</a>.</p>
+
+<h2>Things that change the answer</h2>
+<ul>
+<li><strong>Temperature:</strong> vapour pressure climbs fast as liquid gets hot. A few degrees can take metres off NPSH available near the boiling point.</li>
+<li><strong>Highest flow:</strong> line losses grow with the square of the flow, and NPSH required rises too. Check at run-out, not only at the rated point.</li>
+<li><strong>Altitude and vacuum:</strong> an open tank high above sea level, or a vessel under vacuum, has less surface pressure to work with.</li>
+<li><strong>Strainers:</strong> a part-blocked strainer can add more loss than the rest of the line. Allow for it at the alarm differential pressure.</li>
+<li><strong>Margin:</strong> NPSH3 is the point where the pump has already lost 3% of its head. ANSI/HI 9.6.1 sets a minimum margin above it for each service, and it is always above 1.0.</li>
+</ul>
+<p>Related tool: <a href="https://www.avoltium.in/pump-power-calculator/">Pump Power Calculator</a>.</p>
+<p>Need a second opinion on a suction system? <a href="https://www.avoltium.in/consulting/">Talk to Avoltium</a> about a one-hour expert call.</p>
