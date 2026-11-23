@@ -52,7 +52,9 @@ add_filter('the_content', function ($html) {
 add_action('wp_head', function () {
     if (!is_singular('post')) { return; }
     echo '<style id="av-design-a-articles">' . <<<'CSS'
-.av-a-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;font-size:12px!important;letter-spacing:.08em;margin:0 0 8px!important}
+.av-a-call p.av-a-mono,.av-a-tools p.av-a-mono,.td-post-content .av-a-call p.av-a-mono,.td-post-content .av-a-tools p.av-a-mono,.tdb_single_content .av-a-call p.av-a-mono,.tdb_single_content .av-a-tools p.av-a-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;font-size:12px!important;line-height:1.4!important;letter-spacing:.08em;margin:0 0 8px!important}
+.td-post-content .av-a-call p.av-a-h,.tdb_single_content .av-a-call p.av-a-h{font-size:21px!important;line-height:1.25!important;font-weight:800!important}
+.td-post-content .av-a-call p,.tdb_single_content .av-a-call p{font-size:16px!important;line-height:1.55!important}
 .av-a-call{margin:28px 0;padding:22px 24px;border-radius:10px;background:#C8F04A;color:#15171A}
 .av-a-call p{color:#15171A!important;margin:0 0 10px}
 .av-a-call .av-a-h{font-family:"Manrope","Inter",sans-serif;font-weight:800;font-size:21px;line-height:1.25}
