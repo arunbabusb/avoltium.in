@@ -58,7 +58,13 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           ONLY: ${{ inputs.only }}
         run: |
-          ARGS=(--limit "${{ inputs.limit || '0' }}" --offset "${{ inputs.offset || '0' }}")
+          # The Monday run checks only the newest posts. Auditing every post's
+          # image each week sent hundreds of vision calls through the same free
+          # Gemini quota the daily article uses, and on 23 Nov 2026 the article
+          # failed with HTTP 429. A manual run with limit 0 still audits all.
+          LIMIT="${{ inputs.limit || '0' }}"
+          [ "${{ github.event_name }}" = "schedule" ] && LIMIT=12
+          ARGS=(--limit "$LIMIT" --offset "${{ inputs.offset || '0' }}")
           [ -n "$ONLY" ] && ARGS+=(--only "$ONLY")
           [ "${{ inputs.execute }}" = "true" ] && ARGS+=(--execute)
           [ "${{ inputs.force_replace }}" = "true" ] && ARGS+=(--force-replace)
