@@ -346,6 +346,36 @@ _CSS_FIXES = {
 }
 
 
+_UNIT = r"(?:mg|kg|g|s|m|h|K|mol|L|W|J|N|Pa|min|cm|mm)"
+
+
+def fix_plain_exponents(html: str) -> str:
+    """'× 10-5' -> '× 10<sup>−5</sup>' and 'mg·s-1·m-1' -> 'mg·s<sup>−1</sup>·m<sup>−1</sup>'."""
+    html = re.sub(r"((?:×|(?<![A-Za-z])x)\s?10)[-−–](\d{1,2})\b", "\\1<sup>−\\2</sup>", html)
+    html = re.sub(r"(?<=[·⋅/])(" + _UNIT + r")[-−–]([1-4])\b(?!\s*\d)", "\\1<sup>−\\2</sup>", html)
+    # the first unit of a chain: "mg·s-1" has "s" after a dot, but "s-1·m" may start it
+    html = re.sub(r"\b(" + _UNIT + r")[-−–]([1-4])(?=[·⋅])", "\\1<sup>−\\2</sup>", html)
+    return html
+
+
+def link_consulting_cta(html: str) -> str:
+    """Link the closing "contact Avoltium" invitation to the Consulting page.
+
+    The prompt tells the model not to add links because the site adds them;
+    until Nov 2026 nothing did, so every article ended with an invitation the
+    reader could not click. Adds a short linked line if the phrase is missing.
+    """
+    url = f"{WP_URL}/consulting/"
+    if "/consulting/" in html:
+        return html
+    hits = list(re.finditer(r"(?i)\b(contact|talk to|reach out to|get in touch with)\s+Avoltium\b", html))
+    if hits:
+        m = hits[-1]
+        return html[:m.start()] + f'<a href="{url}">{m.group(0)}</a>' + html[m.end():]
+    return html + (f'\n<p>Working on a problem like this? <a href="{url}">Talk to Avoltium</a> '
+                   "about design, selection or troubleshooting support.</p>")
+
+
 def sanitize_content(html: str) -> str:
     """Remove LLM artifacts and fix broken CSS in generated HTML content."""
 
@@ -370,6 +400,12 @@ def sanitize_content(html: str) -> str:
     #    on a short list (\text{, \frac, \times) went through to the QC
     #    blocker — the 18 Nov 2026 fuel cell draft was held for "\text{".
     html = latex_cleanup.clean_latex(html)
+
+    # 4b. Negative powers the model writes as plain hyphens ("× 10-5",
+    #     "mg·s-1·m-1") read as subtraction. Only unambiguous spots are
+    #     touched: after a multiplication sign, or a unit inside a · chain.
+    #     A bare "10-15" is left alone because it is usually a range.
+    html = fix_plain_exponents(html)
 
     # 5. Trim leading/trailing empty paragraph tags
     html = re.sub(r"^(\s*<p>\s*</p>\s*)+", "", html)
@@ -978,7 +1014,14 @@ def make_excerpt(html: str) -> str:
     text = m.group(1) if m else html
     text = re.sub(r"<[^>]+>", "", text).strip()
     text = re.sub(r"\s+", " ", text)
-    return text[:152] + "..." if len(text) > 155 else text
+    if len(text) <= 155:
+        return text
+    # Whole sentences when they fit; otherwise stop at a word, not mid-word.
+    head = text[:156]
+    end = max(head.rfind(". "), head.rfind("? "), head.rfind("! "))
+    if end >= 50:
+        return head[: end + 1]
+    return head[: head.rfind(" ")].rstrip(",;:—–- ") + "…"
 
 
 def build_gemini_prompt(topic: str, news=None) -> str:
@@ -1047,6 +1090,10 @@ E. Evergreen, engineer-to-engineer, plain English. No hype and no company announ
    news only as rule H allows.
 F. End with a short paragraph inviting readers with a specific problem to contact Avoltium
    (do not add links; the site adds them).
+I. Consistency check before you answer: the Key points, the body, the table and the FAQ answers must
+   agree. State each limit, count or allowance once and reuse the same figure everywhere. Leave out
+   any statistic or market claim ("more than half of…", "most buyers prefer…") you cannot tie to a
+   named standard or source listed in the article.
 {figure_rules}{lesson}{news_rules}{sources_rules}
 === FORMATTING RULES (STRICTLY FOLLOW ALL) ===
 
@@ -1076,6 +1123,7 @@ F. End with a short paragraph inviting readers with a specific problem to contac
    - Use Unicode symbols directly: η (efficiency), Δ (delta), Ω (ohm), α, β, μ, °C
    - Chemical formulas: use HTML sub/sup tags → H<sub>2</sub>O, O<sub>2</sub>, CO<sub>2</sub>
    - Superscripts: m<sup>2</sup>, cm<sup>3</sup>, kWh/Nm<sup>3</sup>
+   - Negative powers: 1 × 10<sup>−5</sup>, mg·s<sup>−1</sup>·m<sup>−1</sup> — never "10-5" or "s-1"
    - Write equations in plain readable form, e.g.
      V<sub>cell</sub> = E<sub>rev</sub> + η<sub>anode</sub> + η<sub>cathode</sub> + i·R<sub>ohmic</sub>
 """
@@ -1353,6 +1401,9 @@ def main() -> None:
         count=2,
     )
 
+    # 3b. Closing invitation links to the Consulting page.
+    html_content = link_consulting_cta(html_content)
+
     # 4a. Infographic in the body (pumps/valves/water topics). Rendered by
     #     diagrams.py from content written in pvw_topics.py, so it cannot
     #     carry a wrong picture; uploaded once and reused as the featured
@@ -1419,7 +1470,7 @@ def main() -> None:
             title=post_title,
             reviewer=editorial_provenance.DEFAULT_REVIEWER,
             role=editorial_provenance.DEFAULT_ROLE,
-            reviewed=datetime.date.today().strftime("%d %B %Y"),
+            reviewed=datetime.date.fromisoformat(_today_ist()).strftime("%d %B %Y"),
             body=html_content,
             news=news_items,
         )

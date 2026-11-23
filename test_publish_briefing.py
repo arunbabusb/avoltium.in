@@ -146,3 +146,13 @@ def test_two_copied_runs_are_refused():
     s = ("It will supply 200 megawatts of proton exchange membrane electrolysis capacity, and the "
          "plant will serve a nearby refinery that wants lower emissions.")
     assert b._copy_problem(s, SPEC_SRC)
+
+
+def test_late_run_counts_as_its_scheduled_day():
+    # Sunday's catch-up started at 00:11 IST on Monday 23 Nov 2026 and must
+    # still be "Week to 22 November", so it sees Sunday's post and stops.
+    assert b.week_label(b.run_day(dt.date(2026, 11, 23), 6)) == "22 November 2026"
+    assert b.week_label(b.run_day(dt.date(2026, 11, 22), 6)) == "22 November 2026"
+    # A Wednesday beat run on Wednesday or a day late keeps Wednesday's label.
+    assert b.week_label(b.run_day(dt.date(2026, 11, 25), 2)) == "29 November 2026"
+    assert b.week_label(b.run_day(dt.date(2026, 11, 26), 2)) == "29 November 2026"

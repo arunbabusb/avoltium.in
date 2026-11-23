@@ -132,6 +132,7 @@ class Beat:
     file_prefix: str
     sector_categories: dict | None = None   # sector -> extra category for posts that carry it
     one_per: re.Pattern | None = None       # at most one story per match (e.g. per company)
+    weekday: int = 6                        # scheduled day, Monday=0 … Sunday=6 (see run_day)
 
 
 PVW = Beat(
@@ -160,6 +161,7 @@ _AI_WORDS = r"\b(AI|A\.I\.|artificial intelligence|machine learning|LLMs?|langua
             r"GenAI|chatbot|neural|deep learning|AI model|AI agents?)\b"
 AI_BEAT = Beat(
     key="ai",
+    weekday=2,
     name="AI News for Engineers",
     categories=["ai-news", 90],
     queries={
@@ -217,6 +219,7 @@ def _quoted(names: str) -> str:
 
 COMPANY_BEAT = Beat(
     key="companies",
+    weekday=3,
     name="Company News for Engineers",
     categories=[13, 84],          # Industry News, Deals & Investment
     sector_categories={"pumps": 29, "valves": 29, "water": 15, "electrolysers": 81},
@@ -510,6 +513,19 @@ def parse_json(text: str) -> dict | None:
         return None
 
 
+def run_day(today: dt.date, weekday: int) -> dt.date:
+    """The scheduled day a run belongs to, even when GitHub starts it late.
+
+    GitHub can start a scheduled run hours late. The Sunday 22 Nov 2026
+    catch-up began at 00:11 IST on the Monday, so it labelled itself "Week to
+    29 November" (a future date), did not recognise Sunday's briefing as the
+    same week, and published a second one. A run up to two days after its
+    scheduled weekday counts as that weekday's run.
+    """
+    back = (today.weekday() - weekday) % 7
+    return today - dt.timedelta(days=back) if back <= 2 else today
+
+
 def week_label(today: dt.date) -> str:
     """'22 November 2026' — the Sunday the briefing covers up to."""
     sunday = today + dt.timedelta(days=(6 - today.weekday()) % 7)
@@ -535,7 +551,9 @@ def build_html(intro: str, items: list[tuple[dict, Candidate]]) -> str:
             f'<p style="font-size: 0.9em;">Source: <a href="{e(c.url, quote=True)}" '
             f'target="_blank" rel="noopener nofollow">{e(c.item.publisher)}</a>, '
             f"{date.day} {date.strftime('%b %Y')}</p>")
-    parts.append(f"<h2>About this briefing</h2><p>{e(BEAT.about)}</p>")
+    about = e(BEAT.about).replace(
+        "contact Avoltium", f'<a href="{WP_URL}/consulting/">contact Avoltium</a>', 1)
+    parts.append(f"<h2>About this briefing</h2><p>{about}</p>")
     return "\n".join(parts)
 
 
@@ -595,7 +613,7 @@ def main(argv=None) -> int:
     BEAT = BEATS[args.beat]
 
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date()
-    label = week_label(today)
+    label = week_label(run_day(today, BEAT.weekday))
     title = f"{BEAT.name}: Week to {label}"
     if not args.dry_run and already_published(title):
         print(f"Already posted: {title!r}. Nothing to do.", flush=True)
