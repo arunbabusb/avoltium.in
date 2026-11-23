@@ -841,9 +841,70 @@ def rm_titles(s, replace: str, execute: bool) -> None:
         check_home(s)
 
 
+def template_replace(s, tids: str, tag: str, frm: str, to: str, execute: bool) -> None:
+    """Inside blocks of one shortcode, replace one attribute text (e.g. title_tag="h1" -> "h3")."""
+    data = call(s, "GET", "tweaks/templates")
+    saved = {}
+    rx = re.compile(r"\[" + re.escape(tag) + r"\b[^\]]*\]")
+    for tid in [int(x) for x in str(tids).split(",") if x.strip()]:
+        t = data["templates"].get(str(tid))
+        if not t:
+            raise SystemExit(f"template {tid} not found")
+        kind, body = _decode(t["content"])
+        count = 0
+        def fix(sc: str) -> str:
+            nonlocal count
+            def one(m):
+                nonlocal count
+                if frm in m.group(0):
+                    count += 1
+                    return m.group(0).replace(frm, to)
+                return m.group(0)
+            return rx.sub(one, sc)
+        new = {z: fix(v) if isinstance(v, str) else v for z, v in body.items()} if kind == "zones" else fix(body)
+        log.info("template %s: %d %s block(s) %s -> %s", tid, count, tag, frm, to)
+        if count:
+            saved[str(tid)] = t
+            BACKUP.write_text(json.dumps(saved, indent=2, ensure_ascii=False))
+            if execute:
+                call(s, "POST", "tweaks/template", json={"id": tid, "content": _encode(kind, new)})
+                log.info("template %s updated", tid)
+    if saved and execute:
+        purge(s)
+        check_home(s)
+    elif not execute:
+        log.info("[DRY-RUN] nothing written")
+
+
+def snippet_install(s, spec: dict) -> None:
+    """Install or refresh one Code Snippet from a PHP file in this repo (no opening tag)."""
+    name, path = spec["name"], Path(__file__).with_name(spec["file"])
+    code = path.read_text()
+    listing = requests.get(CS, auth=s.auth, timeout=60, headers=H, params={"_ts": time.time()}).json()
+    existing = next((x for x in listing if x.get("name") == name), None)
+    payload = {"name": name, "desc": spec.get("desc", f"From {spec['file']} via site_tweaks.py"),
+               "code": code, "scope": spec.get("scope", "global"), "priority": 10, "active": True}
+    r = (requests.put(f"{CS}/{existing['id']}", auth=s.auth, json=payload, timeout=120, headers=H)
+         if existing else requests.post(CS, auth=s.auth, json=payload, timeout=120, headers=H))
+    if r.status_code not in (200, 201):
+        raise SystemExit(f"snippet install failed: HTTP {r.status_code} — {r.text[:300]}")
+    log.info("snippet %r %s (id %s, active %s)", name, "refreshed" if existing else "installed",
+             r.json().get("id"), r.json().get("active"))
+    purge(s)
+    check_home(s)
+    for u in spec.get("check", []):
+        time.sleep(3)
+        rr = requests.get(WP_URL + u, params={"_ts": time.time()}, timeout=60, headers=H)
+        marker = spec.get("marker", "")
+        log.info("check %s: HTTP %s%s", u, rr.status_code,
+                 f", marker {'present' if marker in rr.text else 'MISSING'}" if marker else "")
+        if rr.status_code != 200:
+            raise SystemExit(f"{u} did not load after the change — switch the snippet off")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
@@ -894,6 +955,11 @@ def main() -> int:
         homepage_weather(s, a.execute)
     elif a.action == "draft_post":
         draft_post(s, a.post_id, a.execute, title=a.match)
+    elif a.action == "template_replace":
+        spec = json.loads(a.set_json or "{}")
+        template_replace(s, a.template_id, a.tag, spec["from"], spec["to"], a.execute)
+    elif a.action == "snippet":
+        snippet_install(s, json.loads(a.set_json or "{}"))
     elif a.action == "rm_titles":
         rm_titles(s, json.loads(a.set_json or "{}").get("replace", ""), a.execute)
     elif a.action == "site_colours":
