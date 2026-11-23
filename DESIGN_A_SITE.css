@@ -81,3 +81,13 @@ body .avx .cta p { color: #B9BEC4 !important; }
 .tdb_header_menu .tdb-menu > li.current-menu-parent > a:after, .tdb_header_menu .tdb-menu > li.current-category-ancestor > a:after {
   height: 3px !important; top: auto !important; bottom: 0 !important; width: 100% !important; }
 .tdb-menu ul .tdb-normal-menu > a .tdb-menu-item-text:after, .td-pulldown-filter-list li > a .tdb-menu-item-text:after { background-color: #15171A !important; }
+
+/* Small kicker above page headings, and links in page text */
+body .avx .hero p.eyebrow { color: var(--av-volt) !important; }
+:root { --td_theme_color: #15171A; }
+.td-page-content a:not(.btn):not([class*="av-a-"]), .td-page-content a:not(.btn):visited {
+  color: #15171A !important; text-decoration: underline; text-decoration-color: #9BC23A; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+/* Info pages and calculators: use the full width (their sidebar is empty) */
+body.page:not(.home) .td-pb-row > .td-main-content.td-pb-span8 { width: 100% !important; float: none !important; }
+body.page:not(.home) .td-pb-row > .td-main-sidebar { display: none !important; }
