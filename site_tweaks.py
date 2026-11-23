@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+"""Small, reversible clean-ups of Newspaper theme leftovers on avoltium.in.
+
+One action per run, so each change can be checked on the live site before
+the next one goes out. Every write logs the old value first, so any change
+can be put back by running the same action with the old value.
+
+Actions (all are dry runs unless --execute is given):
+
+  probe             Read-only report: theme-panel keys for the top bar and
+                    footer, footer widgets, LiteSpeed Cache settings, and the
+                    homepage blocks that mention weather. Installs the
+                    admin-only read endpoint the first time (one Code Snippet).
+  td_set            Set Theme Panel (td_011) keys: --set-json '{"key": "value"}'.
+                    A null value removes the key (Newspaper reads a missing key
+                    as "off"). Only keys that already exist are written unless
+                    --allow-new is given.
+  widget_inactive   Move a widget to "Inactive widgets": --widget-id X.
+                    Nothing is deleted; it can be dragged back in
+                    Appearance > Widgets.
+  homepage_weather  Remove the weather block(s) from the homepage. WordPress
+                    keeps the previous version as a revision.
+  ls_set            Change LiteSpeed Cache settings: --set-json '{"key": v}'.
+                    Existing keys only, written through LiteSpeed's own
+                    settings API so .htaccess rules are regenerated.
+  draft_post        Move one post to Draft: --post-id N.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import re
+import sys
+import time
+
+import requests
+
+from backfill_images import session, WP_URL
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("tweaks")
+
+CS = f"{WP_URL}/wp-json/code-snippets/v1/snippets"
+H = {"Cache-Control": "no-cache"}
+SNIPPET_NAME = "Avoltium site tweaks (used by site_tweaks.py)"
+HOME_ID = 1447
+
+PHP = r"""
+/**
+ * Admin-only routes used by site_tweaks.py. Safe to deactivate when unused.
+ */
+add_action('rest_api_init', function () {
+    $admin = function () { return current_user_can('manage_options'); };
+    $mask = function ($k, $v) {
+        return preg_match('/key|token|pass|secret|hash|salt/i', $k) ? '(hidden)' : $v;
+    };
+
+    register_rest_route('av/v1', '/tweaks', [
+        'methods' => 'GET', 'permission_callback' => $admin,
+        'callback' => function () use ($mask) {
+            global $wpdb;
+            $td = get_option('td_011', []);
+            $pick = [];
+            if (is_array($td)) {
+                foreach ($td as $k => $v) {
+                    if (preg_match('/weather|login|sign|copyright|copy_|footer|top_bar|top_menu|data_top|header_style/i', $k)) {
+                        $pick[$k] = $mask($k, $v);
+                    }
+                }
+            }
+            $widgets = [];
+            foreach ((array) get_option('sidebars_widgets', []) as $area => $ids) {
+                if (!is_array($ids)) { continue; }
+                foreach ($ids as $wid) {
+                    if (!preg_match('/^(.+)-(\d+)$/', $wid, $m)) { continue; }
+                    $all = get_option('widget_' . $m[1], []);
+                    $widgets[] = ['area' => $area, 'id' => $wid, 'instance' => $all[(int) $m[2]] ?? null];
+                }
+            }
+            $ls = [];
+            $rows = $wpdb->get_results("SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE 'litespeed.conf.%'");
+            foreach ($rows as $r) {
+                $k = substr($r->option_name, strlen('litespeed.conf.'));
+                $ls[$k] = $mask($k, maybe_unserialize($r->option_value));
+            }
+            $theme = wp_get_theme();
+            return [
+                'td' => $pick,
+                'td_key_count' => is_array($td) ? count($td) : -1,
+                'widgets' => $widgets,
+                'litespeed' => $ls,
+                'plugins' => get_option('active_plugins', []),
+                'theme' => $theme->get('Name') . ' ' . $theme->get('Version'),
+                'server' => $_SERVER['SERVER_SOFTWARE'] ?? '',
+            ];
+        },
+    ]);
+
+    register_rest_route('av/v1', '/tweaks/td', [
+        'methods' => 'POST', 'permission_callback' => $admin,
+        'callback' => function ($req) {
+            $p = $req->get_json_params();
+            $set = (array) ($p['set'] ?? []);
+            $allow_new = !empty($p['allow_new']);
+            $td = get_option('td_011', []);
+            if (!is_array($td)) {
+                return new WP_Error('bad_option', 'td_011 is not an array', ['status' => 500]);
+            }
+            $old = []; $skipped = [];
+            foreach ($set as $k => $v) {
+                $exists = array_key_exists($k, $td);
+                if (!$exists && !$allow_new && $v !== null) { $skipped[] = $k; continue; }
+                $old[$k] = $exists ? $td[$k] : null;
+                if ($v === null) { unset($td[$k]); } else { $td[$k] = $v; }
+            }
+            if ($old && empty($p['dry_run'])) { update_option('td_011', $td); }
+            return ['old' => $old, 'skipped' => $skipped, 'written' => $old && empty($p['dry_run'])];
+        },
+    ]);
+
+    register_rest_route('av/v1', '/tweaks/widget', [
+        'methods' => 'POST', 'permission_callback' => $admin,
+        'callback' => function ($req) {
+            $p = $req->get_json_params();
+            $id = (string) ($p['id'] ?? '');
+            $sw = get_option('sidebars_widgets', []);
+            $from = null;
+            foreach ($sw as $area => $ids) {
+                if ($area === 'wp_inactive_widgets' || !is_array($ids)) { continue; }
+                $i = array_search($id, $ids, true);
+                if ($i !== false) { array_splice($sw[$area], $i, 1); $from = $area; break; }
+            }
+            if ($from === null) {
+                return new WP_Error('not_found', "widget $id is not in any active area", ['status' => 404]);
+            }
+            if (empty($p['dry_run'])) {
+                $sw['wp_inactive_widgets'] = array_values(array_merge((array) ($sw['wp_inactive_widgets'] ?? []), [$id]));
+                update_option('sidebars_widgets', $sw);
+            }
+            return ['moved_from' => $from, 'written' => empty($p['dry_run'])];
+        },
+    ]);
+
+    register_rest_route('av/v1', '/tweaks/ls', [
+        'methods' => 'POST', 'permission_callback' => $admin,
+        'callback' => function ($req) {
+            $p = $req->get_json_params();
+            $set = (array) ($p['set'] ?? []);
+            $old = []; $skipped = [];
+            foreach ($set as $k => $v) {
+                $cur = get_option('litespeed.conf.' . $k, '__missing__');
+                if ($cur === '__missing__') { $skipped[] = $k; continue; }
+                $old[$k] = maybe_unserialize($cur);
+            }
+            if (!$old || !empty($p['dry_run'])) {
+                return ['old' => $old, 'skipped' => $skipped, 'written' => false];
+            }
+            if (!class_exists('\LiteSpeed\Conf') || !method_exists('\LiteSpeed\Conf', 'cls')) {
+                return new WP_Error('no_api', 'LiteSpeed Conf API not found; nothing written', ['status' => 500]);
+            }
+            try {
+                \LiteSpeed\Conf::cls()->update_confs(array_intersect_key($set, $old));
+            } catch (\Throwable $e) {
+                return new WP_Error('ls_failed', $e->getMessage(), ['status' => 500]);
+            }
+            do_action('litespeed_purge_all');
+            $now = [];
+            foreach (array_keys($old) as $k) { $now[$k] = maybe_unserialize(get_option('litespeed.conf.' . $k)); }
+            return ['old' => $old, 'now' => $now, 'skipped' => $skipped, 'written' => true];
+        },
+    ]);
+}, 20);
+"""
+
+WEATHER = re.compile(r"\[(td_block_weather|tdb_header_weather|td_weather)\b[^\]]*\]")
+
+
+def install_snippet(auth) -> None:
+    """Install or refresh the admin-only endpoint snippet."""
+    for _ in range(8):
+        listing = requests.get(CS, auth=auth, timeout=60, headers=H, params={"_ts": time.time()}).json()
+        if isinstance(listing, list):
+            break
+        time.sleep(4)
+    else:
+        raise SystemExit("Code Snippets API did not return a list")
+    existing = next((x for x in listing if x.get("name") == SNIPPET_NAME), None)
+    payload = {"name": SNIPPET_NAME, "desc": "Admin-only REST routes for site_tweaks.py.",
+               "code": PHP, "scope": "global", "priority": 10, "active": True}
+    r = (requests.put(f"{CS}/{existing['id']}", auth=auth, json=payload, timeout=120, headers=H)
+         if existing else requests.post(CS, auth=auth, json=payload, timeout=120, headers=H))
+    if r.status_code not in (200, 201):
+        raise SystemExit(f"snippet install failed: HTTP {r.status_code} — {r.text[:200]}")
+    log.info("endpoint snippet %s", "refreshed" if existing else "installed")
+
+
+def call(s, method: str, path: str, **kw):
+    """Call one of the av/v1/tweaks routes, retrying while the snippet loads."""
+    for attempt in range(6):
+        r = s.request(method, f"{WP_URL}/wp-json/av/v1/{path}", timeout=120, headers=H,
+                      params={"_ts": time.time()}, **kw)
+        if r.status_code != 404 or "rest_no_route" not in r.text:
+            break
+        time.sleep(5)
+    if r.status_code != 200:
+        raise SystemExit(f"{path}: HTTP {r.status_code} — {r.text[:300]}")
+    return r.json()
+
+
+def purge(s) -> None:
+    try:
+        s.post(f"{WP_URL}/wp-json/av/v1/purge", timeout=90, headers=H)
+        log.info("page cache purged")
+    except requests.RequestException as exc:
+        log.warning("cache purge failed (%s)", exc)
+
+
+def check_home(s) -> None:
+    """The homepage must still answer 200 with the theme's markup after a change."""
+    time.sleep(6)
+    r = requests.get(f"{WP_URL}/", timeout=60, headers=H, params={"_ts": time.time()})
+    ok = r.status_code == 200 and "td-" in r.text and len(r.text) > 20000
+    log.info("homepage check: HTTP %s, %d KB, %s", r.status_code, len(r.text) // 1024, "OK" if ok else "PROBLEM")
+    if not ok:
+        raise SystemExit("homepage did not load normally after the change — revert using the old values above")
+
+
+def probe(s) -> None:
+    data = call(s, "GET", "tweaks")
+    log.info("theme: %s | server: %s | td_011 keys: %s", data["theme"], data["server"], data["td_key_count"])
+    print("\n== Theme Panel keys (top bar / footer) ==")
+    for k, v in sorted(data["td"].items()):
+        print(f"  {k} = {json.dumps(v)[:160]}")
+    print("\n== Widgets in active areas ==")
+    for w in data["widgets"]:
+        if w["area"] == "wp_inactive_widgets":
+            continue
+        inst = w["instance"] or {}
+        title = inst.get("custom_title") or inst.get("title") or ""
+        print(f"  [{w['area']}] {w['id']}  title={title!r}  " + json.dumps(inst)[:300])
+    print("\n== LiteSpeed Cache settings ==")
+    for k, v in sorted(data["litespeed"].items()):
+        if any(t in k for t in ("cache", "optm", "img_optm", "media", "css", "js", "lazy", "guest", "cdn", "object")):
+            print(f"  {k} = {json.dumps(v)[:120]}")
+    print("\n== Active plugins ==")
+    for p in data["plugins"]:
+        print("  ", p)
+    home = s.get(f"{WP_URL}/wp-json/wp/v2/pages/{HOME_ID}", params={"context": "edit", "_ts": time.time()},
+                 timeout=60, headers=H)
+    if home.status_code == 200:
+        raw = home.json()["content"]["raw"]
+        print(f"\n== Homepage {HOME_ID}: {len(raw)} chars ==")
+        for m in re.finditer(r"weather", raw, re.I):
+            print("  ...", raw[max(0, m.start() - 160): m.end() + 160].replace("\n", " "), "...")
+    else:
+        print(f"\nHomepage {HOME_ID}: HTTP {home.status_code}")
+
+
+def homepage_weather(s, execute: bool) -> None:
+    r = s.get(f"{WP_URL}/wp-json/wp/v2/pages/{HOME_ID}", params={"context": "edit", "_ts": time.time()},
+              timeout=60, headers=H)
+    r.raise_for_status()
+    raw = r.json()["content"]["raw"]
+    found = WEATHER.findall(raw)
+    new = WEATHER.sub("", raw)
+    log.info("homepage %s: %d weather block(s) %s; %d -> %d chars", HOME_ID, len(found), found, len(raw), len(new))
+    if not found:
+        return
+    if not execute:
+        log.info("[DRY-RUN] nothing written")
+        return
+    u = s.post(f"{WP_URL}/wp-json/wp/v2/pages/{HOME_ID}", json={"content": new}, timeout=120, headers=H)
+    if u.status_code != 200:
+        raise SystemExit(f"homepage update failed: HTTP {u.status_code} — {u.text[:200]}")
+    log.info("homepage updated (previous version kept as a revision)")
+    purge(s)
+    check_home(s)
+
+
+def draft_post(s, post_id: int, execute: bool) -> None:
+    r = s.get(f"{WP_URL}/wp-json/wp/v2/posts/{post_id}", params={"context": "edit", "_ts": time.time()},
+              timeout=60, headers=H)
+    r.raise_for_status()
+    p = r.json()
+    log.info("post %s: %r status=%s date=%s", post_id, p["title"]["raw"], p["status"], p["date"])
+    if p["status"] == "draft" or not execute:
+        log.info("[DRY-RUN or already draft] nothing written")
+        return
+    u = s.post(f"{WP_URL}/wp-json/wp/v2/posts/{post_id}", json={"status": "draft"}, timeout=60, headers=H)
+    if u.status_code != 200:
+        raise SystemExit(f"update failed: HTTP {u.status_code} — {u.text[:200]}")
+    log.info("post %s moved to Draft", post_id)
+    purge(s)
+    check_home(s)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("action", choices=["probe", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post"])
+    ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
+    ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
+    ap.add_argument("--allow-new", action="store_true")
+    ap.add_argument("--widget-id", default="")
+    ap.add_argument("--post-id", type=int, default=0)
+    a = ap.parse_args()
+
+    s = session()
+    if a.action in ("probe", "td_set", "widget_inactive", "ls_set"):
+        install_snippet(s.auth)
+
+    if a.action == "probe":
+        probe(s)
+    elif a.action == "td_set":
+        res = call(s, "POST", "tweaks/td", json={"set": json.loads(a.set_json or "{}"),
+                                                  "allow_new": a.allow_new, "dry_run": not a.execute})
+        log.info("td_011 old values: %s | skipped (missing keys): %s | written: %s",
+                 json.dumps(res["old"]), res["skipped"], res["written"])
+        if res["written"]:
+            purge(s)
+            check_home(s)
+    elif a.action == "widget_inactive":
+        res = call(s, "POST", "tweaks/widget", json={"id": a.widget_id, "dry_run": not a.execute})
+        log.info("widget %s in %s | written: %s", a.widget_id, res["moved_from"], res["written"])
+        if res["written"]:
+            purge(s)
+            check_home(s)
+    elif a.action == "ls_set":
+        res = call(s, "POST", "tweaks/ls", json={"set": json.loads(a.set_json or "{}"), "dry_run": not a.execute})
+        log.info("LiteSpeed old: %s | now: %s | skipped: %s | written: %s",
+                 json.dumps(res["old"]), json.dumps(res.get("now")), res["skipped"], res["written"])
+        if res["written"]:
+            check_home(s)
+    elif a.action == "homepage_weather":
+        homepage_weather(s, a.execute)
+    elif a.action == "draft_post":
+        draft_post(s, a.post_id, a.execute)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

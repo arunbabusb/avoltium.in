@@ -1,0 +1,58 @@
+name: Site tweaks (one reversible change per run)
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'What to do (see site_tweaks.py)'
+        type: choice
+        options: [probe, td_set, widget_inactive, homepage_weather, ls_set, draft_post, demo_adbox]
+        default: probe
+      execute:
+        description: 'Change the live site (false = dry run)'
+        type: boolean
+        default: false
+      set_json:
+        description: 'For td_set / ls_set: JSON object of key -> value'
+        type: string
+        default: ''
+      widget_id:
+        description: 'For widget_inactive'
+        type: string
+        default: ''
+      post_id:
+        description: 'For draft_post'
+        type: string
+        default: '0'
+jobs:
+  tweak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --quiet -r requirements.txt
+      - env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          ACTION: ${{ inputs.action }}
+          SET_JSON: ${{ inputs.set_json }}
+          WIDGET_ID: ${{ inputs.widget_id }}
+          POST_ID: ${{ inputs.post_id }}
+          EXECUTE: ${{ inputs.execute && '--execute' || '' }}
+        run: |
+          if [ "$ACTION" = "demo_adbox" ]; then
+            python remove_demo_adspots.py $EXECUTE
+          else
+            python site_tweaks.py "$ACTION" $EXECUTE --set-json "$SET_JSON" --widget-id "$WIDGET_ID" --post-id "$POST_ID"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: site-tweaks-backup-${{ github.run_id }}
+          path: tdb_templates_backup.json
+          if-no-files-found: ignore
