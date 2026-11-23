@@ -111,8 +111,12 @@ add_action('rest_api_init', function () {
             $needle = (string) $req->get_param('q');
             $ctx = min(12, max(0, (int) $req->get_param('ctx')));
             if (strlen($needle) < 4) { return new WP_Error('short', 'q too short', ['status' => 400]); }
-            $base = get_template_directory();
             $out = [];
+            $roots = [get_template_directory()];
+            foreach (['td-composer', 'td-cloud-library', 'td-standard-pack'] as $pl) {
+                if (is_dir(WP_PLUGIN_DIR . '/' . $pl)) { $roots[] = WP_PLUGIN_DIR . '/' . $pl; }
+            }
+            foreach ($roots as $base) {
             $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS));
             foreach ($it as $f) {
                 if (substr($f->getFilename(), -4) !== '.php' || $f->getSize() > 800000) { continue; }
@@ -122,10 +126,11 @@ add_action('rest_api_init', function () {
                     if (strpos($line, $needle) === false) { continue; }
                     $from = max(0, $i - $ctx);
                     $chunk = array_slice($lines, $from, 2 * $ctx + 1);
-                    $out[] = ['file' => substr($f->getPathname(), strlen($base)), 'line' => $i + 1,
+                    $out[] = ['file' => basename($base) . substr($f->getPathname(), strlen($base)), 'line' => $i + 1,
                               'text' => implode('', array_map(function ($l) { return substr($l, 0, 220); }, $chunk))];
                     if (count($out) >= 40) { return $out; }
                 }
+            }
             }
             return $out;
         },
@@ -359,8 +364,17 @@ def grep_theme(s, pattern: str, ctx: int) -> None:
         print(h["text"].rstrip())
 
 
-def template_remove(s, tid: int, tag: str, match: str, execute: bool) -> None:
+def template_remove(s, tids: str, tag: str, match: str, execute: bool) -> None:
     data = call(s, "GET", "tweaks/templates")
+    saved = {}
+    for tid in [int(x) for x in str(tids).split(",") if x.strip()]:
+        _remove_one(s, data, tid, tag, match, execute, saved)
+    if saved and execute:
+        purge(s)
+        check_home(s)
+
+
+def _remove_one(s, data, tid, tag, match, execute, saved) -> None:
     t = data["templates"].get(str(tid))
     if not t:
         raise SystemExit(f"template {tid} not found among published tdb_templates")
@@ -372,6 +386,7 @@ def template_remove(s, tid: int, tag: str, match: str, execute: bool) -> None:
             nonlocal n
             if match and match not in m.group(1):
                 return m.group(0)
+            log.info("    found [%s%s]", tag, m.group(1)[:260])
             n += 1
             return ""
         return rx.sub(repl, sc), n
@@ -391,15 +406,14 @@ def template_remove(s, tid: int, tag: str, match: str, execute: bool) -> None:
     log.info("template %s %r: %d %s block(s) to remove", tid, html.unescape(t["title"])[:50], total, tag)
     if not total:
         return
-    BACKUP.write_text(json.dumps({str(tid): t}, indent=2, ensure_ascii=False))
+    saved[str(tid)] = t
+    BACKUP.write_text(json.dumps(saved, indent=2, ensure_ascii=False))
     log.info("old content saved to %s (uploaded with this run)", BACKUP)
     if not execute:
         log.info("[DRY-RUN] nothing written")
         return
     call(s, "POST", "tweaks/template", json={"id": tid, "content": _encode(kind, new)})
     log.info("template %s updated", tid)
-    purge(s)
-    check_home(s)
 
 
 def template_restore(s, execute: bool) -> None:
@@ -490,7 +504,7 @@ def main() -> int:
     ap.add_argument("--allow-new", action="store_true")
     ap.add_argument("--widget-id", default="")
     ap.add_argument("--post-id", type=int, default=0)
-    ap.add_argument("--template-id", type=int, default=0)
+    ap.add_argument("--template-id", default="0", help="one id or several, comma-separated")
     ap.add_argument("--tag", default="")
     ap.add_argument("--match", default="", help="only blocks whose attributes contain this text")
     ap.add_argument("--pattern", default="")
