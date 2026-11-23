@@ -53,7 +53,9 @@ MENU = [
         ("Fundamentals", "cat", "fundamentals", []),
         ("Free AI Courses", "page", "ai-courses", []),
     ]),
-    ("AI for Engineering", "cat", "ai-for-engineering", []),
+    ("AI for Engineering", "cat", "ai-for-engineering", [
+        ("Paid AI Work for Engineers", "page", "ai-work-for-engineers", []),
+    ]),
     ("Calculators", "page", "calculators", [
         ("LCOH Calculator", "page", "lcoh-calculator", []),
         ("Electrolyzer Calculator", "page", "electrolyzer-calculator", []),

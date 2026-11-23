@@ -548,9 +548,136 @@ def draft_post(s, post_id: int, execute: bool, title: str = "") -> None:
     check_home(s)
 
 
+# --- Revenue: consulting link in every article --------------------------------
+
+CONSULT_RX = re.compile(r"(?i)\b(contact|talk to|reach out to|get in touch with)\s+Avoltium\b")
+CTA_LINE = ('<p>Working on a problem like this? <a href="{url}">Talk to Avoltium</a> '
+            "about design, selection or troubleshooting support.</p>\n")
+
+
+def _in_tag_or_link(text: str, pos: int) -> bool:
+    """True when pos sits inside an HTML tag or inside an existing <a>…</a>."""
+    before = text[:pos]
+    if before.rfind("<") > before.rfind(">"):
+        return True
+    return before.lower().rfind("<a ") > before.lower().rfind("</a>")
+
+
+def with_consulting_link(raw: str) -> tuple[str, str]:
+    """Return (new_content, what_changed). Never touches the provenance block."""
+    url = f"{WP_URL}/consulting/"
+    if "/consulting/" in raw:
+        return raw, "already linked"
+    cut = raw.find('<aside class="av-provenance"')
+    body, tail = (raw[:cut], raw[cut:]) if cut >= 0 else (raw, "")
+    hits = [m for m in CONSULT_RX.finditer(body) if not _in_tag_or_link(body, m.start())]
+    if hits:
+        m = hits[-1]
+        return body[:m.start()] + f'<a href="{url}">{m.group(0)}</a>' + body[m.end():] + tail, "linked phrase"
+    return body.rstrip() + "\n" + CTA_LINE.format(url=url) + tail, "added line"
+
+
+def cta_backfill(s, execute: bool) -> None:
+    posts, page = [], 1
+    while True:
+        r = s.get(f"{WP_URL}/wp-json/wp/v2/posts", timeout=90, headers=H,
+                  params={"status": "publish", "per_page": 50, "page": page, "context": "edit",
+                          "_fields": "id,title,content", "_ts": time.time()})
+        if r.status_code == 400 and page > 1:
+            break
+        r.raise_for_status()
+        batch = r.json()
+        posts += batch
+        if len(batch) < 50:
+            break
+        page += 1
+    tally = Counter()
+    for p in posts:
+        new, what = with_consulting_link(p["content"]["raw"])
+        tally[what] += 1
+        title = html.unescape(p["title"]["raw"])[:70]
+        if what == "already linked":
+            continue
+        log.info("  %-14s post %s %s", what, p["id"], title)
+        if execute:
+            u = s.post(f"{WP_URL}/wp-json/wp/v2/posts/{p['id']}", json={"content": new}, timeout=90, headers=H)
+            if u.status_code != 200:
+                raise SystemExit(f"post {p['id']} update failed: HTTP {u.status_code} — {u.text[:200]}")
+    log.info("%d published posts: %s%s", len(posts), dict(tally), "" if execute else " [DRY-RUN]")
+    if execute and (tally["linked phrase"] or tally["added line"]):
+        purge(s)
+        check_home(s)
+
+
+# --- Revenue: paid AI work page with referral links ----------------------------
+
+AI_PAGE_SLUG = "ai-work-for-engineers"
+BOX = "border:1px solid #d6d3cc;border-radius:10px;padding:18px 20px;margin:0 0 16px;background:#fff"
+BTN = ("display:inline-block;padding:10px 18px;border-radius:6px;background:#15171a;color:#fff;"
+       "font-weight:600;text-decoration:none")
+
+
+def ai_work_html() -> str:
+    platforms = json.loads(Path(__file__).with_name("ai_work_platforms.json").read_text())
+    cards = "\n".join(
+        f'<div style="{BOX}"><h3 style="margin:0 0 6px">{html.escape(p["name"])}</h3>'
+        f'<p style="margin:0 0 12px">{html.escape(p["blurb"])}</p>'
+        f'<a href="{html.escape(p["url"])}" target="_blank" rel="sponsored nofollow noopener" '
+        f'style="{BTN}">Join {html.escape(p["name"])} &rarr;</a></div>' for p in platforms)
+    return "\n".join([
+        "<p>AI labs pay experienced engineers to check, grade and write the problems their models learn "
+        "from: pump and piping calculations, heat and mass balances, process design, materials and "
+        "standards questions. The work is remote, contract-based and usually paid in US dollars.</p>",
+        "<h2>Why engineers are in demand</h2>",
+        "<p>General-purpose AI still makes engineering mistakes with units, assumptions and edge cases. "
+        "Labs need people who can spot the error and explain the right method. See "
+        f'<a href="{WP_URL}/2026/11/10/llms-for-engineering-calculations-where-they-fail/">'
+        "LLMs for Engineering Calculations: Where They Fail</a>.</p>",
+        f'<p style="{BOX};background:#f6f5f1"><strong>Referral disclosure:</strong> the Join buttons '
+        "below are Avoltium referral links. If you are accepted or hired through one, Avoltium may "
+        "receive a referral bonus from that platform. You sign up on the platform's own site, in the "
+        "same way as signing up there directly, and it costs you nothing.</p>",
+        "<h2>Platforms</h2>",
+        cards,
+        "<h2>Before you apply</h2>",
+        "<ul><li>Use your real name and real experience. These platforms verify identity and test your "
+        "skills, and a false profile gets removed.</li>"
+        "<li>No genuine platform charges you to apply or to get work. Do not pay anyone who asks.</li>"
+        "<li>Pay, hours and selection are decided by the platform, not by Avoltium.</li>"
+        "<li>Income from these platforms is taxable where you live.</li></ul>",
+        f'<p>More on AI in engineering work: <a href="{WP_URL}/category/ai-for-engineering/">AI for '
+        "Engineering</a>.</p>",
+    ])
+
+
+def ai_work_page(s, execute: bool) -> None:
+    content = ai_work_html()
+    r = s.get(f"{WP_URL}/wp-json/wp/v2/pages", timeout=60, headers=H,
+              params={"slug": AI_PAGE_SLUG, "status": "publish,draft,private", "context": "edit",
+                      "_fields": "id,status,link", "_ts": time.time()})
+    r.raise_for_status()
+    found = r.json()
+    body = {"title": "Paid AI Training Work for Engineers", "slug": AI_PAGE_SLUG,
+            "content": content, "status": "publish",
+            "excerpt": "Remote AI training work for engineers, paid in US dollars: Mercor, Alignerr, "
+                       "micro1, Ethos and Handshake AI, with referral links disclosed."}
+    log.info("page %s: %s; %d chars of content", AI_PAGE_SLUG,
+             f"exists (id {found[0]['id']}, {found[0]['status']})" if found else "new", len(content))
+    if not execute:
+        log.info("[DRY-RUN] nothing written")
+        return
+    url = f"{WP_URL}/wp-json/wp/v2/pages" + (f"/{found[0]['id']}" if found else "")
+    u = s.post(url, json=body, timeout=90, headers=H)
+    if u.status_code not in (200, 201):
+        raise SystemExit(f"page write failed: HTTP {u.status_code} — {u.text[:200]}")
+    log.info("page live: %s", u.json().get("link"))
+    purge(s)
+    check_home(s)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
@@ -564,7 +691,7 @@ def main() -> int:
     a = ap.parse_args()
 
     s = session()
-    if a.action not in ("homepage_weather", "draft_post", "feature_posts"):
+    if a.action not in ("homepage_weather", "draft_post", "feature_posts", "cta_backfill", "ai_work_page"):
         install_snippet(s.auth)
 
     if a.action == "probe":
@@ -601,6 +728,10 @@ def main() -> int:
         homepage_weather(s, a.execute)
     elif a.action == "draft_post":
         draft_post(s, a.post_id, a.execute, title=a.match)
+    elif a.action == "cta_backfill":
+        cta_backfill(s, a.execute)
+    elif a.action == "ai_work_page":
+        ai_work_page(s, a.execute)
     elif a.action == "feature_posts":
         feature_posts(s, [t for t in a.match.split("|") if t.strip()], a.execute)
     return 0
