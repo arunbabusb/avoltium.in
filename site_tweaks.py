@@ -902,9 +902,35 @@ def snippet_install(s, spec: dict) -> None:
             raise SystemExit(f"{u} did not load after the change — switch the snippet off")
 
 
+def page_upsert(s, spec: dict) -> None:
+    """Create or update one page from a file in this repo, then set its Rank Math description."""
+    content = Path(__file__).parent.joinpath(spec["file"]).read_text()
+    r = s.get(f"{WP_URL}/wp-json/wp/v2/pages", timeout=60, headers=H,
+              params={"slug": spec["slug"], "status": "publish,draft,private", "context": "edit",
+                      "_fields": "id,status,link", "_ts": time.time()})
+    r.raise_for_status()
+    found = r.json()
+    body = {"title": spec["title"], "slug": spec["slug"], "content": content, "status": "publish"}
+    url = f"{WP_URL}/wp-json/wp/v2/pages" + (f"/{found[0]['id']}" if found else "")
+    u = s.post(url, json=body, timeout=120, headers=H)
+    if u.status_code not in (200, 201):
+        raise SystemExit(f"page write failed: HTTP {u.status_code} — {u.text[:200]}")
+    pid, link = u.json()["id"], u.json()["link"]
+    log.info("page %s %s: id %s, %s", spec["slug"], "updated" if found else "created", pid, link)
+    if spec.get("description"):
+        res = call(s, "POST", "tweaks/meta", json={"id": pid, "meta": {"rank_math_description": spec["description"]}})
+        log.info("Rank Math description set (old: %r)", res["old"].get("rank_math_description"))
+    purge(s)
+    check_home(s)
+    time.sleep(3)
+    rr = requests.get(link, params={"_ts": time.time()}, timeout=60, headers=H)
+    log.info("page check: HTTP %s, marker %s", rr.status_code,
+             "present" if spec.get("marker", "") in rr.text else "MISSING")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet", "page_upsert"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
@@ -958,6 +984,9 @@ def main() -> int:
     elif a.action == "template_replace":
         spec = json.loads(a.set_json or "{}")
         template_replace(s, a.template_id, a.tag, spec["from"], spec["to"], a.execute)
+    elif a.action == "page_upsert":
+        install_snippet(s.auth)
+        page_upsert(s, json.loads(a.set_json or "{}"))
     elif a.action == "snippet":
         snippet_install(s, json.loads(a.set_json or "{}"))
     elif a.action == "rm_titles":

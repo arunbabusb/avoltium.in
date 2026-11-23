@@ -1,0 +1,108 @@
+<!-- wp:html -->
+<div id="avc-pump" class="avc">
+<style>
+.avc{--ink:#15171A;--ink2:#1B1E22;--line:#2F343A;--txt:#F5F3EE;--mut:#B9BEC4;--volt:#C8F04A;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--ink);color:var(--txt);border-radius:14px;padding:28px 24px;max-width:980px;margin:8px auto 28px;line-height:1.5}
+.avc *{box-sizing:border-box}
+.avc .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--volt);margin:0 0 6px}
+.avc h2{font-size:26px;line-height:1.2;margin:0 0 6px;color:var(--txt)}
+.avc p.sub{color:var(--mut);margin:0 0 22px;font-size:15px}
+.avc .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.avc .f{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc label{display:block;font-size:13px;font-weight:600;color:var(--txt);margin:0 0 8px}
+.avc .row{display:flex;gap:8px}
+.avc input,.avc select{width:100%;min-height:44px;background:#0F1113;color:var(--txt);border:1px solid #4A5058;border-radius:6px;padding:8px 10px;font-size:16px}
+.avc select.u{width:auto;min-width:96px}
+.avc input:focus,.avc select:focus{outline:2px solid var(--volt);outline-offset:1px}
+.avc .hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.avc .out{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.avc .r{background:#0F1113;border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc .r.main{border-color:var(--volt)}
+.avc .r span{display:block;font-size:12px;color:var(--mut);font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.avc .r b{display:block;font-size:26px;line-height:1.2;margin-top:4px;color:var(--txt)}
+.avc .r.main b{color:var(--volt)}
+.avc .note{margin:16px 0 0;font-size:13px;color:var(--mut)}
+</style>
+<p class="k">CALCULATOR · PUMPS</p>
+<h2>Pump power and motor size</h2>
+<p class="sub">Hydraulic power, shaft power, electrical input and a standard IEC motor size from flow, head and efficiency. Results update as you type.</p>
+<div class="grid">
+<div class="f"><label for="pp-q">Flow rate</label><div class="row"><input id="pp-q" type="number" inputmode="decimal" min="0" step="any" value="100"><select id="pp-qu" class="u" aria-label="Flow unit"><option value="m3h">m³/h</option><option value="ls">L/s</option><option value="gpm">US gpm</option></select></div></div>
+<div class="f"><label for="pp-h">Total head</label><div class="row"><input id="pp-h" type="number" inputmode="decimal" min="0" step="any" value="50"><select id="pp-hu" class="u" aria-label="Head unit"><option value="m">m</option><option value="ft">ft</option></select></div><p class="hint">Total dynamic head at the duty point.</p></div>
+<div class="f"><label for="pp-rho">Liquid density (kg/m³)</label><input id="pp-rho" type="number" inputmode="decimal" min="1" step="any" value="998"><p class="hint">Water at 20 °C: 998. Seawater: about 1025.</p></div>
+<div class="f"><label for="pp-ep">Pump efficiency (%)</label><input id="pp-ep" type="number" inputmode="decimal" min="1" max="100" step="any" value="70"><p class="hint">Read it from the pump curve at the duty point.</p></div>
+<div class="f"><label for="pp-em">Motor efficiency (%)</label><input id="pp-em" type="number" inputmode="decimal" min="1" max="100" step="any" value="93"></div>
+<div class="f"><label for="pp-mg">Motor margin</label><select id="pp-mg"><option value="api">API 610 style (25% / 15% / 10%)</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="0">None</option></select><p class="hint">API 610 style: 25% up to 22 kW, 15% from 22 to 55 kW, 10% above 55 kW of shaft power.</p></div>
+<div class="f"><label for="pp-hr">Operating hours per year</label><input id="pp-hr" type="number" inputmode="decimal" min="0" max="8784" step="any" value="8000"></div>
+<div class="f"><label for="pp-c">Electricity price (per kWh)</label><input id="pp-c" type="number" inputmode="decimal" min="0" step="any" value="0.10"><p class="hint">Any currency; the cost result uses the same one.</p></div>
+</div>
+<div class="out" aria-live="polite">
+<div class="r"><span>HYDRAULIC POWER</span><b id="pp-ph">–</b></div>
+<div class="r"><span>SHAFT POWER</span><b id="pp-ps">–</b></div>
+<div class="r"><span>ELECTRICAL INPUT</span><b id="pp-pe">–</b></div>
+<div class="r main"><span>SUGGESTED MOTOR (IEC)</span><b id="pp-m">–</b></div>
+<div class="r"><span>ENERGY PER YEAR</span><b id="pp-en">–</b></div>
+<div class="r"><span>ENERGY COST PER YEAR</span><b id="pp-co">–</b></div>
+</div>
+<p class="note" id="pp-msg">Preliminary sizing only. Confirm against the pump curve, the motor data sheet and your project specification.</p>
+<script>
+(function(){
+  var IEC=[0.37,0.55,0.75,1.1,1.5,2.2,3,4,5.5,7.5,11,15,18.5,22,30,37,45,55,75,90,110,132,160,200,250,315,355,400,450,500,560,630,710,800,900,1000];
+  function v(id){var x=parseFloat(document.getElementById(id).value);return isFinite(x)?x:NaN;}
+  function f(x,d){return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});}
+  function calc(){
+    var q=v('pp-q'),h=v('pp-h'),rho=v('pp-rho'),ep=v('pp-ep')/100,em=v('pp-em')/100,hr=v('pp-hr'),c=v('pp-c');
+    var qu=document.getElementById('pp-qu').value,hu=document.getElementById('pp-hu').value,mg=document.getElementById('pp-mg').value;
+    var ids=['pp-ph','pp-ps','pp-pe','pp-m','pp-en','pp-co'];
+    if(!(q>0&&h>0&&rho>0&&ep>0&&ep<=1&&em>0&&em<=1)){ids.forEach(function(i){document.getElementById(i).textContent='–';});return;}
+    var qs=qu==='m3h'?q/3600:(qu==='ls'?q/1000:q*6.30902e-5);
+    var hm=hu==='m'?h:h*0.3048;
+    var ph=rho*9.80665*qs*hm/1000, ps=ph/ep, pe=ps/em;
+    var m=mg==='api'?(ps<=22?0.25:(ps<=55?0.15:0.10)):parseFloat(mg)/100;
+    var need=ps*(1+m), motor=null;
+    for(var i=0;i<IEC.length;i++){if(IEC[i]>=need-1e-9){motor=IEC[i];break;}}
+    document.getElementById('pp-ph').textContent=f(ph,2)+' kW';
+    document.getElementById('pp-ps').textContent=f(ps,2)+' kW';
+    document.getElementById('pp-pe').textContent=f(pe,2)+' kW';
+    document.getElementById('pp-m').textContent=motor?(f(motor,motor<10?2:0).replace(/\.00$/,'')+' kW'):'over 1,000 kW';
+    var en=pe*(hr>0?hr:0);
+    document.getElementById('pp-en').textContent=f(en,0)+' kWh';
+    document.getElementById('pp-co').textContent=c>=0?f(en*c,0):'–';
+  }
+  document.querySelectorAll('#avc-pump input,#avc-pump select').forEach(function(e){e.addEventListener('input',calc);e.addEventListener('change',calc);});
+  calc();
+})();
+</script>
+</div>
+<!-- /wp:html -->
+
+<h2>How the calculator works</h2>
+<p>The pump adds energy to the liquid. That useful energy per second is the <strong>hydraulic power</strong>. The pump and motor lose some energy on the way, so the shaft power and the electrical input are higher.</p>
+<ul>
+<li><strong>Hydraulic power:</strong> P<sub>h</sub> = ρ × g × Q × H, with ρ in kg/m³, g = 9.80665 m/s², Q in m³/s and H in m. Divide by 1,000 for kW.</li>
+<li><strong>Shaft (brake) power:</strong> P<sub>s</sub> = P<sub>h</sub> / η<sub>pump</sub></li>
+<li><strong>Electrical input:</strong> P<sub>e</sub> = P<sub>s</sub> / η<sub>motor</sub></li>
+<li><strong>Motor size:</strong> the next standard IEC rating at or above P<sub>s</sub> × (1 + margin).</li>
+</ul>
+
+<h2>Worked example</h2>
+<p>Water at 20 °C (ρ = 998 kg/m³), 100 m³/h against 50 m of head, pump efficiency 70%, motor efficiency 93%:</p>
+<table>
+<thead><tr><th>Step</th><th>Calculation</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Flow in m³/s</td><td>100 / 3,600</td><td>0.02778 m³/s</td></tr>
+<tr><td>Hydraulic power</td><td>998 × 9.80665 × 0.02778 × 50 / 1,000</td><td>13.59 kW</td></tr>
+<tr><td>Shaft power</td><td>13.59 / 0.70</td><td>19.42 kW</td></tr>
+<tr><td>Electrical input</td><td>19.42 / 0.93</td><td>20.88 kW</td></tr>
+<tr><td>Motor (API 610 style, 25% below 22 kW)</td><td>19.42 × 1.25 = 24.3 kW → next IEC size</td><td>30 kW</td></tr>
+</tbody>
+</table>
+
+<h2>Things that change the answer</h2>
+<ul>
+<li><strong>Run-out:</strong> a centrifugal pump that runs further right on its curve can need more power than at the duty point. Size the motor for the highest flow the system allows, not only the rated point.</li>
+<li><strong>Viscous liquids:</strong> efficiency falls and power rises with viscosity. Correct the water curve before using this calculator.</li>
+<li><strong>Specific gravity:</strong> power scales directly with density. A pump tested on water needs a bigger motor on a heavier liquid.</li>
+<li><strong>Project rules:</strong> many specifications set their own motor margins. Use theirs where they differ.</li>
+</ul>
+<p>Related guide: <a href="https://www.avoltium.in/2026/11/20/npsh-explained-how-to-avoid-pump-cavitation/">NPSH Explained: How to Avoid Pump Cavitation</a>.</p>
+<p>Need a second opinion on a pump selection? <a href="https://www.avoltium.in/consulting/">Talk to Avoltium</a> about a one-hour expert call.</p>
