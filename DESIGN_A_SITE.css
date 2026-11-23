@@ -63,14 +63,21 @@
 .tdb_category_sibling_categories a:hover { background: var(--av-volt) !important; color: #15171A !important; }
 
 /* About, Consulting and other info pages built with .avx */
-.avx { --ink: #15171A; --mut: #4A4F56; --acc: #15171A; --acc2: #15171A; --bg: #F5F3EE; }
-.avx .hero { background: #15171A !important; }
-.avx .eyebrow { color: var(--av-volt) !important; }
-.avx .hero p { color: #B9BEC4 !important; }
-.avx .btn.p { background: var(--av-volt) !important; color: #15171A !important; }
-.avx .btn.p:hover { background: #B8E23A !important; }
-.avx .btn.s { background: transparent !important; border-color: #4A5058 !important; }
-.avx .card.ai { border-top-color: #9BC23A !important; }
-.avx .tag { color: #4A6200 !important; }
-.avx .cta p { color: #B9BEC4 !important; }
+body .avx { --ink: #15171A; --mut: #4A4F56; --acc: #15171A; --acc2: #15171A; --bg: #F5F3EE; }
+body .avx .hero { background: #15171A !important; }
+body .avx .eyebrow { color: var(--av-volt) !important; }
+body .avx .hero p { color: #B9BEC4 !important; }
+body .avx .btn.p { background: var(--av-volt) !important; color: #15171A !important; }
+body .avx .btn.p:hover { background: #B8E23A !important; }
+body .avx .btn.s { background: transparent !important; border-color: #4A5058 !important; }
+body .avx .card.ai { border-top-color: #9BC23A !important; }
+body .avx .tag { color: #4A6200 !important; }
+body .avx .cta p { color: #B9BEC4 !important; }
 .av-next a[href*="consulting"], .av-next a[href*="contact"] { background: #15171A !important; color: #F5F3EE !important; }
+
+/* Menu underline (tagDiv draws it as a:after, #005689): thin lime line; never a full blue block */
+.tdb_header_menu .tdb-menu > li > a:after, .tdb-menu-items-dropdown .td-subcat-more:after { background-color: var(--av-volt) !important; }
+.tdb_header_menu .tdb-menu > li.current-menu-item > a:after, .tdb_header_menu .tdb-menu > li.current-menu-ancestor > a:after,
+.tdb_header_menu .tdb-menu > li.current-menu-parent > a:after, .tdb_header_menu .tdb-menu > li.current-category-ancestor > a:after {
+  height: 3px !important; top: auto !important; bottom: 0 !important; width: 100% !important; }
+.tdb-menu ul .tdb-normal-menu > a .tdb-menu-item-text:after, .td-pulldown-filter-list li > a .tdb-menu-item-text:after { background-color: #15171A !important; }
