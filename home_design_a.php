@@ -196,11 +196,14 @@ CSS
 </div></div></section>
 
 <section class="sec dark" id="av-tools"><div class="w">
-<div class="sec-head"><div><p class="mono kicker">03 · FREE TOOLS</p><h2>Run the numbers before you call.</h2></div><a class="more" href="<?php echo esc_url($home . 'calculators/'); ?>">All calculators</a></div>
+<div class="sec-head"><div><p class="mono kicker">03 · FREE TOOLS</p><h2>Run the numbers before you call.</h2></div><a class="more" href="<?php echo esc_url($home . 'calculators/'); ?>">All 10 calculators</a></div>
 <div class="grid">
 <a class="tool" href="<?php echo esc_url($home . 'lcoh-calculator/'); ?>"><span class="mono">LCOH · COST PER KG</span><b>LCOH calculator</b><span class="d">Levelised cost of hydrogen from power price, capacity factor and plant cost.</span><span class="go">Open calculator →</span></a>
 <a class="tool" href="<?php echo esc_url($home . 'electrolyzer-calculator/'); ?>"><span class="mono">STACK · POWER · OUTPUT</span><b>Electrolyser calculator</b><span class="d">Electrolyser power and hydrogen production for your plant.</span><span class="go">Open calculator →</span></a>
 <a class="tool" href="<?php echo esc_url($home . 'water-consumption-treatment-calculator/'); ?>"><span class="mono">WATER · TREATMENT</span><b>Water consumption &amp; treatment</b><span class="d">How much water an electrolyser plant needs and how it must be treated.</span><span class="go">Open calculator →</span></a>
+<a class="tool" href="<?php echo esc_url($home . 'hydrogen-storage-calculator/'); ?>"><span class="mono">H₂ · STORAGE · KG</span><b>Hydrogen storage</b><span class="d">Kilograms of hydrogen in a vessel or cylinder bank, with real-gas density.</span><span class="go">Open calculator →</span></a>
+<a class="tool" href="<?php echo esc_url($home . 'pump-power-calculator/'); ?>"><span class="mono">PUMPS · POWER · MOTOR</span><b>Pump power</b><span class="d">Shaft power, electrical input and IEC motor size from flow and head.</span><span class="go">Open calculator →</span></a>
+<a class="tool" href="<?php echo esc_url($home . 'npsh-calculator/'); ?>"><span class="mono">PUMPS · CAVITATION</span><b>NPSH available</b><span class="d">NPSH available and margin, with water properties built in.</span><span class="go">Open calculator →</span></a>
 </div></div></section>
 
 <section class="sec" id="av-guides"><div class="w">

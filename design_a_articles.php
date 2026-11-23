@@ -18,11 +18,38 @@ add_filter('the_content', function ($html) {
           . '<p>One hour with Arun Babu on your drawing, datasheet or failure. You leave with a clear next step.</p>'
           . '<a class="av-a-btn" href="' . esc_url($home . 'consulting/') . '">Book an expert call →</a></aside>';
 
-    $tools = '<aside class="av-a-tools" aria-label="Free calculators"><p class="av-a-mono">FREE ENGINEERING CALCULATORS</p><div>'
-           . '<a href="' . esc_url($home . 'lcoh-calculator/') . '">LCOH calculator</a>'
-           . '<a href="' . esc_url($home . 'electrolyzer-calculator/') . '">Electrolyser calculator</a>'
-           . '<a href="' . esc_url($home . 'water-consumption-treatment-calculator/') . '">Water consumption &amp; treatment</a>'
-           . '<a href="' . esc_url($home . 'calculators/') . '">All calculators →</a></div></aside>';
+    // Calculators that fit this article: title words count five times, body words once.
+    $calcs = [
+        ['pump-power-calculator/', 'Pump power', ['pump']],
+        ['npsh-calculator/', 'NPSH', ['npsh', 'cavitation', 'suction']],
+        ['pump-affinity-laws-calculator/', 'Pump affinity laws', ['vfd', 'variable speed', 'affinity', 'impeller trim']],
+        ['pipe-pressure-drop-calculator/', 'Pipe pressure drop', ['pressure drop', 'piping', 'pipeline', 'friction loss']],
+        ['valve-cv-calculator/', 'Control valve Cv', ['control valve', 'valve sizing', 'cv ']],
+        ['ro-recovery-calculator/', 'RO recovery', ['reverse osmosis', 'desalination', 'permeate', 'demineral']],
+        ['water-consumption-treatment-calculator/', 'Electrolyser water', ['water treatment', 'water consumption', 'feed water', 'feedwater']],
+        ['hydrogen-storage-calculator/', 'Hydrogen storage', ['storage', 'cylinder', 'refuel', 'compressor', 'tube trailer']],
+        ['lcoh-calculator/', 'LCOH', ['lcoh', 'levelised', 'levelized', 'cost of hydrogen']],
+        ['electrolyzer-calculator/', 'Electrolyser', ['electrolyser', 'electrolyzer', 'electrolysis']],
+    ];
+    $title = strtolower(get_the_title());
+    $body = strtolower(wp_strip_all_tags($html));
+    $scored = [];
+    foreach ($calcs as $i => $c) {
+        $score = 0;
+        foreach ($c[2] as $w) { $score += 5 * substr_count($title, $w) + substr_count($body, $w); }
+        if ($score >= 3) { $scored[$i] = $score; }
+    }
+    arsort($scored);
+    $pick = array_slice(array_keys($scored), 0, 4);
+    foreach ([8, 9, 7] as $fill) {
+        if (count($pick) >= 3) { break; }
+        if (!in_array($fill, $pick, true)) { $pick[] = $fill; }
+    }
+    $tools = '<aside class="av-a-tools" aria-label="Free calculators"><p class="av-a-mono">FREE ENGINEERING CALCULATORS</p><div>';
+    foreach ($pick as $i) {
+        $tools .= '<a href="' . esc_url($home . $calcs[$i][0]) . '">' . esc_html($calcs[$i][1]) . ' calculator</a>';
+    }
+    $tools .= '<a href="' . esc_url($home . 'calculators/') . '">All calculators →</a></div></aside>';
 
     // 1. Expert-call card: after the Key points list, else after the third paragraph.
     $placed = false;
