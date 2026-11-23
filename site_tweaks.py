@@ -783,9 +783,31 @@ def home_live(s, design: str) -> None:
     log.info("live homepage shows design A: %s", 'id="av-home"' in r.text)
 
 
+# --- Design A colours, site-wide (one switch-off-able snippet) -----------------
+
+SITE_A_SNIPPET = "Avoltium design A colours (switch off to restore navy)"
+
+
+def site_colours_install(s) -> None:
+    css = Path(__file__).with_name("DESIGN_A_SITE.css").read_text()
+    code = ("add_action('wp_head', function () {\n    echo <<<'AVACSS'\n<style id=\"av-design-a-site\">\n"
+            + css + "\n</style>\nAVACSS;\n}, 140);\n")
+    listing = requests.get(CS, auth=s.auth, timeout=60, headers=H, params={"_ts": time.time()}).json()
+    existing = next((x for x in listing if x.get("name") == SITE_A_SNIPPET), None)
+    payload = {"name": SITE_A_SNIPPET, "desc": "Graphite & Volt colours over the readability snippet.",
+               "code": code, "scope": "front-end", "priority": 10, "active": True}
+    r = (requests.put(f"{CS}/{existing['id']}", auth=s.auth, json=payload, timeout=120, headers=H)
+         if existing else requests.post(CS, auth=s.auth, json=payload, timeout=120, headers=H))
+    if r.status_code not in (200, 201):
+        raise SystemExit(f"colour snippet install failed: HTTP {r.status_code} — {r.text[:300]}")
+    log.info("colour snippet %s (id %s)", "refreshed" if existing else "installed", r.json().get("id"))
+    purge(s)
+    check_home(s)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
@@ -799,7 +821,7 @@ def main() -> int:
     a = ap.parse_args()
 
     s = session()
-    if a.action not in ("homepage_weather", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "excerpt_fix", "home_install"):
+    if a.action not in ("homepage_weather", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "excerpt_fix", "home_install", "site_colours"):
         install_snippet(s.auth)
 
     if a.action == "probe":
@@ -836,6 +858,8 @@ def main() -> int:
         homepage_weather(s, a.execute)
     elif a.action == "draft_post":
         draft_post(s, a.post_id, a.execute, title=a.match)
+    elif a.action == "site_colours":
+        site_colours_install(s)
     elif a.action == "home_install":
         home_install(s)
     elif a.action == "home_live":
