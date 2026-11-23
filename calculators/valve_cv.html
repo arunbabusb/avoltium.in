@@ -1,0 +1,86 @@
+<!-- wp:html -->
+<div id="avc-cv" class="avc">
+<style>
+.avc{--ink:#15171A;--ink2:#1B1E22;--line:#2F343A;--txt:#F5F3EE;--mut:#B9BEC4;--volt:#C8F04A;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--ink);color:var(--txt);border-radius:14px;padding:28px 24px;max-width:980px;margin:8px auto 28px;line-height:1.5}
+.avc *{box-sizing:border-box}
+.avc .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--volt);margin:0 0 6px}
+.avc h2{font-size:26px;line-height:1.2;margin:0 0 6px;color:var(--txt)}
+.avc p.sub{color:var(--mut);margin:0 0 22px;font-size:15px}
+.avc .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.avc .f{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc label{display:block;font-size:13px;font-weight:600;color:var(--txt);margin:0 0 8px}
+.avc .row{display:flex;gap:8px}
+.avc input,.avc select{width:100%;min-height:44px;background:#0F1113;color:var(--txt);border:1px solid #4A5058;border-radius:6px;padding:8px 10px;font-size:16px}
+.avc select.u{width:auto;min-width:96px}
+.avc input:focus,.avc select:focus{outline:2px solid var(--volt);outline-offset:1px}
+.avc .hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.avc .out{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.avc .r{background:#0F1113;border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc .r.main{border-color:var(--volt)}
+.avc .r span{display:block;font-size:12px;color:var(--mut);font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.avc .r b{display:block;font-size:26px;line-height:1.2;margin-top:4px;color:var(--txt)}
+.avc .r.main b{color:var(--volt)}
+.avc .note{margin:16px 0 0;font-size:13px;color:var(--mut)}
+</style>
+<p class="k">CALCULATOR · VALVES</p>
+<h2>Control valve Cv and Kv for liquids</h2>
+<p class="sub">Required flow coefficient for a liquid duty, with a choked-flow and flashing check, using the IEC 60534-2-1 liquid equations. Results update as you type.</p>
+<div class="grid">
+<div class="f"><label for="cv-liq">Liquid</label><select id="cv-liq"><option value="water">Water (properties from temperature)</option><option value="other">Other liquid (enter properties)</option></select></div>
+<div class="f"><label for="cv-t">Liquid temperature (°C)</label><input id="cv-t" type="number" inputmode="decimal" step="any" value="20"><p class="hint">Water: 0 to 150 °C.</p></div>
+<div class="f"><label for="cv-rho">Density (kg/m³)</label><input id="cv-rho" type="number" inputmode="decimal" min="1" step="any" value="998.2"><p class="hint">Filled in for water.</p></div>
+<div class="f"><label for="cv-pv">Vapour pressure (bar abs)</label><input id="cv-pv" type="number" inputmode="decimal" min="0" step="any" value="0.0234"><p class="hint">At the inlet temperature. Filled in for water.</p></div>
+<div class="f"><label for="cv-pc">Critical pressure (bar abs)</label><input id="cv-pc" type="number" inputmode="decimal" min="0" step="any" value="220.64"><p class="hint">Water: 220.64. Used only for the choked-flow limit.</p></div>
+<div class="f"><label for="cv-q">Flow rate</label><div class="row"><input id="cv-q" type="number" inputmode="decimal" min="0" step="any" value="50"><select id="cv-qu" class="u" aria-label="Flow unit"><option value="m3h">m³/h</option><option value="ls">L/s</option><option value="gpm">US gpm</option></select></div><p class="hint">Check the maximum, normal and minimum flows in turn.</p></div>
+<div class="f"><label for="cv-pu">Pressure unit</label><select id="cv-pu"><option value="barg">bar g</option><option value="bara">bar abs</option><option value="kpa">kPa abs</option><option value="psig">psig</option><option value="psia">psia</option></select><p class="hint">Gauge units assume sea-level air pressure.</p></div>
+<div class="f"><label for="cv-p1">Inlet pressure</label><input id="cv-p1" type="number" inputmode="decimal" step="any" value="6"></div>
+<div class="f"><label for="cv-p2">Outlet pressure</label><input id="cv-p2" type="number" inputmode="decimal" step="any" value="4"></div>
+<div class="f"><label for="cv-fl">Liquid pressure recovery factor, F<sub>L</sub></label><input id="cv-fl" type="number" inputmode="decimal" min="0" max="1" step="any" value="0.9"><p class="hint">From the vendor. Globe valves are often about 0.9; ball and butterfly valves lower, often about 0.55 to 0.75.</p></div>
+<div class="f"><label for="cv-r">Rated Cv of a candidate valve (optional)</label><input id="cv-r" type="number" inputmode="decimal" min="0" step="any" value="63"><p class="hint">Full-open Cv from the vendor's table. Leave empty to skip.</p></div>
+</div>
+<div class="out" aria-live="polite">
+<div class="r main"><span>REQUIRED CV (US)</span><b id="cv-cv">–</b></div>
+<div class="r"><span>REQUIRED KV (METRIC)</span><b id="cv-kv">–</b></div>
+<div class="r"><span>PRESSURE DROP</span><b id="cv-dp">–</b></div>
+<div class="r"><span>CHOKED-FLOW LIMIT</span><b id="cv-max">–</b></div>
+<div class="r"><span>FLOW CONDITION</span><b id="cv-st">–</b></div>
+<div class="r"><span>SHARE OF RATED CV</span><b id="cv-use">–</b></div>
+</div>
+<p class="note" id="cv-msg">Valve the same size as the pipe (no reducers). Preliminary sizing only; confirm with the vendor's sizing program.</p>
+</div>
+<!-- /wp:html -->
+
+<h2>How the calculator works</h2>
+<p>A valve's flow coefficient says how much liquid it passes for a given pressure drop. <strong>Kv</strong> is the flow of water in m³/h at 1 bar drop; <strong>Cv</strong> is the flow of water in US gallons per minute at 1 psi drop. Cv = 1.156 × Kv.</p>
+<ul>
+<li><strong>Required Kv:</strong> Kv = Q × √(SG / Δp), with Q in m³/h, Δp in bar and SG the liquid density divided by that of water at 15 °C (999.1 kg/m³).</li>
+<li><strong>Choked-flow limit:</strong> Δp<sub>max</sub> = F<sub>L</sub>² × (P<sub>1</sub> − F<sub>F</sub> × P<sub>v</sub>), with F<sub>F</sub> = 0.96 − 0.28 × √(P<sub>v</sub> / P<sub>c</sub>). Beyond this drop, more pressure drop gives no more flow.</li>
+<li><strong>Sizing drop:</strong> the smaller of the actual drop and Δp<sub>max</sub>.</li>
+<li><strong>Flashing:</strong> if the outlet pressure is below the vapour pressure, part of the liquid stays as vapour after the valve.</li>
+</ul>
+<p>The calculator assumes the valve is the same size as the pipe. Reducers on each side add a piping geometry factor F<sub>P</sub> below 1, which the vendor's program will include.</p>
+
+<h2>Worked example</h2>
+<p>Water at 20 °C, 50 m³/h, inlet 6 bar g, outlet 4 bar g, a globe valve with F<sub>L</sub> = 0.9 and a rated Cv of 63:</p>
+<table>
+<thead><tr><th>Step</th><th>Calculation</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Pressures</td><td>P<sub>1</sub> = 7.013 bar abs, P<sub>2</sub> = 5.013 bar abs, Δp = 2.0 bar</td><td>–</td></tr>
+<tr><td>Relative density</td><td>998.2 / 999.1</td><td>0.999</td></tr>
+<tr><td>Choked-flow limit</td><td>0.9² × (7.013 − 0.957 × 0.023)</td><td>5.66 bar (not choked)</td></tr>
+<tr><td>Required Kv</td><td>50 × √(0.999 / 2.0)</td><td>35.3</td></tr>
+<tr><td>Required Cv</td><td>1.156 × 35.3</td><td>40.9</td></tr>
+<tr><td>Share of rated Cv</td><td>40.9 / 63</td><td>65%</td></tr>
+</tbody>
+</table>
+<p>Check: 100 US gpm of water across 25 psi gives Cv = 100 × √(1 / 25) = 20, and the calculator returns 20.0 for that case.</p>
+
+<h2>Things that change the answer</h2>
+<ul>
+<li><strong>The whole flow range:</strong> size at maximum flow and check that minimum flow still sits well above the bottom of the valve's travel.</li>
+<li><strong>Hot water and light liquids:</strong> high vapour pressure lowers the choked-flow limit. Water at 90 °C across a 2.8 bar drop is already choked with F<sub>L</sub> = 0.9.</li>
+<li><strong>Cavitation:</strong> damage can begin before flow chokes. For large drops on hot or volatile liquids, ask for the vendor's cavitation assessment.</li>
+<li><strong>Viscous liquids:</strong> at low Reynolds numbers the valve passes less than the formula says. IEC 60534-2-1 adds a correction for this.</li>
+</ul>
+<p>Related tools: <a href="https://www.avoltium.in/pipe-pressure-drop-calculator/">Pipe Pressure Drop Calculator</a> and <a href="https://www.avoltium.in/pump-power-calculator/">Pump Power Calculator</a>.</p>
+<p>Need a second opinion on a valve selection? <a href="https://www.avoltium.in/consulting/">Talk to Avoltium</a> about a one-hour expert call.</p>
