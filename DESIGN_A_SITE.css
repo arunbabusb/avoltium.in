@@ -85,9 +85,12 @@ body .avx .cta p { color: #B9BEC4 !important; }
 /* Small kicker above page headings, and links in page text */
 body .avx .hero p.eyebrow { color: var(--av-volt) !important; }
 :root { --td_theme_color: #15171A; }
-.td-page-content a:not(.btn):not([class*="av-a-"]), .td-page-content a:not(.btn):visited {
+.td-page-content a:not(.btn):not([class*="av-a-"]):not([style*="background"]) {
   color: #15171A !important; text-decoration: underline; text-decoration-color: #9BC23A; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
 /* Info pages and calculators: use the full width (their sidebar is empty) */
 body.page:not(.home) .td-pb-row > .td-main-content.td-pb-span8 { width: 100% !important; float: none !important; }
 body.page:not(.home) .td-pb-row > .td-main-sidebar { display: none !important; }
+
+.td-page-content a[style*="background"] { color: #F5F3EE !important; text-decoration: none !important; }
+.td-page-content a[style*="background"]:hover { background: #C8F04A !important; color: #15171A !important; }
