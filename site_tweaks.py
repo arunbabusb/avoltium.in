@@ -749,9 +749,43 @@ def excerpt_fix(s, execute: bool) -> None:
         purge(s)
 
 
+# --- Design A homepage (one switch-off-able snippet) ---------------------------
+
+HOME_SNIPPET = "Avoltium homepage design A (switch off to restore the old homepage)"
+
+
+def home_install(s) -> None:
+    """Install or refresh the homepage snippet. Changes nothing for visitors until home_live."""
+    code = Path(__file__).with_name("home_design_a.php").read_text()
+    listing = requests.get(CS, auth=s.auth, timeout=60, headers=H, params={"_ts": time.time()}).json()
+    existing = next((x for x in listing if x.get("name") == HOME_SNIPPET), None)
+    payload = {"name": HOME_SNIPPET, "desc": "New homepage. Preview: /?av_preview=a. Live only after site_tweaks home_live.",
+               "code": code, "scope": "global", "priority": 10, "active": True}
+    r = (requests.put(f"{CS}/{existing['id']}", auth=s.auth, json=payload, timeout=120, headers=H)
+         if existing else requests.post(CS, auth=s.auth, json=payload, timeout=120, headers=H))
+    if r.status_code not in (200, 201):
+        raise SystemExit(f"homepage snippet install failed: HTTP {r.status_code} — {r.text[:300]}")
+    log.info("homepage snippet %s (id %s, active %s)", "refreshed" if existing else "installed",
+             r.json().get("id"), r.json().get("active"))
+    purge(s)
+    check_home(s)
+    time.sleep(4)
+    pv = requests.get(f"{WP_URL}/", params={"av_preview": "a", "_ts": time.time()}, timeout=60, headers=H)
+    log.info("preview /?av_preview=a: HTTP %s, new homepage %s", pv.status_code,
+             "present" if 'id="av-home"' in pv.text else "MISSING")
+
+
+def home_live(s, design: str) -> None:
+    res = call(s, "POST", "home-design", json={"design": design})
+    log.info("homepage design: %s -> %s", res["old"] or "theme", res["now"] or "theme")
+    check_home(s)
+    r = requests.get(f"{WP_URL}/", params={"_ts": time.time()}, timeout=60, headers=H)
+    log.info("live homepage shows design A: %s", 'id="av-home"' in r.text)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
@@ -765,7 +799,7 @@ def main() -> int:
     a = ap.parse_args()
 
     s = session()
-    if a.action not in ("homepage_weather", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "excerpt_fix"):
+    if a.action not in ("homepage_weather", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "excerpt_fix", "home_install"):
         install_snippet(s.auth)
 
     if a.action == "probe":
@@ -802,6 +836,10 @@ def main() -> int:
         homepage_weather(s, a.execute)
     elif a.action == "draft_post":
         draft_post(s, a.post_id, a.execute, title=a.match)
+    elif a.action == "home_install":
+        home_install(s)
+    elif a.action == "home_live":
+        home_live(s, json.loads(a.set_json or "{}").get("design", ""))
     elif a.action == "set_meta":
         set_meta(s, a.post_id, a.set_json, a.execute)
     elif a.action == "excerpt_fix":
