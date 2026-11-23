@@ -1,0 +1,79 @@
+<!-- wp:html -->
+<div id="avc-ro" class="avc">
+<style>
+.avc{--ink:#15171A;--ink2:#1B1E22;--line:#2F343A;--txt:#F5F3EE;--mut:#B9BEC4;--volt:#C8F04A;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--ink);color:var(--txt);border-radius:14px;padding:28px 24px;max-width:980px;margin:8px auto 28px;line-height:1.5}
+.avc *{box-sizing:border-box}
+.avc .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--volt);margin:0 0 6px}
+.avc h2{font-size:26px;line-height:1.2;margin:0 0 6px;color:var(--txt)}
+.avc p.sub{color:var(--mut);margin:0 0 22px;font-size:15px}
+.avc .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.avc .f{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc label{display:block;font-size:13px;font-weight:600;color:var(--txt);margin:0 0 8px}
+.avc .row{display:flex;gap:8px}
+.avc input,.avc select{width:100%;min-height:44px;background:#0F1113;color:var(--txt);border:1px solid #4A5058;border-radius:6px;padding:8px 10px;font-size:16px}
+.avc select.u{width:auto;min-width:96px}
+.avc input:focus,.avc select:focus{outline:2px solid var(--volt);outline-offset:1px}
+.avc .hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.avc .out{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.avc .r{background:#0F1113;border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc .r.main{border-color:var(--volt)}
+.avc .r span{display:block;font-size:12px;color:var(--mut);font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.avc .r b{display:block;font-size:26px;line-height:1.2;margin-top:4px;color:var(--txt)}
+.avc .r.main b{color:var(--volt)}
+.avc .note{margin:16px 0 0;font-size:13px;color:var(--mut)}
+</style>
+<p class="k">CALCULATOR · WATER TREATMENT</p>
+<h2>RO recovery, reject and permeate quality</h2>
+<p class="sub">Flow and salt balance for a reverse osmosis unit: permeate, concentrate (reject), their TDS and the concentration factor. Results update as you type.</p>
+<div class="grid">
+<div class="f"><label for="ro-b">I know the</label><select id="ro-b"><option value="feed">Feed flow</option><option value="perm">Permeate flow I need</option></select></div>
+<div class="f"><label for="ro-q">Flow</label><div class="row"><input id="ro-q" type="number" inputmode="decimal" min="0" step="any" value="10"><select id="ro-qu" class="u" aria-label="Flow unit"><option value="m3h">m³/h</option><option value="m3d">m³/day</option><option value="ls">L/s</option><option value="gpm">US gpm</option></select></div></div>
+<div class="f"><label for="ro-r">Recovery (%)</label><input id="ro-r" type="number" inputmode="decimal" min="1" max="99" step="any" value="75"><p class="hint">Permeate flow / feed flow. Brackish water often 70 to 80%; seawater often 40 to 50%.</p></div>
+<div class="f"><label for="ro-tds">Feed TDS (mg/L)</label><input id="ro-tds" type="number" inputmode="decimal" min="0" step="any" value="1500"></div>
+<div class="f"><label for="ro-sr">Salt rejection (%)</label><input id="ro-sr" type="number" inputmode="decimal" min="1" max="99.99" step="any" value="99"><p class="hint">From the membrane data sheet; real systems often run a little below the nominal figure.</p></div>
+</div>
+<div class="out" aria-live="polite">
+<div class="r"><span>FEED FLOW</span><b id="ro-qf">–</b></div>
+<div class="r main"><span>PERMEATE FLOW</span><b id="ro-qp">–</b></div>
+<div class="r"><span>CONCENTRATE (REJECT) FLOW</span><b id="ro-qc">–</b></div>
+<div class="r main"><span>PERMEATE TDS</span><b id="ro-cp">–</b></div>
+<div class="r"><span>CONCENTRATE TDS</span><b id="ro-cc">–</b></div>
+<div class="r"><span>CONCENTRATION FACTOR</span><b id="ro-cfc">–</b></div>
+<div class="r"><span>CONCENTRATE OSMOTIC PRESSURE</span><b id="ro-pi">–</b></div>
+</div>
+<p class="note" id="ro-msg">Mass balance only.</p>
+</div>
+<!-- /wp:html -->
+
+<h2>How the calculator works</h2>
+<ul>
+<li><strong>Flows:</strong> permeate Q<sub>p</sub> = R × Q<sub>f</sub>; concentrate Q<sub>c</sub> = Q<sub>f</sub> − Q<sub>p</sub>, where R is the recovery.</li>
+<li><strong>Permeate TDS:</strong> the membrane sees water that gets saltier along its length, so the calculator uses the average feed-side concentration, C<sub>f</sub> × ln(1 / (1 − R)) / R, times the salt passage (1 − rejection).</li>
+<li><strong>Concentrate TDS:</strong> from the salt balance, C<sub>c</sub> = (Q<sub>f</sub> C<sub>f</sub> − Q<sub>p</sub> C<sub>p</sub>) / Q<sub>c</sub>. The concentration factor is C<sub>c</sub> / C<sub>f</sub>, close to 1 / (1 − R).</li>
+<li><strong>Osmotic pressure:</strong> a rule of thumb of about 0.7 bar per 1,000 mg/L for sodium-chloride-type water. The feed pump has to beat this at the concentrate end, plus the membrane's own resistance.</li>
+</ul>
+
+<h2>Worked example</h2>
+<p>A brackish RO unit takes 10 m³/h of feed at 1,500 mg/L TDS, runs at 75% recovery, and its membranes reject 99% of the salt:</p>
+<table>
+<thead><tr><th>Step</th><th>Calculation</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Permeate flow</td><td>0.75 × 10</td><td>7.5 m³/h</td></tr>
+<tr><td>Concentrate flow</td><td>10 − 7.5</td><td>2.5 m³/h</td></tr>
+<tr><td>Average feed-side TDS</td><td>1,500 × ln(4) / 0.75</td><td>2,773 mg/L</td></tr>
+<tr><td>Permeate TDS</td><td>0.01 × 2,773</td><td>27.7 mg/L</td></tr>
+<tr><td>Concentrate TDS</td><td>(10 × 1,500 − 7.5 × 27.7) / 2.5</td><td>5,917 mg/L</td></tr>
+<tr><td>Concentration factor</td><td>5,917 / 1,500</td><td>3.94×</td></tr>
+<tr><td>Concentrate osmotic pressure</td><td>0.7 × 5.917</td><td>about 4.1 bar</td></tr>
+</tbody>
+</table>
+<p>For an electrolyser, 27.7 mg/L is still far too salty: the feed water usually needs a second RO pass and an EDI or mixed-bed polisher after this. See the <a href="https://www.avoltium.in/water-consumption-treatment-calculator/">electrolyser water calculator</a>.</p>
+
+<h2>Things that change the answer</h2>
+<ul>
+<li><strong>Scaling:</strong> the higher the recovery, the more the hardness and silica concentrate. Scaling, not the membrane, usually limits recovery.</li>
+<li><strong>Temperature and age:</strong> warm water and older membranes pass more salt. Design on end-of-life rejection.</li>
+<li><strong>Ion mix:</strong> rejection differs by ion. Boron, carbon dioxide and silica pass far more than sodium chloride does.</li>
+<li><strong>Projections:</strong> for a real design, run the membrane maker's projection software with a full water analysis.</li>
+</ul>
+<p>Need help with a water treatment train? <a href="https://www.avoltium.in/consulting/">Talk to Avoltium</a> about a one-hour expert call.</p>
