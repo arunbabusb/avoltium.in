@@ -60,9 +60,9 @@ font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var
 .av-a .sheet-top,.av-a .sheet-foot{display:flex;justify-content:space-between;gap:12px;padding:15px 22px;color:#8D939A;font-size:12px}
 .av-a .sheet-top{border-bottom:1px solid var(--line)}.av-a .sheet-foot{border-top:1px solid var(--line)}
 .av-a dl{margin:0;padding:4px 22px 8px}
-.av-a dl div{display:flex;gap:16px;padding:13px 0;border-bottom:1px dashed var(--line)}
+.av-a dl div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:13px 0;border-bottom:1px dashed var(--line)}
 .av-a dl div:last-child{border-bottom:0}
-.av-a dt{flex:0 0 104px;color:var(--volt);font-size:12px;padding-top:3px}
+.av-a dt{color:var(--volt);font-size:12px;padding-top:3px;letter-spacing:.04em}
 .av-a dd{margin:0;font-size:15px;color:#D9DCDF}
 .av-a .strip{border-bottom:1px solid var(--rule);padding:26px 0}
 .av-a .strip .w{display:flex;flex-wrap:wrap;align-items:center;gap:10px 34px}
@@ -87,6 +87,7 @@ font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var
 .av-a .step h3{font-size:23px;font-weight:600;margin-bottom:10px}
 .av-a .step p{font-size:16px;line-height:1.6;color:var(--muted)}.av-a .step.on p{color:var(--soft)}
 .av-a .step .price{margin-top:18px;font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:26px;color:inherit}
+.av-a .step.on .price{color:#F5F3EE}
 .av-a .tool{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:12px;padding:26px;border-radius:10px;border:1px solid var(--line);background:var(--ink2);color:#F5F3EE}
 .av-a .tool:hover{border-color:var(--volt);color:#F5F3EE}
 .av-a .tool .mono{font-size:12px;color:#8D939A;letter-spacing:.04em}
@@ -110,7 +111,7 @@ font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var
 .av-a .contact p.l{max-width:560px;font-size:18px;line-height:1.6;color:var(--soft)}
 .av-a .contact .links{flex:0 1 360px;display:flex;flex-direction:column;gap:12px;width:100%}
 .av-a .contact .btn{justify-content:space-between;min-height:56px;font-size:17px}
-@media (max-width:640px){.av-a .hero{padding:44px 0 60px}.av-a .sec{padding:60px 0}.av-a .brief{padding:24px}.av-a dt{flex-basis:92px}}
+@media (max-width:640px){.av-a .hero{padding:44px 0 60px}.av-a .sec{padding:60px 0}.av-a .brief{padding:24px}.av-a dl div{grid-template-columns:108px minmax(0,1fr)}.av-a dt{font-size:11px}}
 CSS
         . "</style>\n";
     }, 99);
