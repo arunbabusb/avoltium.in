@@ -112,9 +112,9 @@ JS
   function el(id){return document.getElementById(id);}
   function v(id){var x=parseFloat(el(id).value);return isFinite(x)?x:NaN;}
   function f(x,d){return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});}
-  function kp(x){return f(x,1)+' kPa · '+f(x/100,3)+' bar';}
+  function kp(id,x){el(id).textContent=f(x,1)+' kPa';el(id+'-s').textContent=f(x/100,3)+' bar';}
   var outs=['pd-v','pd-re','pd-f','pd-hl','pd-dpf','pd-100','pd-dps','pd-tot'];
-  function blank(msg){outs.forEach(function(i){el(i).textContent='–';});el('pd-msg').textContent=msg;}
+  function blank(msg){outs.forEach(function(i){el(i).textContent='–';});['pd-tot','pd-dpf','pd-dps','pd-re'].forEach(function(i){el(i+'-s').textContent='';});el('pd-msg').textContent=msg;}
   function calc(e){
     if(e&&e.target&&e.target.id==='pd-size'&&el('pd-size').value){el('pd-d').value=el('pd-size').value;}
     if(e&&e.target&&e.target.id==='pd-d'){el('pd-size').value='';}
@@ -130,13 +130,13 @@ JS
     if(!(o.rho>0&&o.mu>0&&o.q>0&&o.d>0&&o.l>=0&&o.e>=0&&o.k>=0&&isFinite(o.dz))){blank('Fill in every field with a positive number (the height change can be negative).');return;}
     var r=dp(o);
     el('pd-v').textContent=f(r.v,2)+' m/s';
-    el('pd-re').textContent=f(r.re,0)+(r.re<2300?' laminar':(r.re<4000?' transition':' turbulent'));
+    el('pd-re').textContent=f(r.re,0); el('pd-re-s').textContent=r.re<2300?'laminar':(r.re<4000?'transition':'turbulent');
     el('pd-f').textContent=f(r.f,4);
     el('pd-hl').textContent=f(r.hl,2)+' m';
-    el('pd-dpf').textContent=kp(r.dpf);
+    kp('pd-dpf',r.dpf);
     el('pd-100').textContent=isFinite(r.per100)?f(r.per100,1)+' kPa':'–';
-    el('pd-dps').textContent=kp(r.dps);
-    el('pd-tot').textContent=kp(r.total);
+    kp('pd-dps',r.dps);
+    kp('pd-tot',r.total);
     var m=[];
     if(r.v>3){m.push('Velocity is above 3 m/s: expect noise and erosion in most liquid services; check the line size.');}
     else if(r.v<0.5){m.push('Velocity is below 0.5 m/s: solids may settle, and the line may be larger than it needs to be.');}

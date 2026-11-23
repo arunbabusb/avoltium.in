@@ -39,13 +39,13 @@
 <div class="f"><label for="pd-z">Outlet height above inlet (m)</label><input id="pd-z" type="number" inputmode="decimal" step="any" value="10"><p class="hint">Negative if the line runs downhill.</p></div>
 </div>
 <div class="out" aria-live="polite">
-<div class="r main"><span>TOTAL PRESSURE NEEDED</span><b id="pd-tot">–</b></div>
-<div class="r"><span>FRICTION PRESSURE DROP</span><b id="pd-dpf">–</b></div>
-<div class="r"><span>HEIGHT (STATIC) PRESSURE</span><b id="pd-dps">–</b></div>
+<div class="r main"><span>TOTAL PRESSURE NEEDED</span><b id="pd-tot">–</b><span id="pd-tot-s"></span></div>
+<div class="r"><span>FRICTION PRESSURE DROP</span><b id="pd-dpf">–</b><span id="pd-dpf-s"></span></div>
+<div class="r"><span>HEIGHT (STATIC) PRESSURE</span><b id="pd-dps">–</b><span id="pd-dps-s"></span></div>
 <div class="r"><span>FRICTION HEAD LOSS</span><b id="pd-hl">–</b></div>
 <div class="r"><span>VELOCITY</span><b id="pd-v">–</b></div>
 <div class="r"><span>PIPE DROP PER 100 M</span><b id="pd-100">–</b></div>
-<div class="r"><span>REYNOLDS NUMBER</span><b id="pd-re">–</b></div>
+<div class="r"><span>REYNOLDS NUMBER</span><b id="pd-re">–</b><span id="pd-re-s"></span></div>
 <div class="r"><span>FRICTION FACTOR (DARCY)</span><b id="pd-f">–</b></div>
 </div>
 <p class="note" id="pd-msg">Single-phase liquid, full pipe, constant density. Not for gas lines with large pressure drops.</p>
