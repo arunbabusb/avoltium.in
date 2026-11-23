@@ -19,7 +19,10 @@
   background: #15171A !important; background-image: none !important; }
 .td-header-desktop-wrap .tdb_header_search .tdb-head-search-btn, .td-header-desktop-wrap .tdb_header_menu + * { background-color: transparent !important; }
 .td-header-desktop-wrap .tdc-row + .tdc-row, .td-header-desktop-sticky-wrap .tdc-row { border-top: 1px solid #2C3036; }
-.tdb-logo-text-tagline { color: var(--av-volt) !important; }
+.td-header-wrap .tdb-logo-text-tagline, .tdc-header-wrap .tdb-logo-text-tagline, .tdb-logo-text-tagline {
+  color: #C8F04A !important; -webkit-text-fill-color: #C8F04A !important; background: none !important; }
+.td-header-wrap .tdb-logo-text-title, .tdc-header-wrap .tdb-logo-text-title {
+  color: #F5F3EE !important; -webkit-text-fill-color: #F5F3EE !important; background: none !important; }
 .tdb-menu > li > a:hover, .sf-menu > li.current-menu-item > a, .tdb-menu > li.current-menu-item > a,
 .tdb-menu > li:hover > a { color: var(--av-volt) !important; }
 .tdb-menu .sub-menu, .sf-menu .sub-menu { border-top-color: var(--av-volt) !important; }
