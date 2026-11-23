@@ -193,6 +193,32 @@ add_action('rest_api_init', function () {
         },
     ]);
 
+    // Rank Math title templates: swap %sitename% for a short brand name in *_title keys.
+    register_rest_route('av/v1', '/tweaks/rm-titles', [
+        'methods' => 'POST', 'permission_callback' => $admin,
+        'callback' => function ($req) {
+            $p = $req->get_json_params();
+            $replace = (string) ($p['replace'] ?? '');
+            $opt = get_option('rank-math-options-titles', []);
+            if (!is_array($opt) || $replace === '') {
+                return new WP_Error('bad', 'no Rank Math titles option or empty replacement', ['status' => 400]);
+            }
+            $changes = [];
+            foreach ($opt as $k => $v) {
+                if (is_string($v) && substr($k, -6) === '_title' && strpos($v, '%sitename%') !== false) {
+                    $changes[$k] = ['old' => $v, 'new' => str_replace('%sitename%', $replace, $v)];
+                }
+            }
+            if ($changes && empty($p['dry_run'])) {
+                foreach ($changes as $k => $c) { $opt[$k] = $c['new']; }
+                update_option('rank-math-options-titles', $opt);
+                do_action('litespeed_purge_all');
+            }
+            return ['changes' => $changes, 'sitename' => get_bloginfo('name'),
+                    'sep' => $opt['title_separator'] ?? null, 'written' => $changes && empty($p['dry_run'])];
+        },
+    ]);
+
     register_rest_route('av/v1', '/tweaks/td', [
         'methods' => 'POST', 'permission_callback' => $admin,
         'callback' => function ($req) {
@@ -805,9 +831,19 @@ def site_colours_install(s) -> None:
     check_home(s)
 
 
+def rm_titles(s, replace: str, execute: bool) -> None:
+    res = call(s, "POST", "tweaks/rm-titles", json={"replace": replace, "dry_run": not execute})
+    log.info("site name now %r, separator %r", res["sitename"], res["sep"])
+    for k, c in res["changes"].items():
+        log.info("  %-28s %s  ->  %s", k, c["old"], c["new"])
+    log.info("%d title templates %s", len(res["changes"]), "changed" if res["written"] else "would change [DRY-RUN]")
+    if res["written"]:
+        check_home(s)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
@@ -858,6 +894,8 @@ def main() -> int:
         homepage_weather(s, a.execute)
     elif a.action == "draft_post":
         draft_post(s, a.post_id, a.execute, title=a.match)
+    elif a.action == "rm_titles":
+        rm_titles(s, json.loads(a.set_json or "{}").get("replace", ""), a.execute)
     elif a.action == "site_colours":
         site_colours_install(s)
     elif a.action == "home_install":
