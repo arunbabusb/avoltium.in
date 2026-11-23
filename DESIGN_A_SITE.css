@@ -50,3 +50,27 @@
 .td-footer-wrapper .block-title, .td-footer-wrapper .td-block-title { border-bottom-color: var(--av-volt) !important; }
 .td-footer-wrap a:hover, .td-footer-template-wrap a:hover, .td-footer-wrapper a:hover, .td-sub-footer-container a:hover { color: var(--av-volt) !important; }
 .td-sub-footer-copy::after { color: #A9AEB5 !important; }
+
+/* Current page in the menu: lime text, no blue block */
+.td-header-wrap .tdb-menu > li.current-menu-item, .td-header-wrap .tdb-menu > li.current-menu-ancestor,
+.td-header-wrap .tdb-menu > li.current-menu-parent, .td-header-wrap .tdb-menu > li.current-category-ancestor,
+.td-header-wrap .tdb-menu > li.current-menu-item > a, .td-header-wrap .tdb-menu > li.current-menu-ancestor > a,
+.td-header-wrap .tdb-menu > li.current-menu-parent > a, .td-header-wrap .tdb-menu > li.current-category-ancestor > a,
+.td-header-wrap .tdb-menu > li > a:hover { background: transparent !important; background-color: transparent !important; color: var(--av-volt) !important; }
+
+/* Category page: sibling-category pills */
+.tdb_category_sibling_categories a, .tdb_category_sibling_categories .tdb-cat-sibling { background: #15171A !important; color: #F5F3EE !important; border-color: #15171A !important; }
+.tdb_category_sibling_categories a:hover { background: var(--av-volt) !important; color: #15171A !important; }
+
+/* About, Consulting and other info pages built with .avx */
+.avx { --ink: #15171A; --mut: #4A4F56; --acc: #15171A; --acc2: #15171A; --bg: #F5F3EE; }
+.avx .hero { background: #15171A !important; }
+.avx .eyebrow { color: var(--av-volt) !important; }
+.avx .hero p { color: #B9BEC4 !important; }
+.avx .btn.p { background: var(--av-volt) !important; color: #15171A !important; }
+.avx .btn.p:hover { background: #B8E23A !important; }
+.avx .btn.s { background: transparent !important; border-color: #4A5058 !important; }
+.avx .card.ai { border-top-color: #9BC23A !important; }
+.avx .tag { color: #4A6200 !important; }
+.avx .cta p { color: #B9BEC4 !important; }
+.av-next a[href*="consulting"], .av-next a[href*="contact"] { background: #15171A !important; color: #F5F3EE !important; }
