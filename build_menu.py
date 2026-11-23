@@ -64,6 +64,7 @@ MENU = [
         ("NPSH Calculator", "page", "npsh-calculator", []),
         ("Pipe Pressure Drop Calculator", "page", "pipe-pressure-drop-calculator", []),
         ("Control Valve Cv Calculator", "page", "valve-cv-calculator", []),
+        ("Pump Affinity Laws Calculator", "page", "pump-affinity-laws-calculator", []),
     ]),
     ("Consulting", "page", "consulting", []),
     ("About", "page", "about-us", []),

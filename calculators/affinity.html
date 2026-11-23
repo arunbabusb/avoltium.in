@@ -1,0 +1,78 @@
+<!-- wp:html -->
+<div id="avc-af" class="avc">
+<style>
+.avc{--ink:#15171A;--ink2:#1B1E22;--line:#2F343A;--txt:#F5F3EE;--mut:#B9BEC4;--volt:#C8F04A;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--ink);color:var(--txt);border-radius:14px;padding:28px 24px;max-width:980px;margin:8px auto 28px;line-height:1.5}
+.avc *{box-sizing:border-box}
+.avc .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--volt);margin:0 0 6px}
+.avc h2{font-size:26px;line-height:1.2;margin:0 0 6px;color:var(--txt)}
+.avc p.sub{color:var(--mut);margin:0 0 22px;font-size:15px}
+.avc .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.avc .f{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc label{display:block;font-size:13px;font-weight:600;color:var(--txt);margin:0 0 8px}
+.avc .row{display:flex;gap:8px}
+.avc input,.avc select{width:100%;min-height:44px;background:#0F1113;color:var(--txt);border:1px solid #4A5058;border-radius:6px;padding:8px 10px;font-size:16px}
+.avc select.u{width:auto;min-width:96px}
+.avc input:focus,.avc select:focus{outline:2px solid var(--volt);outline-offset:1px}
+.avc .hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.avc .out{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.avc .r{background:#0F1113;border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc .r.main{border-color:var(--volt)}
+.avc .r span{display:block;font-size:12px;color:var(--mut);font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.avc .r b{display:block;font-size:26px;line-height:1.2;margin-top:4px;color:var(--txt)}
+.avc .r.main b{color:var(--volt)}
+.avc a.av-a-calclink{color:#C8F04A!important;text-decoration:underline}
+.avc .note{margin:16px 0 0;font-size:13px;color:var(--mut)}
+</style>
+<p class="k">CALCULATOR · PUMPS</p>
+<h2>Pump affinity laws</h2>
+<p class="sub">How flow, head and power change when you change a centrifugal pump's speed or trim its impeller. Results update as you type.</p>
+<div class="grid">
+<div class="f"><label for="af-mode">What changes</label><select id="af-mode"><option value="speed">Speed (for example with a VFD)</option><option value="dia">Impeller diameter (trim)</option></select></div>
+<div class="f"><label for="af-x1" id="af-l1">Original speed (rpm)</label><input id="af-x1" type="number" inputmode="decimal" min="0" step="any" value="2950"></div>
+<div class="f"><label for="af-x2" id="af-l2">New speed (rpm)</label><input id="af-x2" type="number" inputmode="decimal" min="0" step="any" value="2400"></div>
+<div class="f"><label for="af-q">Flow at the original point</label><div class="row"><input id="af-q" type="number" inputmode="decimal" min="0" step="any" value="100"><select id="af-qu" class="u" aria-label="Flow unit"><option value="m3h">m³/h</option><option value="ls">L/s</option><option value="gpm">US gpm</option></select></div></div>
+<div class="f"><label for="af-h">Head at the original point (m)</label><input id="af-h" type="number" inputmode="decimal" min="0" step="any" value="50"></div>
+<div class="f"><label for="af-p">Shaft power at the original point (kW, optional)</label><input id="af-p" type="number" inputmode="decimal" min="0" step="any" value="19.42"><p class="hint">From the pump curve, or from the <a class="av-a-calclink" href="https://www.avoltium.in/pump-power-calculator/">pump power calculator</a>.</p></div>
+</div>
+<div class="out" aria-live="polite">
+<div class="r"><span>RATIO (NEW / ORIGINAL)</span><b id="af-r">–</b></div>
+<div class="r main"><span>NEW FLOW</span><b id="af-q2">–</b></div>
+<div class="r main"><span>NEW HEAD</span><b id="af-h2">–</b></div>
+<div class="r"><span>NEW SHAFT POWER</span><b id="af-p2">–</b></div>
+<div class="r"><span>POWER CHANGE</span><b id="af-s">–</b></div>
+</div>
+<p class="note" id="af-msg">These points slide along the pump curve.</p>
+</div>
+<!-- /wp:html -->
+
+<h2>How the calculator works</h2>
+<p>For a centrifugal pump, each point on the curve moves in a fixed way when the speed changes. With r = N<sub>2</sub> / N<sub>1</sub>:</p>
+<ul>
+<li><strong>Flow:</strong> Q<sub>2</sub> = Q<sub>1</sub> × r</li>
+<li><strong>Head:</strong> H<sub>2</sub> = H<sub>1</sub> × r²</li>
+<li><strong>Power:</strong> P<sub>2</sub> = P<sub>1</sub> × r³ (efficiency stays about the same)</li>
+</ul>
+<p>Trimming the impeller at constant speed follows the same pattern with r = D<sub>2</sub> / D<sub>1</sub>, as long as the trim is small. NPSH required also falls at lower speed, roughly with r², but check the vendor's curve.</p>
+
+<h2>Worked example</h2>
+<p>A pump delivers 100 m³/h at 50 m head and takes 19.42 kW at 2,950 rpm. A VFD slows it to 2,400 rpm:</p>
+<table>
+<thead><tr><th>Step</th><th>Calculation</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Speed ratio</td><td>2,400 / 2,950</td><td>0.814</td></tr>
+<tr><td>New flow</td><td>100 × 0.814</td><td>81.4 m³/h</td></tr>
+<tr><td>New head</td><td>50 × 0.814²</td><td>33.1 m</td></tr>
+<tr><td>New shaft power</td><td>19.42 × 0.814³</td><td>10.46 kW (46% less)</td></tr>
+</tbody>
+</table>
+<p>A 19% cut in speed nearly halves the power. That cube law is why VFDs pay back so well on pumps and fans, but only where the system lets the speed come down.</p>
+
+<h2>Things that change the answer</h2>
+<ul>
+<li><strong>Static head:</strong> the laws move a point along the pump curve, not along your system curve. If the system has a lot of static head, slowing the pump cuts flow much faster than r, and too low a speed delivers nothing.</li>
+<li><strong>Big trims:</strong> beyond about 10 to 15% off the diameter, efficiency drops and the simple laws overstate the flow and head.</li>
+<li><strong>Minimum flow:</strong> at low speed the pump may run below its minimum continuous flow. Check the vendor's limit.</li>
+<li><strong>Motor and VFD losses:</strong> the electrical saving is a little less than the shaft-power saving.</li>
+</ul>
+<p>Related tools: <a href="https://www.avoltium.in/pump-power-calculator/">Pump Power Calculator</a> and <a href="https://www.avoltium.in/npsh-calculator/">NPSH Calculator</a>.</p>
+<p>Need a second opinion on a VFD or impeller trim? <a href="https://www.avoltium.in/consulting/">Talk to Avoltium</a> about a one-hour expert call.</p>
