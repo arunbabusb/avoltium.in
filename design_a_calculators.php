@@ -32,6 +32,24 @@ add_action('wp_head', function () {
 .av-calc [style*="color: #94a3b8"],.av-calc [style*="color:#94a3b8"]{color:#B9BEC4!important}
 .av-calc [style*="color: #64748b"],.av-calc [style*="color:#64748b"]{color:#9AA0A7!important}
 .av-calc [style*="color: #cbd5e1"],.av-calc [style*="color: #e2e8f0"],.av-calc [style*="color: #f8fafc"]{color:#EEEDE8!important}
+/* Electrolyser calculator (#avo-calc-wrapper): its own colour variables */
+body.av-calc #avo-calc-wrapper{--bg-color:#15171A;--panel-bg:#1B1E22;--panel-border:#2F343A;--text-main:#F5F3EE;--text-muted:#B9BEC4;--accent:#C8F04A;--accent-hover:#B8E23A;--accent-glow:rgba(200,240,74,.14);background-color:#15171A!important}
+body.av-calc #avo-calc-wrapper .calc-header{background:none!important}
+body.av-calc #avo-calc-wrapper .unit-btn.active{background:rgba(200,240,74,.10)!important}
+body.av-calc #avo-calc-wrapper .equation-box{color:#C8F04A!important;background:#0F1113!important;border-color:#2F343A!important}
+body.av-calc #avo-calc-wrapper .equation-box .result-highlight{background:rgba(200,240,74,.14)!important;border-color:rgba(200,240,74,.35)!important}
+body.av-calc #avo-calc-wrapper .final-box{background:#1B1E22!important;border-color:rgba(200,240,74,.35)!important}
+body.av-calc #avo-calc-wrapper .calc-btn{color:#15171A!important;box-shadow:none!important}
+body.av-calc #avo-calc-wrapper .input-group input,body.av-calc #avo-calc-wrapper .input-group select{background:#0F1113!important}
+body.av-calc #avo-calc-wrapper .cta-box p{color:#D9DCDF!important}
+body.av-calc #avo-calc-wrapper .cta-box a{color:#15171A!important;background:#C8F04A!important}
+/* Water calculator (#avo-water-wrapper): its own colour variables */
+body.av-calc #avo-water-wrapper{--primary:#C8F04A;--secondary:#9BC23A;--bg-color:#15171A;--border-color:#2F343A;--text-main:#F5F3EE;background-color:#15171A!important;background-image:none!important;box-shadow:0 25px 50px -12px rgba(0,0,0,.6)!important}
+body.av-calc #avo-water-wrapper .btn-calc{color:#15171A!important}
+body.av-calc #avo-water-wrapper .btn-calc:hover{box-shadow:0 10px 20px rgba(200,240,74,.25)!important}
+body.av-calc #avo-water-wrapper .result-block.highlight{background:rgba(200,240,74,.06)!important}
+body.av-calc #avo-water-wrapper input:focus,body.av-calc #avo-water-wrapper select:focus{box-shadow:0 0 0 2px rgba(200,240,74,.3)!important}
+body.av-calc #avo-water-wrapper input[type=range]::-webkit-slider-thumb{box-shadow:0 0 8px rgba(200,240,74,.5)!important}
 /* inputs */
 .av-calc input[type=number],.av-calc input[type=text],.av-calc select{background:#0F1113!important;color:#F5F3EE!important;border:1px solid #4A5058!important;border-radius:6px!important}
 .av-calc input:focus,.av-calc select:focus{outline:2px solid #C8F04A!important;outline-offset:1px;border-color:#C8F04A!important}
