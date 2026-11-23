@@ -6,4 +6,5 @@ for p in json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"U
     t = html.unescape(re.sub(r"<[^>]+>", " ", p["content"]["rendered"])); t = re.sub(r"\s+", " ", t)
     print("====", html.unescape(p["title"]["rendered"]), p["link"])
     i = t.find(MARK) if MARK else 0
-    print(t[max(0, i - 1500): i + 600] if i >= 0 else "(marker not found)")
+    A = int(parts[2]) if len(parts) > 2 else 600
+    print(t[max(0, i - 200): i + A] if i >= 0 else "(marker not found)")
