@@ -175,6 +175,24 @@ add_action('rest_api_init', function () {
         },
     ]);
 
+    // Rank Math title/description for one post or page. Only rank_math_* keys.
+    register_rest_route('av/v1', '/tweaks/meta', [
+        'methods' => 'POST', 'permission_callback' => $admin,
+        'callback' => function ($req) {
+            $p = $req->get_json_params();
+            $id = (int) ($p['id'] ?? 0);
+            if (!get_post($id)) { return new WP_Error('bad_id', 'no such post', ['status' => 404]); }
+            $old = [];
+            foreach ((array) ($p['meta'] ?? []) as $k => $v) {
+                if (strpos($k, 'rank_math_') !== 0) { continue; }
+                $old[$k] = get_post_meta($id, $k, true);
+                if (empty($p['dry_run'])) { update_post_meta($id, $k, wp_slash((string) $v)); }
+            }
+            if (empty($p['dry_run'])) { clean_post_cache($id); do_action('litespeed_purge_post', $id); }
+            return ['old' => $old, 'written' => empty($p['dry_run'])];
+        },
+    ]);
+
     register_rest_route('av/v1', '/tweaks/td', [
         'methods' => 'POST', 'permission_callback' => $admin,
         'callback' => function ($req) {
@@ -675,9 +693,65 @@ def ai_work_page(s, execute: bool) -> None:
     check_home(s)
 
 
+def set_meta(s, post_id: int, set_json: str, execute: bool) -> None:
+    res = call(s, "POST", "tweaks/meta", json={"id": post_id, "meta": json.loads(set_json or "{}"),
+                                               "dry_run": not execute})
+    log.info("post %s Rank Math old values: %s | written: %s", post_id, json.dumps(res["old"], ensure_ascii=False),
+             res["written"])
+    if res["written"]:
+        purge(s)
+
+
+def _excerpt(html_text: str) -> str:
+    """Same rule as generate_article.make_excerpt: a whole sentence, else a whole word."""
+    m = re.search(r"Engineering Insight:</strong>\s*(.*?)</div>", html_text, re.S)
+    text = re.sub(r"<[^>]+>", "", m.group(1) if m else "").strip()
+    text = re.sub(r"\s+", " ", html.unescape(text))
+    if not text or len(text) <= 155:
+        return text
+    head = text[:156]
+    end = max(head.rfind(". "), head.rfind("? "), head.rfind("! "))
+    if end >= 50:
+        return head[: end + 1]
+    return head[: head.rfind(" ")].rstrip(",;:—–- ") + "…"
+
+
+def excerpt_fix(s, execute: bool) -> None:
+    """Replace excerpts that were cut mid-word with '...' (the meta description Rank Math shows)."""
+    posts, page = [], 1
+    while True:
+        r = s.get(f"{WP_URL}/wp-json/wp/v2/posts", timeout=90, headers=H,
+                  params={"status": "publish", "per_page": 50, "page": page, "context": "edit",
+                          "_fields": "id,title,content,excerpt", "_ts": time.time()})
+        if r.status_code == 400 and page > 1:
+            break
+        r.raise_for_status()
+        posts += r.json()
+        if len(r.json()) < 50:
+            break
+        page += 1
+    n = 0
+    for p in posts:
+        old = re.sub(r"<[^>]+>", "", p["excerpt"]["raw"] or "").strip()
+        if not old.endswith("...") and not old.endswith("[&hellip;]"):
+            continue
+        new = _excerpt(p["content"]["raw"])
+        if not new or new == old:
+            continue
+        n += 1
+        log.info("  post %s %s\n      old: %s\n      new: %s", p["id"], html.unescape(p["title"]["raw"])[:60], old[-60:], new[-60:])
+        if execute:
+            u = s.post(f"{WP_URL}/wp-json/wp/v2/posts/{p['id']}", json={"excerpt": new}, timeout=90, headers=H)
+            if u.status_code != 200:
+                raise SystemExit(f"post {p['id']} update failed: HTTP {u.status_code}")
+    log.info("%d of %d posts have a cut-off excerpt%s", n, len(posts), "" if execute else " [DRY-RUN]")
+    if execute and n:
+        purge(s)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
@@ -691,7 +765,7 @@ def main() -> int:
     a = ap.parse_args()
 
     s = session()
-    if a.action not in ("homepage_weather", "draft_post", "feature_posts", "cta_backfill", "ai_work_page"):
+    if a.action not in ("homepage_weather", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "excerpt_fix"):
         install_snippet(s.auth)
 
     if a.action == "probe":
@@ -728,6 +802,10 @@ def main() -> int:
         homepage_weather(s, a.execute)
     elif a.action == "draft_post":
         draft_post(s, a.post_id, a.execute, title=a.match)
+    elif a.action == "set_meta":
+        set_meta(s, a.post_id, a.set_json, a.execute)
+    elif a.action == "excerpt_fix":
+        excerpt_fix(s, a.execute)
     elif a.action == "cta_backfill":
         cta_backfill(s, a.execute)
     elif a.action == "ai_work_page":
