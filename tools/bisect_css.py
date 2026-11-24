@@ -1,5 +1,6 @@
 """Measure a card title's brightness at laptop width with each rule of <style id=STYLEID> removed in turn: CHECK_URLS='URL STYLEID'."""
-import os, io
+import os, io, subprocess, sys
+subprocess.run([sys.executable, '-m', 'pip', 'install', '--quiet', 'pillow'], check=True)
 from PIL import Image
 from playwright.sync_api import sync_playwright
 u, sid = os.environ["CHECK_URLS"].split()[:2]
