@@ -1,0 +1,26 @@
+name: Warm page cache
+permissions:
+  contents: read
+on:
+  schedule:
+    # 07:53 and 19:23 IST: after the morning article run and the evening catch-up run.
+    - cron: '23 2 * * *'
+    - cron: '53 13 * * *'
+  workflow_dispatch:
+    inputs:
+      max:
+        description: 'Most pages to visit'
+        type: string
+        default: '150'
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - env:
+          MAX: ${{ inputs.max || '150' }}
+        run: python warm_cache.py --max "$MAX"
