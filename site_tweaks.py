@@ -742,6 +742,15 @@ def _excerpt(html_text: str) -> str:
     return head[: head.rfind(" ")].rstrip(",;:—–- ") + "…"
 
 
+def _trim_summary(text: str) -> str:
+    """An existing summary cut mid-word, trimmed back to its last whole sentence (or word)."""
+    text = re.sub(r"\s+", " ", text).strip()
+    end = max(text.rfind(". "), text.rfind("? "), text.rfind("! "))
+    if end >= 50:
+        return text[: end + 1]
+    return text[: text.rfind(" ")].rstrip(",;:—–- ") + "…" if " " in text else text
+
+
 def excerpt_fix(s, execute: bool) -> None:
     """Replace excerpts that were cut mid-word with '...' (the meta description Rank Math shows)."""
     posts, page = [], 1
@@ -759,9 +768,11 @@ def excerpt_fix(s, execute: bool) -> None:
     n = 0
     for p in posts:
         old = re.sub(r"<[^>]+>", "", p["excerpt"]["raw"] or "").strip()
-        if not old.endswith("...") and not old.endswith("[&hellip;]"):
+        old = html.unescape(old)
+        cut_word = not re.search(r"[.!?…\]\)\"”’]$", old)
+        if not old.endswith("...") and not old.endswith("[&hellip;]") and not cut_word:
             continue
-        new = _excerpt(p["content"]["raw"])
+        new = _excerpt(p["content"]["raw"]) or _trim_summary(old)
         if not new or new == old:
             continue
         n += 1

@@ -77,6 +77,21 @@ _Q = {
 _EDITIONS = [("en-US", "US", "US:en"), ("en-IN", "IN", "IN:en")]
 
 
+
+def short_summary(text: str, limit: int = 155) -> str:
+    """Summary for lists and search results: whole sentences that fit, else whole words and an ellipsis.
+
+    Never cuts a word in half (a plain [:155] once left a briefing ending "We e").
+    """
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) <= limit:
+        return text
+    head = text[: limit + 1]
+    end = max(head.rfind(". "), head.rfind("? "), head.rfind("! "))
+    if end >= 50:
+        return head[: end + 1]
+    return head[: head.rfind(" ")].rstrip(",;:—–- ") + "…"
+
 def feeds() -> list[tuple[str, str, str]]:
     """(sector, feed name, URL) for every search feed."""
     out = []
@@ -713,7 +728,7 @@ def main(argv=None) -> int:
             media_id = photo_id
     except Exception as exc:
         print(f"WARNING: no photo for the briefing ({exc}); the card stays the featured image.", flush=True)
-    excerpt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", intro))[:155]
+    excerpt = short_summary(html.unescape(re.sub(r"<[^>]+>", "", intro)))
     cats = list(BEAT.categories)
     for _, c in items:
         extra = (BEAT.sector_categories or {}).get(c.sector)

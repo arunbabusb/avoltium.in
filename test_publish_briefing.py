@@ -156,3 +156,16 @@ def test_late_run_counts_as_its_scheduled_day():
     # A Wednesday beat run on Wednesday or a day late keeps Wednesday's label.
     assert b.week_label(b.run_day(dt.date(2026, 11, 25), 2)) == "29 November 2026"
     assert b.week_label(b.run_day(dt.date(2026, 11, 26), 2)) == "29 November 2026"
+
+
+def test_short_summary_never_cuts_a_word():
+    from publish_briefing import short_summary
+    intro = ("This week's briefing covers infrastructure and the operational challenges facing municipal "
+             "water facilities. We explain what the new effluent rules mean for pump stations and valves.")
+    out = short_summary(intro)
+    assert out.endswith("water facilities.")
+    assert len(out) <= 155
+    long_word_run = "alpha " * 60
+    out2 = short_summary(long_word_run)
+    assert out2.endswith("…") and not out2[:-1].endswith("alph")
+    assert short_summary("Short and whole.") == "Short and whole."
