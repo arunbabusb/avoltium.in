@@ -1,0 +1,37 @@
+name: Redraw cover cards (light style)
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: 'Change the live site (false = list only)'
+        type: boolean
+        default: false
+      limit:
+        description: 'Redraw at most N posts (0 = all)'
+        type: string
+        default: '0'
+jobs:
+  redraw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --quiet -r requirements.txt
+      - env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          EXECUTE: ${{ inputs.execute && '--execute' || '' }}
+          LIMIT: ${{ inputs.limit }}
+        run: python redraw_covers.py $EXECUTE --limit "${LIMIT:-0}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: redraw-covers-backup-${{ github.run_id }}
+          path: redraw_covers_backup.json
+          if-no-files-found: ignore

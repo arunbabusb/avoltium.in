@@ -32,13 +32,15 @@ import diagrams
 
 W, H = 1600, 900
 SAFE_W, SAFE_TOP, SAFE_BOT = 680, 110, 790     # what every theme crop keeps
-BG_TOP = (17, 24, 39)          # charcoal
-BG_BOT = (12, 46, 33)          # deep green (no blue: Arun's preference)
-GRID = (36, 64, 52)
-ACCENT = (74, 222, 128)        # bright green for icon strokes
-SOFT = (167, 243, 208)
-WHITE = (248, 250, 252)
-MUTED = (148, 163, 184)
+# Light "paper" cards in the Graphite & Volt palette. Arun, 24 Nov 2026: the
+# old charcoal-and-green cards made the pictures "too dark to identify".
+BG_TOP = (247, 245, 240)       # paper
+BG_BOT = (236, 233, 224)       # warm paper, a shade darker at the foot
+GRID = (224, 220, 209)         # faint blueprint grid
+ACCENT = (96, 128, 22)         # deep volt green: icon strokes and section label
+SOFT = (150, 154, 140)         # secondary strokes
+INK = (21, 23, 26)             # graphite: keyword, wordmark, key strokes
+MUTED = (110, 114, 120)
 
 SECTIONS = {
     "pump": "PUMPS",
@@ -146,7 +148,7 @@ def _icon(d, kind, cx, cy, s=1.0):
         d.polygon(hexa, outline=ACCENT, width=w)
         f = _f(220 * s, bold=True)
         tw = d.textlength("H", font=f)
-        d.text((cx - tw / 2 - 30 * s, cy - 135 * s), "H", font=f, fill=WHITE)
+        d.text((cx - tw / 2 - 30 * s, cy - 135 * s), "H", font=f, fill=INK)
         f2 = _f(110 * s, bold=True)
         d.text((cx + tw / 2 - 25 * s, cy - 5 * s), "2", font=f2, fill=ACCENT)
     elif kind in ("design", "engineering"):
@@ -180,7 +182,7 @@ def _icon(d, kind, cx, cy, s=1.0):
             d.line([(x0, y0), (x1, y1)], fill=SOFT, width=max(2, w // 2))
         a = math.radians(300)
         d.line([(cx, cy + 40 * s), (cx + 120 * s * math.cos(a), cy + 40 * s + 120 * s * math.sin(a))],
-               fill=WHITE, width=w)
+               fill=INK, width=w)
         _ring(d, cx, cy + 40 * s, 16 * s, w, fill=ACCENT)
         if kind == "emissions":
             for k in range(3):
@@ -192,14 +194,14 @@ def _icon(d, kind, cx, cy, s=1.0):
             d.rectangle([x - 55 * s, y - 45 * s, x + 55 * s, y + 45 * s], outline=ACCENT, width=w)
             d.line([(x - 55 * s, y - 10 * s), (x + 55 * s, y - 10 * s)], fill=SOFT, width=max(2, w // 2))
         for (x0, y0, x1, y1) in ((-95, 15, -55, -25), (55, -25, 95, 15)):
-            d.line([(cx + x0 * s, cy + y0 * s), (cx + x1 * s, cy + y1 * s)], fill=WHITE, width=max(3, w // 2))
+            d.line([(cx + x0 * s, cy + y0 * s), (cx + x1 * s, cy + y1 * s)], fill=INK, width=max(3, w // 2))
     elif kind in ("ai", "ai_news", "course"):
         layers = [(-150, (-80, 0, 80)), (0, (-120, -40, 40, 120)), (150, (-60, 60))]
         nodes = [[(cx + lx * s, cy + ly * s) for ly in ys] for lx, ys in layers]
         for a, b in zip(nodes, nodes[1:]):
             for p in a:
                 for q in b:
-                    d.line([p, q], fill=GRID if kind != "ai" else (54, 104, 80), width=max(2, w // 3))
+                    d.line([p, q], fill=GRID if kind != "ai" else (196, 206, 168), width=max(2, w // 3))
         for layer in nodes:
             for (x, y) in layer:
                 d.ellipse([x - 24 * s, y - 24 * s, x + 24 * s, y + 24 * s], fill=BG_BOT, outline=ACCENT, width=w)
@@ -208,7 +210,7 @@ def _icon(d, kind, cx, cy, s=1.0):
             top = cy - 175 * s
             d.polygon([(cx, top - 45 * s), (cx + 120 * s, top), (cx, top + 45 * s), (cx - 120 * s, top)],
                       fill=ACCENT)
-            d.line([(cx + 120 * s, top), (cx + 120 * s, top + 70 * s)], fill=WHITE, width=max(3, w // 2))
+            d.line([(cx + 120 * s, top), (cx + 120 * s, top + 70 * s)], fill=INK, width=max(3, w // 2))
 
 
 # The site's own logo mark (transparent PNG, 512x512), placed above the
@@ -281,7 +283,7 @@ def render(title: str, kind: str | None = None, keyword: str | None = None,
     y = 515 if two else 598
     for ln in lines[:2]:
         tw = d.textlength(ln, font=f_kw)
-        d.text(((W - tw) / 2, y), ln, font=f_kw, fill=WHITE)
+        d.text(((W - tw) / 2, y), ln, font=f_kw, fill=INK)
         y += int(size * 1.15)
     if logo is not None:
         # Logo mark + wordmark, centred together at the foot of the safe zone.
@@ -293,7 +295,7 @@ def render(title: str, kind: str | None = None, keyword: str | None = None,
         x = (W - total) / 2
         y = SAFE_BOT - 76
         img.paste(mark, (int(x), int(y)), mark)
-        d.text((x + mark.width + 14, y + (mark.height - 40) / 2), "Avoltium", font=f_word, fill=WHITE)
+        d.text((x + mark.width + 14, y + (mark.height - 40) / 2), "Avoltium", font=f_word, fill=INK)
     else:
         f_site = _f(30)
         sw = d.textlength("avoltium.in", font=f_site)
