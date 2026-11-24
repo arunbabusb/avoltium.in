@@ -1054,7 +1054,7 @@ def page_upsert(s, spec: dict) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet", "page_upsert", "template_show", "template_cut", "snippet_grep", "snippet_edit", "logo_small"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet", "page_upsert", "template_show", "template_cut", "snippet_grep", "snippet_edit", "logo_small", "purge"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
@@ -1105,6 +1105,12 @@ def main() -> int:
         homepage_weather(s, a.execute)
     elif a.action == "draft_post":
         draft_post(s, a.post_id, a.execute, title=a.match)
+    elif a.action == "purge":
+        if a.execute:
+            purge(s)
+            check_home(s)
+        else:
+            log.info("[DRY-RUN] would purge the page cache")
     elif a.action == "logo_small":
         logo_small(s, json.loads(a.set_json), a.execute)
     elif a.action == "snippet_grep":
