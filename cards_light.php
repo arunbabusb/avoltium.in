@@ -6,6 +6,9 @@
 add_action('wp_head', function () {
     ?>
 <style id="av-cards">
+/* All screens: title always above the picture's shade */
+body .td-big-grid-flex .td-module-container .td-module-meta-info,
+body .td_module_flex_2 .td-module-container .td-module-meta-info { z-index: 2 !important; }
 @media (max-width: 767px) {
   /* Phone: picture fully clear, title on white underneath */
   body .td-big-grid-flex .td-module-container .td-image-wrap:before,
