@@ -15,4 +15,6 @@ with sync_playwright() as p:
         pg = br.new_page(viewport={"width": w, "height": h}); pg.goto(u, wait_until="networkidle", timeout=90000); pg.wait_for_timeout(4000)
         print("== width", w)
         for row in pg.evaluate(JS, sel): print("  ", json.dumps(row))
+        g = pg.query_selector('.td-big-grid-flex')
+        if g: g.screenshot(path=f"grid-{w}.png")
     br.close()
