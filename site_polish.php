@@ -6,6 +6,7 @@
  *  - Links that are only a logo get a name ("Avoltium home") for screen readers.
  *  - Last blue bits in graphite: article sidebar line, category button layer,
  *    cookie banner Accept button, notification bell.
+ *  - Inter and Manrope load without blocking the page.
  *  - Phones: the notification bell fades out while you read (scrolled down)
  *    so it never sits on top of text; it is back at the top of the page.
  */
@@ -51,3 +52,14 @@ document.querySelectorAll('a[href]').forEach(function (a) {
 </script>
     <?php
 }, 99);
+
+/* Inter and Manrope without blocking the first paint (they used to come in through a
+   CSS @import, which holds the whole page until Google's stylesheet arrives). */
+add_action('wp_head', function () {
+    $f = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=optional';
+    echo '<link rel="preconnect" href="https://fonts.googleapis.com">' . "\n";
+    echo '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
+    echo '<link rel="stylesheet" id="av-fonts-async" href="' . esc_url($f) . '" media="print" onload="this.media=\'all\'">' . "\n";
+    echo '<noscript><link rel="stylesheet" href="' . esc_url($f) . '"></noscript>' . "\n";
+}, 1);
+
