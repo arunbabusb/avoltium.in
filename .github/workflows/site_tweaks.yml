@@ -7,7 +7,7 @@ on:
       action:
         description: 'What to do (see site_tweaks.py)'
         type: choice
-        options: [probe, templates, grep_theme, template_remove, template_restore, td_set, widget_inactive, homepage_weather, ls_set, draft_post, feature_posts, cta_backfill, ai_work_page, set_meta, excerpt_fix, home_install, home_live, site_colours, rm_titles, template_replace, template_show, template_cut, snippet, page_upsert, demo_adbox]
+        options: [probe, templates, grep_theme, template_remove, template_restore, td_set, widget_inactive, homepage_weather, ls_set, draft_post, feature_posts, cta_backfill, ai_work_page, set_meta, excerpt_fix, home_install, home_live, site_colours, rm_titles, template_replace, template_show, template_cut, snippet_grep, snippet_edit, snippet, page_upsert, demo_adbox]
         default: probe
       execute:
         description: 'Change the live site (false = dry run)'

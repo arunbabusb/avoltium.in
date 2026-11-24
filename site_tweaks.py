@@ -924,6 +924,39 @@ def template_replace(s, tids: str, tag: str, frm: str, to: str, execute: bool) -
         log.info("[DRY-RUN] nothing written")
 
 
+def snippet_grep(s, needle: str) -> None:
+    """List installed snippets whose code contains `needle`."""
+    listing = requests.get(CS, auth=s.auth, timeout=60, headers=H, params={"_ts": time.time()}).json()
+    for sn in listing:
+        code = sn.get("code") or ""
+        if needle in code:
+            i = code.find(needle)
+            log.info("snippet %s %r active=%s: ...%s...", sn["id"], sn.get("name"), sn.get("active"),
+                     code[max(0, i - 80):i + 120].replace("\n", " "))
+
+
+def snippet_edit(s, spec: dict, execute: bool) -> None:
+    """Replace exact text in one snippet's code: spec {"id", "from", "to"}. The text must occur."""
+    sn = requests.get(f"{CS}/{int(spec['id'])}", auth=s.auth, timeout=60, headers=H).json()
+    code = sn.get("code") or ""
+    n = code.count(spec["from"])
+    log.info("snippet %s %r: %d occurrence(s) of %r", spec["id"], sn.get("name"), n, spec["from"][:100])
+    if not n:
+        raise SystemExit("text not found; nothing changed")
+    BACKUP.write_text(json.dumps({"snippet": sn.get("id"), "code": code}, ensure_ascii=False))
+    if not execute:
+        log.info("[DRY-RUN] nothing written")
+        return
+    payload = {"name": sn["name"], "code": code.replace(spec["from"], spec["to"]), "scope": sn.get("scope", "global"),
+               "priority": sn.get("priority", 10), "active": sn.get("active", True)}
+    r = requests.put(f"{CS}/{int(spec['id'])}", auth=s.auth, json=payload, timeout=120, headers=H)
+    if r.status_code not in (200, 201):
+        raise SystemExit(f"snippet update failed: HTTP {r.status_code} — {r.text[:300]}")
+    log.info("snippet %s updated", spec["id"])
+    purge(s)
+    check_home(s)
+
+
 def snippet_install(s, spec: dict) -> None:
     """Install or refresh one Code Snippet from a PHP file in this repo (no opening tag)."""
     name, path = spec["name"], Path(__file__).with_name(spec["file"])
@@ -978,7 +1011,7 @@ def page_upsert(s, spec: dict) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet", "page_upsert", "template_show", "template_cut"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet", "page_upsert", "template_show", "template_cut", "snippet_grep", "snippet_edit"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
@@ -1029,6 +1062,10 @@ def main() -> int:
         homepage_weather(s, a.execute)
     elif a.action == "draft_post":
         draft_post(s, a.post_id, a.execute, title=a.match)
+    elif a.action == "snippet_grep":
+        snippet_grep(s, a.tag)
+    elif a.action == "snippet_edit":
+        snippet_edit(s, json.loads(a.set_json), a.execute)
     elif a.action == "template_cut":
         template_cut(s, a.template_id, json.loads(a.set_json)["text"], a.execute)
     elif a.action == "template_show":
