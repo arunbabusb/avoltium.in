@@ -4,6 +4,7 @@
  * Switch this snippet off to restore the old dark cards.
  */
 add_action('wp_head', function () {
+    if (isset($_GET['av_cards_off'])) { return; }
     ?>
 <style id="av-cards">
 /* All screens: title always above the picture's shade */
