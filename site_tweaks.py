@@ -264,6 +264,36 @@ add_action('rest_api_init', function () {
         },
     ]);
 
+    register_rest_route('av/v1', '/tweaks/lsinfo', [
+        'methods' => 'GET', 'permission_callback' => $admin,
+        'callback' => function () {
+            // QUIC.cloud link and service status. Anything that looks like a credential is hidden.
+            $hide = '/token|key|secret|pass|hash|sign|nonce|pk_|sk_|salt|auth/i';
+            $clean = function ($v, $depth = 0) use (&$clean, $hide) {
+                if (!is_array($v)) { return is_string($v) && strlen($v) > 80 ? substr($v, 0, 80) . '…' : $v; }
+                $o = [];
+                foreach ($v as $k => $x) {
+                    if (preg_match($hide, (string) $k)) { $o[$k] = ($x === '' || $x === null || $x === []) ? '(empty)' : '(set, hidden)'; continue; }
+                    $o[$k] = $depth > 2 ? '…' : $clean($x, $depth + 1);
+                }
+                return $o;
+            };
+            $opts = [];
+            foreach (['litespeed.cloud._summary', 'litespeed.img_optm._summary', 'litespeed.optimize._summary', 'litespeed.cdn._summary'] as $o) {
+                $opts[$o] = $clean(maybe_unserialize(get_option($o, '(none)')));
+            }
+            global $wpdb;
+            $conf = [];
+            foreach ($wpdb->get_results("SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE 'litespeed.conf.%'") as $r) {
+                $k = substr($r->option_name, 15);
+                if (!preg_match('/^(api_key|qc|cdn|img_optm|optm-(ccss|ucss|css_async|ccss_per_url|ucss_inline|css_comb|js_defer|js_delay)|media-(lqip|webp|vpi|lazy$))/', $k)) { continue; }
+                $v = maybe_unserialize($r->option_value);
+                $conf[$k] = preg_match($hide, $k) ? (($v === '' || $v === null) ? '(empty)' : '(set, hidden)') : $clean($v);
+            }
+            return ['summaries' => $opts, 'conf' => $conf, 'lscwp' => defined('LSCWP_V') ? LSCWP_V : '?'];
+        },
+    ]);
+
     register_rest_route('av/v1', '/tweaks/ls', [
         'methods' => 'POST', 'permission_callback' => $admin,
         'callback' => function ($req) {
@@ -967,6 +997,11 @@ def logo_small(s, spec: dict, execute: bool) -> None:
     log.info("NEW_MEDIA %s %s", new, r.json().get("source_url"))
 
 
+def lsinfo(s) -> None:
+    """Print the QUIC.cloud link and service status (credentials hidden by the endpoint)."""
+    print("LSINFO " + json.dumps(call(s, "GET", "tweaks/lsinfo"), ensure_ascii=False))
+
+
 def snippet_grep(s, needle: str) -> None:
     """List installed snippets whose code contains `needle`."""
     listing = requests.get(CS, auth=s.auth, timeout=60, headers=H, params={"_ts": time.time()}).json()
@@ -1054,7 +1089,7 @@ def page_upsert(s, spec: dict) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet", "page_upsert", "template_show", "template_cut", "snippet_grep", "snippet_edit", "logo_small", "purge"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet", "page_upsert", "template_show", "template_cut", "snippet_grep", "snippet_edit", "logo_small", "purge", "lsinfo"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
@@ -1105,6 +1140,8 @@ def main() -> int:
         homepage_weather(s, a.execute)
     elif a.action == "draft_post":
         draft_post(s, a.post_id, a.execute, title=a.match)
+    elif a.action == "lsinfo":
+        lsinfo(s)
     elif a.action == "purge":
         if a.execute:
             purge(s)
