@@ -854,6 +854,9 @@ def template_show(s, tid: str, tag: str) -> None:
             continue
         tags = re.findall(r"\[([a-z][a-z_0-9]*)", sc)
         print(f"== zone {z}: blocks in order: {[x for x in tags if not x.startswith(('vc_', 'tdc_'))]}")
+        if tag == "RAW":
+            print("RAW", re.sub(r'="[A-Za-z0-9+/=]{40,}"', '="…"', sc))
+            continue
         for m in re.finditer(r"\[" + re.escape(tag) + r"\b[^\]]*\]", sc):
             print("BLOCK", m.group(0)[:3000])
 
