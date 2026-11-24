@@ -4,6 +4,8 @@
  *    theme's old blue (Arun: no blue).
  *  - Breadcrumbs dark enough to read on light pages (they failed contrast).
  *  - Links that are only a logo get a name ("Avoltium home") for screen readers.
+ *  - Last blue bits in graphite: article sidebar line, category button layer,
+ *    cookie banner Accept button, notification bell.
  */
 add_action('wp_head', function () {
     ?>
@@ -17,6 +19,10 @@ body .td-social-sharing-button .td-social-but-text,
 body .td-social-sharing-button .td-social-handler { border-color: #15171A !important; }
 body .td-social-sharing-button:hover .td-social-but-icon { background-color: #C8F04A !important; color: #15171A !important; }
 body .tdb-next-post:hover a, body .tdb-next-post a:hover, body .tdb-prev-post a:hover { color: #15171A !important; }
+body.single .vc_column_inner { border-top-color: #15171A !important; }
+body .tdb-sibling-cat-bg { background-color: #15171A !important; border-color: #15171A !important; }
+body .cookieadmin_accept_btn, body #cookieadmin_accept_button, body #cookieadmin_accept_modal_button { background-color: #15171A !important; border-color: #15171A !important; color: #F5F3EE !important; }
+body prompticon3, body .webpushr-toggle-bell-popup { background-color: #15171A !important; }
 body:not(.tag) a.entry-crumb, body:not(.tag) .td-bred-no-url-last, body:not(.tag) .td-bread-sep { color: #5F6368 !important; }
 </style>
     <?php
