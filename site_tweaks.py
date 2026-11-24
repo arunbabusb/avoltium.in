@@ -270,6 +270,7 @@ add_action('rest_api_init', function () {
             // QUIC.cloud link and service status. Anything that looks like a credential is hidden.
             $hide = '/token|key|secret|pass|hash|sign|nonce|pk_|sk_|salt|auth/i';
             $clean = function ($v, $depth = 0) use (&$clean, $hide) {
+                if (is_string($v) && strlen($v) > 1 && ($v[0] === '{' || $v[0] === '[')) { $j = json_decode($v, true); if (is_array($j)) { $v = $j; } }
                 if (!is_array($v)) { return is_string($v) && strlen($v) > 80 ? substr($v, 0, 80) . '…' : $v; }
                 $o = [];
                 foreach ($v as $k => $x) {
