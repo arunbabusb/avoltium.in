@@ -935,6 +935,38 @@ def template_replace(s, tids: str, tag: str, frm: str, to: str, execute: bool) -
         log.info("[DRY-RUN] nothing written")
 
 
+def logo_small(s, spec: dict, execute: bool) -> None:
+    """Upload a compact copy of an image (media id) resized to `size` px wide, as a palette PNG.
+
+    The header logo was the full 512 px file (56 KB) drawn at 131 px; a 300 px copy is
+    sharp on retina screens and a fraction of the size.
+    """
+    import io
+    from PIL import Image
+    mid, size = int(spec["media_id"]), int(spec.get("size", 300))
+    meta = s.get(f"{WP_URL}/wp-json/wp/v2/media/{mid}", timeout=60, headers=H, params={"_fields": "source_url,alt_text"}).json()
+    raw = requests.get(meta["source_url"], timeout=60, headers=H).content
+    im = Image.open(io.BytesIO(raw)).convert("RGBA")
+    h = round(im.height * size / im.width)
+    im = im.resize((size, h), Image.LANCZOS)
+    buf = io.BytesIO()
+    im.quantize(colors=128, method=Image.FASTOCTREE, dither=Image.NONE).save(buf, "PNG", optimize=True)
+    data = buf.getvalue()
+    log.info("media %s: %d KB at %dx%d -> %d KB at %dx%d", mid, len(raw) // 1024, *Image.open(io.BytesIO(raw)).size,
+             len(data) // 1024, size, h)
+    if not execute:
+        log.info("[DRY-RUN] nothing uploaded")
+        return
+    name = spec.get("filename", f"avoltium-logo-{size}.png")
+    r = s.post(f"{WP_URL}/wp-json/wp/v2/media", data=data, timeout=120,
+               headers={**H, "Content-Type": "image/png", "Content-Disposition": f'attachment; filename="{name}"'})
+    if r.status_code not in (200, 201):
+        raise SystemExit(f"upload failed: HTTP {r.status_code} {r.text[:200]}")
+    new = r.json()["id"]
+    s.post(f"{WP_URL}/wp-json/wp/v2/media/{new}", json={"alt_text": spec.get("alt", "Avoltium")}, timeout=60, headers=H)
+    log.info("NEW_MEDIA %s %s", new, r.json().get("source_url"))
+
+
 def snippet_grep(s, needle: str) -> None:
     """List installed snippets whose code contains `needle`."""
     listing = requests.get(CS, auth=s.auth, timeout=60, headers=H, params={"_ts": time.time()}).json()
@@ -1022,7 +1054,7 @@ def page_upsert(s, spec: dict) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet", "page_upsert", "template_show", "template_cut", "snippet_grep", "snippet_edit"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet", "page_upsert", "template_show", "template_cut", "snippet_grep", "snippet_edit", "logo_small"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
@@ -1073,6 +1105,8 @@ def main() -> int:
         homepage_weather(s, a.execute)
     elif a.action == "draft_post":
         draft_post(s, a.post_id, a.execute, title=a.match)
+    elif a.action == "logo_small":
+        logo_small(s, json.loads(a.set_json), a.execute)
     elif a.action == "snippet_grep":
         snippet_grep(s, a.tag)
     elif a.action == "snippet_edit":
