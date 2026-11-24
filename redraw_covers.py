@@ -58,7 +58,8 @@ def main() -> int:
             continue
         m = s.get(f"{MEDIA_READ}/{p['featured_media']}", params={"_fields": "source_url"}, timeout=60)
         src = (m.json().get("source_url") or "") if m.status_code == 200 else ""
-        if "-cover" not in src.rsplit("/", 1)[-1]:
+        name = src.rsplit("/", 1)[-1]
+        if "-cover" not in name or "-cover-light" in name:
             continue
         cards += 1
         log.info("[CARD] %s  (%s)", title[:70], src.rsplit("/", 1)[-1])
