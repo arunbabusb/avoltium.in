@@ -4,7 +4,6 @@
  * Switch this snippet off to restore the old dark cards.
  */
 add_action('wp_head', function () {
-    if (!defined('AV_CARDS_LIVE') && !isset($_GET['av_cards'])) { return; }
     ?>
 <style id="av-cards">
 @media (max-width: 767px) {
@@ -14,7 +13,7 @@ add_action('wp_head', function () {
   body .td-big-grid-flex .td-module-container .td-module-meta-info,
   body .td_module_flex_2 .td-module-container .td-module-meta-info {
     position: static !important; pointer-events: auto !important; background: #fff !important;
-    padding: 12px 2px 20px !important; text-shadow: none !important; transform: none !important;
+    padding: 12px 16px 20px !important; text-shadow: none !important; transform: none !important;
   }
   body .td-big-grid-flex .td-module-container .td-module-meta-info .entry-title,
   body .td-big-grid-flex .td-module-container .td-module-meta-info .entry-title a,
