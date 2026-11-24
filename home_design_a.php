@@ -30,7 +30,7 @@ add_action('template_redirect', function () {
         add_action('wp_head', function () { echo "<meta name=\"robots\" content=\"noindex\">\n"; }, 1);
     }
     add_action('wp_enqueue_scripts', function () {
-        wp_enqueue_style('av-a-fonts', 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap', [], null);
+        wp_enqueue_style('av-a-fonts', 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=optional', [], null);
     }, 20);
     add_action('wp_head', function () {
         echo '<style id="av-home-a">' . <<<'CSS'
