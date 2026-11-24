@@ -4,7 +4,8 @@
  * The calculators carry their own inline colours (slate, emerald and sky
  * blue). This only re-colours them, by matching those inline colours: no
  * calculator code or maths is touched. Deactivate this snippet to get the
- * original colours back.
+ * original colours back. Also names every input for screen readers and uses
+ * the system font inside the calculators, so nothing reflows while fonts load.
  */
 add_filter('body_class', function ($classes) {
     if (is_page(['lcoh-calculator', 'electrolyzer-calculator', 'water-consumption-treatment-calculator', 'calculators'])) {
@@ -54,6 +55,36 @@ body.av-calc #avo-water-wrapper input[type=range]::-webkit-slider-thumb{box-shad
 .av-calc input[type=number],.av-calc input[type=text],.av-calc select{background:#0F1113!important;color:#F5F3EE!important;border:1px solid #4A5058!important;border-radius:6px!important}
 .av-calc input:focus,.av-calc select:focus{outline:2px solid #C8F04A!important;outline-offset:1px;border-color:#C8F04A!important}
 .av-calc input[type=range]{accent-color:#C8F04A}
+/* system font: no reflow when the web fonts arrive */
+body.av-calc #avo-calc-wrapper{--font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+body.av-calc #avo-calc-wrapper,body.av-calc #avo-water-wrapper,body.av-calc .td-page-content [style*="Inter"]{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif!important}
+/* helper text bright enough to read on the dark panels */
+body.av-calc .eli5-text{color:#C9CDD3!important}
 CSS
     . "</style>\n";
 }, 150);
+
+/* Names for every calculator input, matching its visible label, so screen readers read them out. */
+add_filter('the_content', function ($html) {
+    if (!is_page(['lcoh-calculator', 'electrolyzer-calculator', 'water-consumption-treatment-calculator'])) { return $html; }
+    $names = [
+        'lcoh-capacity' => 'System capacity (MW)', 'lcoh-capex' => 'Total CAPEX ($/kW)',
+        'lcoh-efficiency' => 'Efficiency (kWh/kg H2)', 'lcoh-elec' => 'Electricity price ($/kWh)',
+        'lcoh-cf' => 'Capacity factor (%)', 'lcoh-ceiling' => 'Price ceiling ($/kWh)',
+        'lcoh-wacc' => 'Discount rate / WACC (%)', 'lcoh-life' => 'Plant lifetime (years)',
+        'lcoh-opex' => 'Fixed OPEX (% of CAPEX)',
+        'input-target' => 'Target hydrogen production', 'input-target-unit' => 'Production unit',
+        'input-hours' => 'Operating hours per day', 'input-tech' => 'Electrolyser technology',
+        'input-energy' => 'Stack specific energy (kWh/kg)', 'input-ro' => 'RO recovery rate (%)',
+        'input-capex' => 'Estimated CAPEX ($/kW)',
+        'h2_target' => 'Hydrogen production target', 'h2_unit' => 'Production unit',
+        'tech_type' => 'Electrolyser technology', 'efficiency' => 'System efficiency (kWh/kg)',
+        'cooling_type' => 'Cooling architecture', 'water_source' => 'Raw water source',
+    ];
+    foreach ($names as $id => $label) {
+        $html = str_replace('id="' . $id . '"', 'id="' . $id . '" aria-label="' . esc_attr($label) . '"', $html);
+    }
+    $html = str_replace('class="curve-price"', 'class="curve-price" aria-label="Price ($/kWh)"', $html);
+    $html = str_replace('class="curve-hours"', 'class="curve-hours" aria-label="Hours per year at this price"', $html);
+    return $html;
+}, 20);
