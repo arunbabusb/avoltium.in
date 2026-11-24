@@ -841,6 +841,23 @@ def rm_titles(s, replace: str, execute: bool) -> None:
         check_home(s)
 
 
+def template_show(s, tid: str, tag: str) -> None:
+    """Print every block of one shortcode in one template, with all its attributes."""
+    data = call(s, "GET", "tweaks/templates")
+    t = data["templates"].get(str(tid))
+    if not t:
+        raise SystemExit(f"template {tid} not found")
+    kind, body = _decode(t["content"])
+    zones = body if kind == "zones" else {"(plain)": body}
+    for z, sc in zones.items():
+        if not isinstance(sc, str):
+            continue
+        tags = re.findall(r"\[([a-z][a-z_0-9]*)", sc)
+        print(f"== zone {z}: blocks in order: {[x for x in tags if not x.startswith(('vc_', 'tdc_'))]}")
+        for m in re.finditer(r"\[" + re.escape(tag) + r"\b[^\]]*\]", sc):
+            print("BLOCK", m.group(0)[:3000])
+
+
 def template_replace(s, tids: str, tag: str, frm: str, to: str, execute: bool) -> None:
     """Inside blocks of one shortcode, replace one attribute text (e.g. title_tag="h1" -> "h3")."""
     data = call(s, "GET", "tweaks/templates")
@@ -930,7 +947,7 @@ def page_upsert(s, spec: dict) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet", "page_upsert"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet", "page_upsert", "template_show"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
@@ -981,6 +998,8 @@ def main() -> int:
         homepage_weather(s, a.execute)
     elif a.action == "draft_post":
         draft_post(s, a.post_id, a.execute, title=a.match)
+    elif a.action == "template_show":
+        template_show(s, a.template_id, a.tag)
     elif a.action == "template_replace":
         spec = json.loads(a.set_json or "{}")
         template_replace(s, a.template_id, a.tag, spec["from"], spec["to"], a.execute)
