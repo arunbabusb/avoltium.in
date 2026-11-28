@@ -4,7 +4,8 @@ permissions:
 on:
   schedule:
     # 07:53 and 19:23 IST: after the morning article run and the evening catch-up run.
-    - cron: '53 13 * * 1,4'
+    - cron: '53 13 * * *'
+    - cron: '23 2 * * *'
   workflow_dispatch:
     inputs:
       max:

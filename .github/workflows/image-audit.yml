@@ -8,7 +8,7 @@ permissions:
 # candidate that itself passes the check, and fixes weak alt text.
 on:
   schedule:
-    - cron: '41 4 1 * *'   # Mondays 04:41 UTC (10:11 IST)
+    - cron: '41 4 * * 1'   # Mondays 04:41 UTC (10:11 IST)
   workflow_dispatch:
     inputs:
       execute:
