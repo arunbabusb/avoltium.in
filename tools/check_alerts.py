@@ -1,4 +1,4 @@
-"""Job page: what alert/Telegram bits exist, Webpushr presence, end-of-page order."""
+"""Job page: what alert bits exist, Webpushr presence, end-of-page order."""
 import json, os
 from playwright.sync_api import sync_playwright
 JS = """() => { const q = s => [...document.querySelectorAll(s)];
