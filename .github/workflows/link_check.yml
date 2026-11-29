@@ -32,6 +32,12 @@ jobs:
           for p in mechanical-engineering-learning-path ai-for-engineers-learning-path; do
             python learning_paths.py --page $p --refresh || true
           done
+      - name: Site still loads
+        if: success()
+        run: |
+          for u in "${{ secrets.WP_URL }}/" "${{ secrets.WP_URL }}/mechanical-engineering-learning-path/" "${{ secrets.WP_URL }}/ai-for-engineers-learning-path/"; do
+            curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" --max-time 60 "$u" | sed 's/^/site check: /'
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
