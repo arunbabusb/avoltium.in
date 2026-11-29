@@ -15,20 +15,13 @@ jobs:
           python3 - <<'PY'
           import json, urllib.request, urllib.parse
           def get(q, **kw):
-              p = {"offered_by": "ocw", "resource_type": "course", "limit": 3, "q": q, **kw}
+              p = {"offered_by": "ocw", "resource_type": "course", "limit": 3, **kw}
               u = "https://api.learn.mit.edu/api/v1/learning_resources/?" + urllib.parse.urlencode(p)
               return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "AvoltiumBot/1.0"}), timeout=40))
-          d = get("thermodynamics heat transfer")
-          print("count", d["count"])
-          r = d["results"][0]
-          print("keys", sorted(r.keys()))
-          for k in ("title", "url", "readable_id", "free", "last_modified", "platform", "level", "departments", "certification", "prices"):
-              print(k, "=>", json.dumps(r.get(k))[:200])
-          print("runs", json.dumps(r.get("runs"))[:500])
-          print("description", (r.get("description") or "")[:200])
-          for x in d["results"]:
-              print("-", x["title"], x["url"])
-          for q in ("machine learning", "aerospace propulsion", "structural analysis"):
-              dd = get(q)
-              print(q, dd["count"], [x["title"] for x in dd["results"]])
+          for dep in ("2", "16", "1", "6", "3"):
+              d = get("", department=dep, sortby="-views", limit=5)
+              print("DEP", dep, "count", d["count"])
+              for x in d["results"]:
+                  lv = [r.get("level") for r in (x.get("runs") or [])][:1]
+                  print("  -", x["title"], "| views", x.get("views"), "| level", json.dumps(lv)[:80], "|", x["url"][-60:])
           PY
