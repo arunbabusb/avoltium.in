@@ -69,10 +69,10 @@ MECH_PATH = [
          "https://www.coursera.org/learn/materials-structures", "Free to learn where audit is offered; certificate is paid",
          "Deflections, buckling, combined loading and failure theories.",
          "Take this before doing finite element analysis, so you can sanity-check what the software tells you."),
-        ("Simulation Analysis for Mechanical Engineers with Autodesk Fusion 360", "Coursera · Autodesk",
-         "https://www.coursera.org/learn/simulation-analysis-mechanical-engineers", "Paid certificate course (check the page for audit)",
-         "Part of the Autodesk CAD/CAM/CAE for Mechanical Engineering specialization; covers reading simulation results.",
-         "Gives hands-on CAD and simulation practice. Always verify results with hand calculations."),
+        ("CAM and Design Manufacturing for Mechanical Engineers with Autodesk Fusion 360", "Coursera · Autodesk",
+         "https://www.coursera.org/learn/cam-design-manufacturing-mechanical-engineers", "Paid certificate course (check the page for audit options)",
+         "Part of the Autodesk CAD/CAM/CAE for Mechanical Engineering specialization; covers choosing a design strategy from engineering requirements and taking a design to manufacture in Fusion 360.",
+         "Gives hands-on CAD and CAM practice. Always verify software results with hand calculations."),
     ]),
 ]
 
