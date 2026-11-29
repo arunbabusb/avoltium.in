@@ -6,11 +6,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Inspect
+      - name: Check TechJobs360 behind Cloudflare
         run: |
-          curl -sL --compressed https://www.avoltium.in/ -o /tmp/h.html
-          echo "--- imgs (home)"; grep -oE '<img[^>]{0,260}' /tmp/h.html | head -16
-          curl -sL --compressed https://www.avoltium.in/ai-work-for-engineers/ -o /tmp/a.html
-          echo "--- imgs (article)"; grep -oE '<img[^>]{0,200}' /tmp/a.html | head -6
-          echo "--- stylesheet urls (home)"; grep -oE '<link[^>]+stylesheet[^>]+>' /tmp/h.html | grep -oE 'href="[^"]+"' | head -14
-          echo "--- external scripts (home)"; grep -oE '<script[^>]+src="[^"]+"' /tmp/h.html | grep -oE 'src="[^"]+"' | sed 's/?.*//' | head -40
+          for u in https://www.techjobs360.com/ https://www.techjobs360.com/jobs/ https://www.techjobs360.com/job-category/worldwide-remote-jobs/; do
+            echo "=== $u"
+            curl -sIL "$u" | grep -iE "^(HTTP|server|cf-ray|cf-cache-status|x-litespeed-cache|location)" | head -8
+            for i in 1 2 3; do curl -sL -o /tmp/p.html -w "run$i ttfb=%{time_starttransfer}s total=%{time_total}s size=%{size_download}B\n" --compressed "$u"; done
+            echo "html ok: $(grep -ci '</html>' /tmp/p.html)  critical error: $(grep -ci 'critical error' /tmp/p.html)"
+            css=$(grep -oE 'https://www.techjobs360.com/wp-content/[^"]+\.css[^"]*' /tmp/p.html | head -1)
+            curl -sL -o /dev/null -w "css %{http_code} %{size_download}B %{time_total}s content-type=%{content_type}\n" --compressed "$css"
+            curl -sI "$css" | grep -iE "^(cf-cache-status|content-type)"
+          done
