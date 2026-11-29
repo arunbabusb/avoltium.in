@@ -1,0 +1,43 @@
+name: Learning path link check
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'   # every Monday, early morning India time
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE: avoltium
+      WP_URL: ${{ secrets.WP_URL }}
+      WP_USERNAME: ${{ secrets.WP_USERNAME }}
+      WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check every course link
+        id: check
+        run: python link_check.py
+      # Only when nothing is dead: refresh the "Last checked" date on live pages.
+      - name: Refresh Last checked date
+        if: success()
+        run: |
+          for p in mechanical-engineering-learning-path ai-for-engineers-learning-path; do
+            python learning_paths.py --page $p --refresh || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: link-report
+          path: |
+            link_report.md
+            link_report.json
+          if-no-files-found: ignore
+          retention-days: 60

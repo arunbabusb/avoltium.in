@@ -22,7 +22,8 @@ import sys
 os.environ.setdefault("SITE", "avoltium")
 from legal_pages import C, CSS, WP, wp, site_logo  # noqa: E402  (shared styling and WordPress helper)
 
-UPDATED = "29 November 2026"
+import datetime as _dt
+UPDATED = f"{_dt.date.today().day} {_dt.date.today():%B %Y}"
 AFFILIATE: dict = {}  # e.g. {"coursera": "https://...tracking-url"}; empty = plain links
 
 # (title, provider, url, cost, who it suits, Avoltium note)
@@ -225,11 +226,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--execute", action="store_true")
     ap.add_argument("--publish", action="store_true", help="publish the existing draft, then check the site")
+    ap.add_argument("--refresh", action="store_true", help="rebuild a PUBLISHED page in place (status unchanged)")
     ap.add_argument("--page", default="mechanical-engineering-learning-path", choices=sorted(PAGES))
     args = ap.parse_args()
     SLUG, TITLE = args.page, PAGES[args.page]["title"]
     if args.publish:
         return publish(SLUG)
+    if args.refresh:
+        ex = wp("GET", "pages", params={"slug": SLUG, "status": "publish", "context": "edit", "_fields": "id"})
+        if not ex:
+            print("Not published; nothing to refresh.")
+            return 1
+        r = wp("POST", f"pages/{ex[0]['id']}", {"content": build(site_logo(), SLUG)})
+        print(f"refreshed: id={r.get('id')} status={r.get('status')}")
+        return 0
     try:
         logo = site_logo()
     except Exception as e:  # preview must work even without WordPress credentials
