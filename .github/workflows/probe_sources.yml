@@ -1,0 +1,22 @@
+name: Probe course sources
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          t(){ echo "=== $1"; curl -sL --max-time 40 -A "Mozilla/5.0 (compatible; AvoltiumBot/1.0)" -w "\nHTTP %{http_code} %{size_download}b\n" "$1" | head -c ${2:-500}; echo; }
+          t "https://api.learn.mit.edu/api/v1/learning_resources/?offered_by=ocw&resource_type=course&limit=2" 900
+          t "https://open.odl.mit.edu/api/v1/learning_resources/?offered_by=ocw&resource_type=course&limit=2" 400
+          t "https://ocw.mit.edu/robots.txt" 300
+          t "https://archive.nptel.ac.in/course.html" 600
+          t "https://nptel.ac.in/robots.txt" 300
+          t "https://nptel.ac.in/courses" 300
+          t "https://swayam.gov.in/robots.txt" 200
