@@ -1,0 +1,63 @@
+{
+ "Mechanical Engineering": [
+  "https://ocw.mit.edu/courses/2-12-introduction-to-robotics-fall-2005/",
+  "https://ocw.mit.edu/courses/15-783j-product-design-and-development-spring-2006/",
+  "https://ocw.mit.edu/courses/2-737-mechatronics-fall-2014/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/",
+  "https://ocw.mit.edu/courses/2-43-advanced-thermodynamics-spring-2024/",
+  "https://ocw.mit.edu/courses/2-008-design-and-manufacturing-ii-spring-2025/",
+  "https://ocw.mit.edu/courses/3-35-fracture-and-fatigue-fall-2003/",
+  "https://ocw.mit.edu/courses/3-021j-introduction-to-modeling-and-simulation-spring-2012/",
+  "https://ocw.mit.edu/courses/2-06-fluid-dynamics-spring-2013/",
+  "https://ocw.mit.edu/courses/2-00b-toy-product-design-spring-2021/",
+  "https://ocw.mit.edu/courses/22-081j-introduction-to-sustainable-energy-fall-2010/",
+  "https://ocw.mit.edu/courses/18-435j-quantum-computation-fall-2003/"
+ ],
+ "Aerospace Engineering": [
+  "https://ocw.mit.edu/courses/res-16-002-how-to-cad-almost-anything-january-iap-2024/",
+  "https://ocw.mit.edu/courses/16-842-fundamentals-of-systems-engineering-fall-2015/",
+  "https://ocw.mit.edu/courses/hst-582j-biomedical-signal-and-image-processing-spring-2007/",
+  "https://ocw.mit.edu/courses/16-660j-introduction-to-lean-six-sigma-methods-january-iap-2012/",
+  "https://ocw.mit.edu/courses/16-00-introduction-to-aerospace-engineering-and-design-spring-2003/",
+  "https://ocw.mit.edu/courses/16-400-human-factors-engineering-fall-2011/",
+  "https://ocw.mit.edu/courses/16-512-rocket-propulsion-fall-2005/",
+  "https://ocw.mit.edu/courses/18-s191-introduction-to-computational-thinking-fall-2022/",
+  "https://ocw.mit.edu/courses/16-50-introduction-to-propulsion-systems-spring-2012/",
+  "https://ocw.mit.edu/courses/16-100-aerodynamics-fall-2005/",
+  "https://ocw.mit.edu/courses/16-485-visual-navigation-for-autonomous-vehicles-vnav-fall-2020/",
+  "https://ocw.mit.edu/courses/16-851-satellite-engineering-fall-2003/"
+ ],
+ "Civil and Environmental Engineering": [
+  "https://ocw.mit.edu/courses/15-762j-supply-chain-planning-spring-2011/",
+  "https://ocw.mit.edu/courses/esd-273j-logistics-and-supply-chain-management-fall-2009/",
+  "https://ocw.mit.edu/courses/11-165j-urban-energy-systems-and-policy-fall-2022/",
+  "https://ocw.mit.edu/courses/1-051-structural-engineering-design-fall-2003/",
+  "https://ocw.mit.edu/courses/introduction-to-r-and-gis-fall-2023/",
+  "https://ocw.mit.edu/courses/1-040-project-management-spring-2009/",
+  "https://ocw.mit.edu/courses/1-050-solid-mechanics-fall-2004/",
+  "https://ocw.mit.edu/courses/1-00-introduction-to-computers-and-engineering-problem-solving-spring-2012/",
+  "https://ocw.mit.edu/courses/1-040-project-management-spring-2004/",
+  "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/",
+  "https://ocw.mit.edu/courses/1-050-engineering-mechanics-i-fall-2007/",
+  "https://ocw.mit.edu/courses/mas-622j-pattern-recognition-and-analysis-fall-2006/"
+ ],
+ "Computer Science and Electrical Engineering": [
+  "https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/",
+  "https://ocw.mit.edu/courses/6-1200j-mathematics-for-computer-science-spring-2024/",
+  "https://ocw.mit.edu/courses/6-036-introduction-to-machine-learning-fall-2020/",
+  "https://ocw.mit.edu/courses/6-s191-introduction-to-deep-learning-january-iap-2020/",
+  "https://ocw.mit.edu/courses/res-6-013-ai-101-fall-2021/",
+  "https://ocw.mit.edu/courses/6-s087-foundation-models-and-generative-ai-january-iap-2024/",
+  "https://ocw.mit.edu/courses/6-002-circuits-and-electronics-spring-2007/",
+  "https://ocw.mit.edu/courses/6-7960-deep-learning-fall-2024/",
+  "https://ocw.mit.edu/courses/6-01sc-introduction-to-electrical-engineering-and-computer-science-i-spring-2011/",
+  "https://ocw.mit.edu/courses/6-867-machine-learning-fall-2006/",
+  "https://ocw.mit.edu/courses/6-034-artificial-intelligence-fall-2010/",
+  "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/"
+ ],
+ "AI for Engineers": [
+  "https://ocw.mit.edu/courses/6-s897-machine-learning-for-healthcare-spring-2019/",
+  "https://ocw.mit.edu/courses/6-034-artificial-intelligence-spring-2005/",
+  "https://ocw.mit.edu/courses/6-s062-generative-artificial-intelligence-in-k12-education-fall-2023/"
+ ]
+}
