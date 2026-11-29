@@ -12,11 +12,23 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          t(){ echo "=== $1"; curl -sL --max-time 40 -A "Mozilla/5.0 (compatible; AvoltiumBot/1.0)" -w "\nHTTP %{http_code} %{size_download}b\n" "$1" | head -c ${2:-500}; echo; }
-          t "https://api.learn.mit.edu/api/v1/learning_resources/?offered_by=ocw&resource_type=course&limit=2" 900
-          t "https://open.odl.mit.edu/api/v1/learning_resources/?offered_by=ocw&resource_type=course&limit=2" 400
-          t "https://ocw.mit.edu/robots.txt" 300
-          t "https://archive.nptel.ac.in/course.html" 600
-          t "https://nptel.ac.in/robots.txt" 300
-          t "https://nptel.ac.in/courses" 300
-          t "https://swayam.gov.in/robots.txt" 200
+          python3 - <<'PY'
+          import json, urllib.request, urllib.parse
+          def get(q, **kw):
+              p = {"offered_by": "ocw", "resource_type": "course", "limit": 3, "q": q, **kw}
+              u = "https://api.learn.mit.edu/api/v1/learning_resources/?" + urllib.parse.urlencode(p)
+              return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "AvoltiumBot/1.0"}), timeout=40))
+          d = get("thermodynamics heat transfer")
+          print("count", d["count"])
+          r = d["results"][0]
+          print("keys", sorted(r.keys()))
+          for k in ("title", "url", "readable_id", "free", "last_modified", "platform", "level", "departments", "certification", "prices"):
+              print(k, "=>", json.dumps(r.get(k))[:200])
+          print("runs", json.dumps(r.get("runs"))[:500])
+          print("description", (r.get("description") or "")[:200])
+          for x in d["results"]:
+              print("-", x["title"], x["url"])
+          for q in ("machine learning", "aerospace propulsion", "structural analysis"):
+              dd = get(q)
+              print(q, dd["count"], [x["title"] for x in dd["results"]])
+          PY
