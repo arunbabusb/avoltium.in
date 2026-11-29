@@ -33,6 +33,12 @@ jobs:
           for u in "${{ secrets.WP_URL }}/" "${{ secrets.WP_URL }}/learning-paths/"; do
             curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" --max-time 60 "$u" | sed 's/^/site check: /'
           done
+      - name: Which home page is live
+        if: always()
+        run: |
+          curl -s --max-time 60 "${{ secrets.WP_URL }}/?x=$RANDOM" -o home.html
+          echo "home check: design A markup present: $(grep -c 'id="av-home"' home.html)"
+          echo "home check: learning section present: $(grep -c 'id="av-learn"' home.html)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

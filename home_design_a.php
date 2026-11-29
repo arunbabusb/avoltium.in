@@ -211,13 +211,21 @@ CSS
 <div class="grid"><?php echo $cards; ?></div>
 </div></section>
 
+<section class="sec" id="av-learn" style="padding-top:0"><div class="w" style="border-top:1px solid #DAD6CC;padding-top:64px">
+<div class="sec-head"><div><p class="mono kicker">05 · LEARNING PATHS</p><h2>The best courses for engineers, in the right order.</h2></div><a class="more" href="<?php echo esc_url($home . 'learning-paths/'); ?>">All learning paths</a></div>
+<div class="grid">
+<a class="guide" href="<?php echo esc_url($home . 'mechanical-engineering-learning-path/'); ?>"><span class="tag mono">MECHANICAL</span><b>Mechanical Engineering Learning Path</b><span class="d">Thermodynamics, fluids, strength of materials, heat transfer and machine design, from basics to simulation.</span><span class="go">Open path →</span></a>
+<a class="guide" href="<?php echo esc_url($home . 'ai-for-engineers-learning-path/'); ?>"><span class="tag mono">AI</span><b>AI for Engineers Learning Path</b><span class="d">Python first, then machine learning and deep learning, with courses chosen for working engineers.</span><span class="go">Open path →</span></a>
+<a class="guide" href="<?php echo esc_url($home . 'ai-courses/'); ?>"><span class="tag mono">FREE LESSONS</span><b>Free AI Courses on Avoltium</b><span class="d">Our own lesson-by-lesson courses, with exercises and quizzes.</span><span class="go">Start learning →</span></a>
+</div></div></section>
+
 <section class="sec" style="padding-top:0"><div class="w"><div class="brief">
 <div><p class="mono">EVERY SUNDAY</p><h2>Pumps, Valves and Water Treatment Briefing</h2><p style="font-size:17px;line-height:1.55">The week's stories that matter to practising engineers, each with a short engineer's note.</p></div>
 <a class="btn" href="<?php echo esc_url($brief_url); ?>">Read this week's briefing</a>
 </div></div></section>
 
 <section class="sec dark contact" id="av-contact"><div class="w">
-<div style="flex:1 1 600px;min-width:0"><p class="mono kicker">05 · CONTACT</p><h2>Have a drawing, a datasheet or a failure on your desk?</h2><p class="l">Send a short note on what you are working on. Remote-first, worldwide, with site visits when the job needs one.</p></div>
+<div style="flex:1 1 600px;min-width:0"><p class="mono kicker">06 · CONTACT</p><h2>Have a drawing, a datasheet or a failure on your desk?</h2><p class="l">Send a short note on what you are working on. Remote-first, worldwide, with site visits when the job needs one.</p></div>
 <div class="links"><a class="btn btn-volt" href="mailto:hello@avoltium.in">hello@avoltium.in <?php echo $arrow; ?></a><a class="btn btn-line" href="https://www.linkedin.com/company/avoltium">Avoltium on LinkedIn <?php echo $arrow; ?></a></div>
 </div></section>
 </main>
