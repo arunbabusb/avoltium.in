@@ -1,4 +1,4 @@
-name: Menu only (no recategorising)
+name: Menu: add one item
 
 permissions:
   contents: read
@@ -26,7 +26,7 @@ jobs:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USERNAME: ${{ secrets.WP_USERNAME }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
-        run: python build_menu.py ${{ inputs.execute && '--execute' || '' }}
+        run: python menu_add.py ${{ inputs.execute && '--execute' || '' }}
       - name: Site still loads
         if: always()
         run: |
