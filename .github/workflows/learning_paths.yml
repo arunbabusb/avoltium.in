@@ -10,6 +10,10 @@ on:
         description: 'Save as WordPress draft (false = preview only). Never publishes.'
         type: boolean
         default: false
+      publish:
+        description: 'Publish the approved draft and check the site'
+        type: boolean
+        default: false
 
 jobs:
   paths:
@@ -26,7 +30,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Learning path page
-        run: python learning_paths.py ${{ inputs.execute && '--execute' || '' }}
+        run: python learning_paths.py ${{ inputs.publish && '--publish' || (inputs.execute && '--execute' || '') }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

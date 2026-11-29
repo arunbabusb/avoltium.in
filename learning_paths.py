@@ -133,10 +133,38 @@ def build(logo):
     )
 
 
+def timed_get(url):
+    import time
+    import urllib.request
+    t = time.time()
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        r.read()
+        return r.status, round(time.time() - t, 1)
+
+
+def publish():
+    existing = wp("GET", "pages", params={"slug": SLUG, "status": "publish,draft", "context": "edit", "_fields": "id,status"})
+    if not existing:
+        print("No page found; run the draft step first.")
+        return 1
+    r = wp("POST", f"pages/{existing[0]['id']}", {"status": "publish"})
+    print(f"published: id={r.get('id')} status={r.get('status')} link={r.get('link')}")
+    for label, url in (("home", WP + "/"), ("page", r.get("link") or f"{WP}/{SLUG}/")):
+        try:
+            print(f"check {label}: HTTP/time {timed_get(url)}")
+        except Exception as e:
+            print(f"check {label}: FAILED {e}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--execute", action="store_true")
+    ap.add_argument("--publish", action="store_true", help="publish the existing draft, then check the site")
     args = ap.parse_args()
+    if args.publish:
+        return publish()
     try:
         logo = site_logo()
     except Exception as e:  # preview must work even without WordPress credentials
