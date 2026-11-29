@@ -1,4 +1,4 @@
-name: Menu: add one item
+name: 'Menu - add one item'
 
 permissions:
   contents: read
