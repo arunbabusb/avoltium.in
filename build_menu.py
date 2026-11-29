@@ -51,6 +51,7 @@ MENU = [
     ]),
     ("Learn", "cat", "learn", [
         ("Fundamentals", "cat", "fundamentals", []),
+        ("Learning Paths", "page", "learning-paths", []),
         ("Free AI Courses", "page", "ai-courses", []),
     ]),
     ("AI for Engineering", "cat", "ai-for-engineering", [

@@ -135,13 +135,20 @@ PAGES = {
     "mechanical-engineering-learning-path": {
         "title": "Mechanical Engineering Learning Path: Best Free and Paid Courses",
         "path": MECH_PATH, "how": MECH_HOW_TO, "extra": "",
+        "blurb": "Thermodynamics, fluids, strength of materials, heat transfer and machine design, from first year to simulation.",
         "summary": ("A step-by-step route from first-year basics to design and simulation, built from free courses by IIT, "
                     "MIT and Georgia Tech plus a few paid options. Avoltium is run by a mechanical engineer with 15+ years in "
                     "pumps and hydrogen systems, so the order and notes come from field experience, not a random course list."),
     },
+    "learning-paths": {
+        "title": "Engineering Learning Paths", "path": [], "how": [], "extra": "", "hub": True,
+        "summary": ("Step-by-step routes through the best free and paid courses for engineers, with Avoltium's notes on "
+                    "who each course suits. More streams are added over time."),
+    },
     "ai-for-engineers-learning-path": {
         "title": "AI for Engineers: Free and Paid Learning Path",
         "path": AI_PATH, "how": AI_HOW_TO,
+        "blurb": "Python first, then machine learning and deep learning, with courses chosen for working engineers.",
         "extra": ('<div class="lp-box"><p><strong>Prefer reading to video?</strong> Avoltium also has its own free, '
                   'lesson-by-lesson course: <a href="/ai-courses/">AI for Engineers on Avoltium</a>. Use it alongside the '
                   'courses below.</p></div>'),
@@ -163,6 +170,14 @@ def card(c):
     )
 
 
+DISCLOSURE = (
+    '<div class="lp-box"><p><strong>Disclosure.</strong> Some links on this page may be affiliate links. If you buy '
+    'a course through one, Avoltium may earn a commission at no extra cost to you. It never changes which courses '
+    "are recommended or how they are ordered. Course details can change, so always confirm the current terms on "
+    "the provider's page.</p></div>"
+)
+
+
 def build(logo, slug):
     pg = PAGES[slug]
     PATH, TITLE, HOW_TO = pg["path"], pg["title"], pg["how"]
@@ -172,24 +187,34 @@ def build(logo, slug):
         hid = f"level-{i}"
         toc.append(f'<li><a href="#{hid}">{html.escape(heading)}</a></li>')
         body.append(f'<h2 id="{hid}">{html.escape(heading)}</h2>' + "".join(card(c) for c in courses))
-    toc.append('<li><a href="#how">How to get the most from this path</a></li>')
-    body.append('<h2 id="how">How to get the most from this path</h2><ul>' +
-                "".join(f"<li>{x}</li>" for x in HOW_TO) + "</ul>")
+    if pg.get("hub"):
+        cards = "".join(
+            f'<div class="lp-box"><h3>{html.escape(v["title"])}</h3><p>{html.escape(v["blurb"])}</p>'
+            f'<p><a href="/{k}/">Open this path</a></p></div>'
+            for k, v in PAGES.items() if not v.get("hub"))
+        cards += ('<div class="lp-box"><h3>AI for Engineers: free lessons on Avoltium</h3><p>Our own lesson-by-lesson '
+                  'course, with exercises and quizzes.</p><p><a href="/ai-courses/">Open the free AI courses</a></p></div>')
+        body.append('<h2 id="paths">Choose a path</h2>' + cards)
+        toc.append('<li><a href="#paths">Choose a path</a></li>')
+    else:
+        toc.append('<li><a href="#how">How to get the most from this path</a></li>')
+        body.append('<h2 id="how">How to get the most from this path</h2><ul>' +
+                    "".join(f"<li>{x}</li>" for x in HOW_TO) + "</ul>")
     logo_html = (f'<img class="lp-logo" src="{html.escape(logo)}" alt="Avoltium logo" width="160" height="54">'
                  if logo else "")
+    toc_html = "" if pg.get("hub") else f'<nav class="lp-toc"><p>On this page</p><ol>{"".join(toc)}</ol></nav>'
+    cert_box = "" if pg.get("hub") else f'<div class="lp-box"><p>{CERT_NOTE}</p></div>'
+    disclosure = "" if pg.get("hub") else DISCLOSURE
     css = CSS.replace("ACCENT", C["accent"]).replace("SOFT", C["soft"])
     return (
         f'<style>{css}</style>\n<div class="lp google-anno-skip" data-google-anno-skip="true">'
         f'<header class="lp-hero">{logo_html}<div><p class="lp-kicker">Avoltium · Learning Paths</p>'
         f'<h1>{html.escape(TITLE)}</h1><p class="lp-meta">Last checked {UPDATED}</p></div></header>'
         f'<div class="lp-summary"><p>{html.escape(pg["summary"])}</p></div>'
-        f'<nav class="lp-toc"><p>On this page</p><ol>{"".join(toc)}</ol></nav>'
-        f'<div class="lp-box"><p>{CERT_NOTE}</p></div>{pg["extra"]}'
+        f'{toc_html}'
+        f'{cert_box}{pg["extra"]}'
         f'{"".join(body)}'
-        '<div class="lp-box"><p><strong>Disclosure.</strong> Some links on this page may be affiliate links. If you buy '
-        'a course through one, Avoltium may earn a commission at no extra cost to you. It never changes which courses '
-        'are recommended or how they are ordered. Course details can change, so always confirm the current terms on '
-        'the provider\'s page.</p></div></div>'
+        f'{disclosure}</div>'
     )
 
 

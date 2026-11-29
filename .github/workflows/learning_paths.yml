@@ -15,6 +15,7 @@ on:
         type: choice
         default: ai-for-engineers-learning-path
         options:
+          - learning-paths
           - ai-for-engineers-learning-path
           - mechanical-engineering-learning-path
       publish:

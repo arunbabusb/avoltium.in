@@ -29,7 +29,7 @@ jobs:
       - name: Refresh Last checked date
         if: success()
         run: |
-          for p in mechanical-engineering-learning-path ai-for-engineers-learning-path; do
+          for p in mechanical-engineering-learning-path ai-for-engineers-learning-path learning-paths; do
             python learning_paths.py --page $p --refresh || true
           done
       - name: Site still loads
