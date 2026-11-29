@@ -1,4 +1,4 @@
-name: DNS lookup (read-only)
+name: NS check (read-only)
 on:
   workflow_dispatch:
 jobs:
@@ -6,9 +6,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Public DNS records for avoltium.in
-        run: |
-          for t in NS A AAAA MX TXT CAA; do echo "--- $t avoltium.in"; dig +short $t avoltium.in @8.8.8.8; done
-          for h in www mail ftp webmail cpanel autodiscover _dmarc default._domainkey google._domainkey selector1._domainkey; do
-            for t in A CNAME TXT; do r=$(dig +short $t $h.avoltium.in @8.8.8.8); [ -n "$r" ] && echo "--- $t $h: $r"; done
-          done
+      - run: |
+          echo "NS (google):"; dig +short NS avoltium.in @8.8.8.8
+          echo "NS (cloudflare dns):"; dig +short NS avoltium.in @1.1.1.1
+          echo "A:"; dig +short A avoltium.in @1.1.1.1
+          curl -sI https://www.avoltium.in/ | grep -iE "^(HTTP|server|cf-ray|x-litespeed)"
