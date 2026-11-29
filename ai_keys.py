@@ -22,6 +22,8 @@ function aik_providers() {
         'gemini'     => array('Gemini (Google AI Studio)', 'https://aistudio.google.com/apikey'),
         'openrouter' => array('OpenRouter', 'https://openrouter.ai/keys'),
         'groq'       => array('Groq', 'https://console.groq.com/keys'),
+        'pexels'     => array('Pexels (free photos)', 'https://www.pexels.com/api/new/'),
+        'pixabay'    => array('Pixabay (free photos, optional)', 'https://pixabay.com/api/docs/'),
     );
 }
 function aik_get() { $k = get_option('ai_engine_keys', array()); return is_array($k) ? $k : array(); }
@@ -29,6 +31,8 @@ function aik_mask($v) { return $v ? str_repeat('•', 8) . substr($v, -4) : ''; 
 function aik_test($p, $key) {
     if ($p === 'gemini') { $r = wp_remote_get('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', array('timeout' => 20, 'headers' => array('x-goog-api-key' => $key))); }
     elseif ($p === 'openrouter') { $r = wp_remote_get('https://openrouter.ai/api/v1/auth/key', array('timeout' => 20, 'headers' => array('Authorization' => 'Bearer ' . $key))); }
+    elseif ($p === 'pexels') { $r = wp_remote_get('https://api.pexels.com/v1/search?query=office&per_page=1', array('timeout' => 20, 'headers' => array('Authorization' => $key))); }
+    elseif ($p === 'pixabay') { $r = wp_remote_get('https://pixabay.com/api/?q=office&per_page=3&key=' . rawurlencode($key), array('timeout' => 20)); }
     else { $r = wp_remote_get('https://api.groq.com/openai/v1/models', array('timeout' => 20, 'headers' => array('Authorization' => 'Bearer ' . $key))); }
     if (is_wp_error($r)) { return 'No answer: ' . $r->get_error_message(); }
     $c = wp_remote_retrieve_response_code($r);
