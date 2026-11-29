@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Learning paths on avoltium.in: curated course pages by engineering stream.
+
+Arun (29 Nov 2026): engineering and AI learning paths with links to the world's
+free and top courses, with Avoltium's recommendations and (later) affiliate links.
+
+Stage 1 (this file): the Mechanical Engineering path, saved as a WordPress
+DRAFT only. Nothing is public until Arun approves it. Every course link was
+checked against the provider's own page on 29 Nov 2026. Links are plain for now;
+affiliate links are swapped in later through AFFILIATE (provider -> tracking URL).
+
+Dry run by default: writes learning_preview/<slug>.html and changes nothing.
+--execute creates or updates the page as a draft (never publishes).
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import os
+import sys
+
+os.environ.setdefault("SITE", "avoltium")
+from legal_pages import C, CSS, WP, wp, site_logo  # noqa: E402  (shared styling and WordPress helper)
+
+SLUG = "mechanical-engineering-learning-path"
+TITLE = "Mechanical Engineering Learning Path: Best Free and Paid Courses"
+UPDATED = "29 November 2026"
+AFFILIATE: dict = {}  # e.g. {"coursera": "https://...tracking-url"}; empty = plain links
+
+# (title, provider, url, cost, who it suits, Avoltium note)
+PATH = [
+    ("Beginner: build the foundations", [
+        ("Engineering Thermodynamics", "NPTEL · IIT Madras (Prof. V. Raghavan)",
+         "https://nptel.ac.in/courses/112106320", "Free",
+         "First-level thermodynamics for mechanical, chemical and aerospace students; also useful for GATE.",
+         "Start here if you want an Indian-syllabus course with worked tutorials."),
+        ("Introduction to Fluid Mechanics and Fluid Engineering", "NPTEL · IIT Kharagpur (Prof. S. Chakraborty)",
+         "https://nptel.ac.in/courses/112105183", "Free",
+         "Fluid properties, statics, kinematics and flow analysis, taught from first principles.",
+         "The base for pumps, valves and piping work. Do it before any pump design course."),
+        ("Introduction to Thermodynamics: Transferring Energy from Here to There", "Coursera · University of Michigan",
+         "https://www.coursera.org/learn/thermodynamics-intro", "Free to learn (audit where offered); certificate is paid",
+         "Beginner level, 8 modules, quizzes with practice problems. Good for energy-systems thinking.",
+         "A lighter, more visual alternative to the NPTEL course. Check the page for the current audit and certificate options."),
+    ]),
+    ("Intermediate: strength, heat and machine design", [
+        ("Mechanics & Materials I (2.001)", "MIT OpenCourseWare",
+         "https://ocw.mit.edu/courses/2-001-mechanics-materials-i-fall-2006/", "Free (no certificate)",
+         "Statics and the mechanics of deformable solids: rods, shafts, beams and trusses, with problem sets.",
+         "The most rigorous free course on stress and deflection. Do the problem sets, not just the lectures."),
+        ("Mechanics of Materials I: Stress & Strain and Axial Loading", "Coursera · Georgia Tech (Dr. Wayne Whiteman, PE)",
+         "https://www.coursera.org/learn/mechanics-1/", "Free to learn where audit is offered; certificate is paid",
+         "Stress, strain, Mohr's circle and axial loading, in short modules with quizzes.",
+         "A friendlier start than MIT if your mechanics is rusty. Continue to Parts II to IV for torsion, bending and buckling."),
+        ("Fundamentals of Heat Transfer", "NPTEL · IIT Kharagpur (Prof. Somnath Roy)",
+         "https://nptel.ac.in/courses/112105771", "Free (paid proctored exam for the NPTEL certificate)",
+         "Conduction, convection and radiation, with problem-solving practice. Needs fluid mechanics and thermodynamics first.",
+         "Essential for heat exchangers, electrolysers and cooling systems."),
+        ("Design of Machine Elements I", "NPTEL · IIT Kharagpur (Prof. B. Maiti)",
+         "https://nptel.ac.in/courses/112105124", "Free",
+         "Design philosophy, stresses in machine parts, failure theories, fatigue, shafts and springs.",
+         "The bridge from textbook stress analysis to designing real parts with a factor of safety."),
+    ]),
+    ("Advanced: design, simulation and real systems", [
+        ("Elements of Mechanical Design (2.72)", "MIT OpenCourseWare",
+         "https://ocw.mit.edu/courses/2-72-elements-of-mechanical-design-spring-2009/", "Free (no certificate)",
+         "Bearings, springs, gears, cams and mechanisms, with a build-and-test design project.",
+         "Shows how to combine mechanics, materials and manufacturing into one working machine."),
+        ("Mechanics of Materials IV: Deflections, Buckling, Combined Loading & Failure Theories", "Coursera · Georgia Tech",
+         "https://www.coursera.org/learn/materials-structures", "Free to learn where audit is offered; certificate is paid",
+         "Deflections, buckling, combined loading and failure theories.",
+         "Take this before doing finite element analysis, so you can sanity-check what the software tells you."),
+        ("Simulation Analysis for Mechanical Engineers with Autodesk Fusion 360", "Coursera · Autodesk",
+         "https://www.coursera.org/learn/simulation-analysis-mechanical-engineers", "Paid certificate course (check the page for audit)",
+         "Part of the Autodesk CAD/CAM/CAE for Mechanical Engineering specialization; covers reading simulation results.",
+         "Gives hands-on CAD and simulation practice. Always verify results with hand calculations."),
+    ]),
+]
+
+CERT_NOTE = (
+    "<strong>About certificates.</strong> Most of these courses are free to learn. An NPTEL certificate needs a paid, "
+    "proctored exam when the course is running. Coursera certificates are paid, and audit access varies by course and "
+    "country. MIT OpenCourseWare gives no certificate at all. Check each provider's page for the current terms."
+)
+
+HOW_TO = [
+    "<strong>Do the problems.</strong> Watching lectures is not learning. Work every problem set and check answers against a textbook.",
+    "<strong>Learn in this order:</strong> thermodynamics and fluid mechanics, then mechanics of materials, then heat transfer, then machine design, then simulation.",
+    "<strong>Check software with hand calculations.</strong> Simulation tools only give useful answers if you know roughly what the answer should be.",
+    "<strong>One course at a time.</strong> Finish one before starting the next. Four half-finished courses teach less than one finished course.",
+]
+
+
+def card(c):
+    title, provider, url, cost, who, note = c
+    return (
+        f'<div class="lp-box"><h3>{html.escape(title)}</h3>'
+        f'<p><strong>{html.escape(provider)}</strong> · {html.escape(cost)}</p>'
+        f'<p>{html.escape(who)}</p>'
+        f'<p><strong>Avoltium note:</strong> {html.escape(note)}</p>'
+        f'<p><a href="{html.escape(url)}" target="_blank" rel="noopener noreferrer sponsored">Open the course</a></p></div>'
+    )
+
+
+def build(logo):
+    body = []
+    toc = []
+    for i, (heading, courses) in enumerate(PATH, 1):
+        hid = f"level-{i}"
+        toc.append(f'<li><a href="#{hid}">{html.escape(heading)}</a></li>')
+        body.append(f'<h2 id="{hid}">{html.escape(heading)}</h2>' + "".join(card(c) for c in courses))
+    toc.append('<li><a href="#how">How to get the most from this path</a></li>')
+    body.append('<h2 id="how">How to get the most from this path</h2><ul>' +
+                "".join(f"<li>{x}</li>" for x in HOW_TO) + "</ul>")
+    logo_html = (f'<img class="lp-logo" src="{html.escape(logo)}" alt="Avoltium logo" width="160" height="54">'
+                 if logo else "")
+    css = CSS.replace("ACCENT", C["accent"]).replace("SOFT", C["soft"])
+    return (
+        f'<style>{css}</style>\n<div class="lp google-anno-skip" data-google-anno-skip="true">'
+        f'<header class="lp-hero">{logo_html}<div><p class="lp-kicker">Avoltium · Learning Paths</p>'
+        f'<h1>{html.escape(TITLE)}</h1><p class="lp-meta">Last checked {UPDATED}</p></div></header>'
+        '<div class="lp-summary"><p>A step-by-step route from first-year basics to design and simulation, built from '
+        'free courses by IIT, MIT and Georgia Tech plus a few paid options. Avoltium is run by a mechanical engineer '
+        'with 15+ years in pumps and hydrogen systems, so the order and notes come from field experience, not a '
+        'random course list.</p></div>'
+        f'<nav class="lp-toc"><p>On this page</p><ol>{"".join(toc)}</ol></nav>'
+        f'<div class="lp-box"><p>{CERT_NOTE}</p></div>'
+        f'{"".join(body)}'
+        '<div class="lp-box"><p><strong>Disclosure.</strong> Some links on this page may be affiliate links. If you buy '
+        'a course through one, Avoltium may earn a commission at no extra cost to you. It never changes which courses '
+        'are recommended or how they are ordered. Course details can change, so always confirm the current terms on '
+        'the provider\'s page.</p></div></div>'
+    )
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--execute", action="store_true")
+    args = ap.parse_args()
+    try:
+        logo = site_logo()
+    except Exception as e:  # preview must work even without WordPress credentials
+        print(f"logo lookup skipped: {e}")
+        logo = ""
+    content = build(logo)
+    os.makedirs("learning_preview", exist_ok=True)
+    with open(f"learning_preview/{SLUG}.html", "w", encoding="utf-8") as fh:
+        fh.write("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+                 f"<title>{html.escape(TITLE)}</title><body style='margin:0;padding:16px;background:#fff'>{content}</body>")
+    print(f"preview written ({len(content)} chars)")
+    if not args.execute:
+        print("Dry run: nothing changed on the site.")
+        return 0
+    existing = wp("GET", "pages", params={"slug": SLUG, "status": "publish,draft,private,pending",
+                                          "context": "edit", "_fields": "id,status"})
+    if existing and existing[0]["status"] == "publish":
+        print("Page is already published; refusing to touch a live page from this script.")
+        return 1
+    if existing:
+        r = wp("POST", f"pages/{existing[0]['id']}", {"title": TITLE, "content": content, "status": "draft"})
+    else:
+        r = wp("POST", "pages", {"title": TITLE, "slug": SLUG, "content": content, "status": "draft"})
+    print(f"draft saved: id={r.get('id')} status={r.get('status')} link={r.get('link')}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

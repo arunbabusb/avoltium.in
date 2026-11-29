@@ -1,0 +1,36 @@
+name: Learning paths (draft)
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: 'Save as WordPress draft (false = preview only). Never publishes.'
+        type: boolean
+        default: false
+
+jobs:
+  paths:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: avoltium
+      WP_URL: ${{ secrets.WP_URL }}
+      WP_USERNAME: ${{ secrets.WP_USERNAME }}
+      WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Learning path page
+        run: python learning_paths.py ${{ inputs.execute && '--execute' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learning-preview
+          path: learning_preview/
+          if-no-files-found: ignore
+          retention-days: 30
