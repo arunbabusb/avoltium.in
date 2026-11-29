@@ -6,14 +6,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Probe
+      - name: Inspect
         run: |
-          for u in https://www.avoltium.in/ https://www.techjobs360.com/ https://www.avoltium.in/ai-work-for-engineers/; do
-            echo "=== $u"
-            for i in 1 2 3; do curl -sL -o /tmp/p.html -w "run$i ttfb=%{time_starttransfer}s total=%{time_total}s size=%{size_download}B dns=%{time_namelookup}s\n" -H "Accept-Encoding: gzip, br" --compressed "$u"; done
-            curl -sIL -H "Accept-Encoding: gzip, br" "$u" | grep -iE "^(HTTP|server|x-litespeed|cf-|x-qc|cache-control|content-encoding|age|x-cache|via|alt-svc)" | head -12
-            echo "scripts: $(grep -o '<script' /tmp/p.html | wc -l)  css links: $(grep -o 'rel=.stylesheet' /tmp/p.html | wc -l)  imgs: $(grep -o '<img' /tmp/p.html | wc -l)  lazy: $(grep -o 'loading=.lazy' /tmp/p.html | wc -l)"
-            echo "--- top assets"
-            grep -oE '(src|href)="https?://[^"]+\.(css|js)[^"]*"' /tmp/p.html | sed -E 's/^(src|href)="//;s/"$//' | sort -u | head -25 > /tmp/a.txt
-            while read a; do curl -sL -o /dev/null -w "%{size_download}B %{time_total}s $a\n" --compressed "$a"; done < /tmp/a.txt | sort -rn | head -8
-          done
+          curl -sL --compressed https://www.avoltium.in/ -o /tmp/h.html
+          echo "--- imgs (home)"; grep -oE '<img[^>]{0,260}' /tmp/h.html | head -16
+          curl -sL --compressed https://www.avoltium.in/ai-work-for-engineers/ -o /tmp/a.html
+          echo "--- imgs (article)"; grep -oE '<img[^>]{0,200}' /tmp/a.html | head -6
+          echo "--- stylesheet urls (home)"; grep -oE '<link[^>]+stylesheet[^>]+>' /tmp/h.html | grep -oE 'href="[^"]+"' | head -14
+          echo "--- external scripts (home)"; grep -oE '<script[^>]+src="[^"]+"' /tmp/h.html | grep -oE 'src="[^"]+"' | sed 's/?.*//' | head -40
