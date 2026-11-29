@@ -1,0 +1,43 @@
+name: Course finder (weekly, drafts only)
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: 'Save the private review draft in WordPress (false = preview only)'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '41 3 * * 3'   # Wednesdays, early morning India time
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SITE: avoltium
+      WP_URL: ${{ secrets.WP_URL }}
+      WP_USERNAME: ${{ secrets.WP_USERNAME }}
+      WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Find new courses
+        run: python course_finder.py ${{ (inputs.execute || github.event_name == 'schedule') && '--execute' || '' }}
+      - name: Remember what was found (so next week can flag NEW)
+        run: |
+          git config user.name "avoltium-bot"; git config user.email "noreply@avoltium.in"
+          git add data/course_candidates.json
+          git diff --cached --quiet || (git commit -m "Course finder: update candidate list" && git push)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: course-review
+          path: course_review.html
+          if-no-files-found: ignore
+          retention-days: 30
