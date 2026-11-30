@@ -51,9 +51,11 @@ with sync_playwright() as p:
                 height = min(CLIP_H, pg.evaluate("document.documentElement.scrollHeight"))
                 pg.set_viewport_size({"width": w, "height": height})
                 pg.wait_for_timeout(1500)
-                img = pg.screenshot(type="jpeg", quality=45)
-                print(f"SHOT {i} {s} {u} {len(img)}")
-                print("B64START " + base64.b64encode(img).decode() + " B64END")
+                img = pg.screenshot(type="jpeg", quality=40)
+                enc = base64.b64encode(img).decode()
+                print(f"SHOT {i} {s} {u} {len(img)}", flush=True)
+                for k in range(0, len(enc), 3000):
+                    print(f"B64 {i} {s} {k // 3000:04d} {enc[k:k + 3000]}", flush=True)
             except Exception as e:
                 print("ERR", s, u, str(e)[:200])
             c.close()
