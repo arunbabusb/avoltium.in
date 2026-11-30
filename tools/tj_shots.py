@@ -10,7 +10,7 @@ import os
 from playwright.sync_api import sync_playwright
 
 URLS = os.environ["CHECK_URLS"].split()
-SIZES = os.environ.get("SIZES", "412x915m 1366x768").split()
+SIZES = os.environ.get("SIZES", "412x915m 1366x768 1920x1080").split()
 CLIP_H = int(os.environ.get("CLIP_H", "2200"))
 
 RULES = r"""() => {
