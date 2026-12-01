@@ -7,23 +7,5 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: |
-          UA='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'
-          curl -sL --compressed -A "$UA" https://www.avoltium.in/ -o /tmp/m.html -w "HTTP %{http_code} %{time_total}s\n"
-          python3 - <<'PY'
-          import re
-          h = open('/tmp/m.html', encoding='utf-8', errors='ignore').read()
-          i = h.find('<div class="td-mobile-container')
-          if i < 0: i = h.find('id="td-mobile-nav"')
-          print('mobile-content at', i)
-          seg = h[i:i + 3800] if i > 0 else ''
-          seg = re.sub(r'\s+', ' ', seg)
-          print(seg[:3800])
-          print('--- classes seen:', sorted(set(re.findall(r'class="(td-[a-z-]*mobile[a-z-]*|td-menu-[a-z-]+|tdb-[a-z-]*mobile[a-z-]*)', h)))[:40])
-          import sys
-          for m in []:
-            pass
-          for m in re.finditer(r'<style[^>]*>(.*?)</style>', h, re.S):
-              t = m.group(1)
-              for k in re.findall(r'[^{}]*(?:td-mobile-content|td-mobile-container)[^{}]*\{[^}]*\}', t)[:6]:
-                  print('CSS:', re.sub(r'\s+', ' ', k)[:300])
-          PY
+          curl -sL --compressed https://www.avoltium.in/ -o /tmp/h.html -w "HTTP %{http_code} %{time_total}s\n"
+          echo "av-home: $(grep -c 'id=.av-home' /tmp/h.html)  html end: $(grep -ci '</html>' /tmp/h.html)  core-jobs-section: $(grep -c 'id=.av-core-jobs' /tmp/h.html)  remote-section: $(grep -c 'id=.av-jobs' /tmp/h.html)  job-cards: $(grep -c 'View on TechJobs360' /tmp/h.html)"
