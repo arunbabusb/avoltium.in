@@ -1,4 +1,4 @@
-name: NS check (read-only)
+name: Card check (read-only)
 on:
   workflow_dispatch:
 jobs:
@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: |
-          echo "NS (google):"; dig +short NS avoltium.in @8.8.8.8
-          echo "NS (cloudflare dns):"; dig +short NS avoltium.in @1.1.1.1
-          echo "A:"; dig +short A avoltium.in @1.1.1.1
-          curl -sI https://www.avoltium.in/ | grep -iE "^(HTTP|server|cf-ray|x-litespeed)"
+          for u in https://www.techjobs360.com/job-category/worldwide-remote-jobs/ https://www.techjobs360.com/jobs/; do
+            curl -sL --compressed "$u" -o /tmp/p.html -w "$u HTTP %{http_code}\n"
+            echo "whole-card rule: $(grep -c 'tj360c-title a::after' /tmp/p.html)  cards: $(grep -o 'tj360c-card"' /tmp/p.html | wc -l)  html end: $(grep -ci '</html>' /tmp/p.html)"
+          done
