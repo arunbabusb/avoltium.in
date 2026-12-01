@@ -101,6 +101,7 @@ font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var
 .av-a .guide .gimg{display:block;margin:-22px -22px 4px;aspect-ratio:16/9;overflow:hidden;border-radius:10px 10px 0 0;background:#E5E7EB}
 .av-a .guide .gimg img{width:100%;height:100%;object-fit:cover;display:block}
 .av-a .guide{flex:1 1 300px}
+.av-a .guide .gban{display:flex;align-items:center;justify-content:center}
 .av-a .tag{align-self:flex-start;padding:4px 10px;border-radius:4px;background:var(--ink);color:#F5F3EE;font-size:11px;letter-spacing:.06em}
 .av-a .guide b{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:19px;line-height:1.28}
 .av-a .guide span.d{font-size:15px;line-height:1.55;color:var(--muted)}
@@ -121,6 +122,11 @@ CSS
 
     $arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
     $home = home_url('/');
+    $ico = function ($paths) { return '<svg viewBox="0 0 64 64" width="76" height="76" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $paths . '</svg>'; };
+    $ban = function ($from, $to, $paths) use ($ico) { return '<span class="gimg gban" style="background:linear-gradient(135deg,' . $from . ',' . $to . ')">' . $ico($paths) . '</span>'; };
+    $b_mech = $ban('#15803d', '#0b3d22', '<circle cx="32" cy="32" r="9"/><circle cx="32" cy="32" r="19"/><path d="M32 6v7M32 51v7M6 32h7M51 32h7M13.6 13.6l5 5M45.4 45.4l5 5M13.6 50.4l5-5M45.4 18.6l5-5"/>');
+    $b_ai   = $ban('#0f766e', '#134e4a', '<rect x="18" y="18" width="28" height="28" rx="4"/><rect x="26" y="26" width="12" height="12"/><path d="M26 9v9M38 9v9M26 46v9M38 46v9M9 26h9M9 38h9M46 26h9M46 38h9"/>');
+    $b_book = $ban('#4d7c0f', '#1a2e05', '<path d="M8 14h19a6 6 0 016 6v31a5 5 0 00-5-5H8zM56 14H37a6 6 0 00-6 6v31a5 5 0 015-5h20z"/>');
 
     // Latest guides and the latest briefing, from the site itself.
     $q = new WP_Query(['post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 20,
@@ -219,9 +225,9 @@ CSS
 <section class="sec" id="av-learn" style="padding-top:0"><div class="w" style="border-top:1px solid #DAD6CC;padding-top:64px">
 <div class="sec-head"><div><p class="mono kicker">05 · LEARNING PATHS</p><h2>The best courses for engineers, in the right order.</h2></div><a class="more" href="<?php echo esc_url($home . 'learning-paths/'); ?>">All learning paths</a></div>
 <div class="grid">
-<a class="guide" href="<?php echo esc_url($home . 'mechanical-engineering-learning-path/'); ?>"><span class="tag mono">MECHANICAL</span><b>Mechanical Engineering Learning Path</b><span class="d">Thermodynamics, fluids, strength of materials, heat transfer and machine design, from basics to simulation.</span><span class="go">Open path →</span></a>
-<a class="guide" href="<?php echo esc_url($home . 'ai-for-engineers-learning-path/'); ?>"><span class="tag mono">AI</span><b>AI for Engineers Learning Path</b><span class="d">Python first, then machine learning and deep learning, with courses chosen for working engineers.</span><span class="go">Open path →</span></a>
-<a class="guide" href="<?php echo esc_url($home . 'ai-courses/'); ?>"><span class="tag mono">FREE LESSONS</span><b>Free AI Courses on Avoltium</b><span class="d">Our own lesson-by-lesson courses, with exercises and quizzes.</span><span class="go">Start learning →</span></a>
+<a class="guide" href="<?php echo esc_url($home . 'mechanical-engineering-learning-path/'); ?>"><?php echo $b_mech; ?><span class="tag mono">MECHANICAL</span><b>Mechanical Engineering Learning Path</b><span class="d">Thermodynamics, fluids, strength of materials, heat transfer and machine design, from basics to simulation.</span><span class="go">Open path →</span></a>
+<a class="guide" href="<?php echo esc_url($home . 'ai-for-engineers-learning-path/'); ?>"><?php echo $b_ai; ?><span class="tag mono">AI</span><b>AI for Engineers Learning Path</b><span class="d">Python first, then machine learning and deep learning, with courses chosen for working engineers.</span><span class="go">Open path →</span></a>
+<a class="guide" href="<?php echo esc_url($home . 'ai-courses/'); ?>"><?php echo $b_book; ?><span class="tag mono">FREE LESSONS</span><b>Free AI Courses on Avoltium</b><span class="d">Our own lesson-by-lesson courses, with exercises and quizzes.</span><span class="go">Start learning →</span></a>
 </div></div></section>
 
 <section class="sec" style="padding-top:0"><div class="w"><div class="brief">
