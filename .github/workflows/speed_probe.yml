@@ -12,12 +12,16 @@ jobs:
           python3 - <<'PY'
           import re
           h = open('/tmp/m.html', encoding='utf-8', errors='ignore').read()
-          i = h.find('td-mobile-content')
+          i = h.find('<div class="td-mobile-container')
+          if i < 0: i = h.find('id="td-mobile-nav"')
           print('mobile-content at', i)
-          seg = h[i - 200:i + 3800] if i > 0 else ''
+          seg = h[i:i + 3800] if i > 0 else ''
           seg = re.sub(r'\s+', ' ', seg)
           print(seg[:3800])
           print('--- classes seen:', sorted(set(re.findall(r'class="(td-[a-z-]*mobile[a-z-]*|td-menu-[a-z-]+|tdb-[a-z-]*mobile[a-z-]*)', h)))[:40])
+          import sys
+          for m in []:
+            pass
           for m in re.finditer(r'<style[^>]*>(.*?)</style>', h, re.S):
               t = m.group(1)
               for k in re.findall(r'[^{}]*(?:td-mobile-content|td-mobile-container)[^{}]*\{[^}]*\}', t)[:6]:
