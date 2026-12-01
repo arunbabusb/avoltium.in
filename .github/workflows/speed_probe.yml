@@ -8,4 +8,4 @@ jobs:
     steps:
       - run: |
           curl -sL --compressed https://www.avoltium.in/ -o /tmp/h.html -w "HTTP %{http_code} %{time_total}s\n"
-          echo "av-home: $(grep -c 'id=.av-home' /tmp/h.html)  latest-articles: $(grep -c 'LATEST ARTICLES' /tmp/h.html)  article images: $(grep -o 'class=.gimg' /tmp/h.html | wc -l)  html end: $(grep -ci '</html>' /tmp/h.html)"
+          echo "av-home: $(grep -c 'id=.av-home' /tmp/h.html)  latest-articles: $(grep -c 'LATEST ARTICLES' /tmp/h.html)  article images: $(grep -o 'class=.gimg' /tmp/h.html | wc -l)  html end: $(grep -ci '</html>' /tmp/h.html)  jobs-section: $(grep -c 'id=.av-jobs' /tmp/h.html)  remote-cards: $(grep -c 'View on TechJobs360' /tmp/h.html)"

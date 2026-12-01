@@ -127,6 +127,30 @@ CSS
     $b_mech = $ban('#15803d', '#0b3d22', '<circle cx="32" cy="32" r="9"/><circle cx="32" cy="32" r="19"/><path d="M32 6v7M32 51v7M6 32h7M51 32h7M13.6 13.6l5 5M45.4 45.4l5 5M13.6 50.4l5-5M45.4 18.6l5-5"/>');
     $b_ai   = $ban('#0f766e', '#134e4a', '<rect x="18" y="18" width="28" height="28" rx="4"/><rect x="26" y="26" width="12" height="12"/><path d="M26 9v9M38 9v9M26 46v9M38 46v9M9 26h9M9 38h9M46 26h9M46 38h9"/>');
     $b_book = $ban('#4d7c0f', '#1a2e05', '<path d="M8 14h19a6 6 0 016 6v31a5 5 0 00-5-5H8zM56 14H37a6 6 0 00-6 6v31a5 5 0 015-5h20z"/>');
+    $tj_jobs = function () {
+        $c = get_transient('av_tj_jobs');
+        if (is_array($c)) { return $c; }
+        $out = array();
+        $base = 'https://techjobs360.com/wp-json/wp/v2/';
+        $r = wp_remote_get($base . 'job-categories?slug=worldwide-remote-jobs&_fields=id', array('timeout' => 6));
+        $cat = (!is_wp_error($r) && 200 === wp_remote_retrieve_response_code($r)) ? json_decode(wp_remote_retrieve_body($r), true) : null;
+        if (is_array($cat) && !empty($cat[0]['id'])) {
+            $r = wp_remote_get($base . 'job-listings?job-categories=' . (int) $cat[0]['id'] . '&per_page=6&_embed=wp:featuredmedia&_fields=id,link,title,date,_embedded', array('timeout' => 8));
+            $rows = (!is_wp_error($r) && 200 === wp_remote_retrieve_response_code($r)) ? json_decode(wp_remote_retrieve_body($r), true) : null;
+            if (is_array($rows)) {
+                foreach ($rows as $j) {
+                    $t = html_entity_decode(wp_strip_all_tags(isset($j['title']['rendered']) ? $j['title']['rendered'] : ''), ENT_QUOTES, 'UTF-8');
+                    $co = '';
+                    if (false !== ($i = strripos($t, ' at '))) { $co = trim(substr($t, $i + 4)); $t = trim(substr($t, 0, $i)); }
+                    $img = isset($j['_embedded']['wp:featuredmedia'][0]['source_url']) ? $j['_embedded']['wp:featuredmedia'][0]['source_url'] : '';
+                    if ($t && !empty($j['link'])) { $out[] = array('t' => $t, 'co' => $co, 'img' => $img, 'url' => $j['link']); }
+                }
+            }
+        }
+        set_transient('av_tj_jobs', $out, $out ? HOUR_IN_SECONDS : 10 * MINUTE_IN_SECONDS);
+        return $out;
+    };
+    $av_jobs = $tj_jobs();
 
     // Latest guides and the latest briefing, from the site itself.
     $q = new WP_Query(['post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 20,
@@ -230,13 +254,23 @@ CSS
 <a class="guide" href="<?php echo esc_url($home . 'ai-courses/'); ?>"><?php echo $b_book; ?><span class="tag mono">FREE LESSONS</span><b>Free AI Courses on Avoltium</b><span class="d">Our own lesson-by-lesson courses, with exercises and quizzes.</span><span class="go">Start learning →</span></a>
 </div></div></section>
 
+<?php if (!empty($av_jobs)) : ?>
+<section class="sec" id="av-jobs" style="padding-top:0"><div class="w" style="border-top:1px solid #DAD6CC;padding-top:64px">
+<div class="sec-head"><div><p class="mono kicker">06 · LATEST REMOTE AI JOBS</p><h2>Remote AI and technical work, fresh from TechJobs360.</h2></div><a class="more" href="https://techjobs360.com/remote-ai-work/">All remote AI jobs</a></div>
+<div class="grid">
+<?php foreach ($av_jobs as $j) : ?>
+<a class="guide" href="<?php echo esc_url($j['url']); ?>" target="_blank" rel="noopener"><?php if ($j['img']) : ?><span class="gimg"><img src="<?php echo esc_url($j['img']); ?>" alt="<?php echo esc_attr($j['t']); ?>" loading="lazy" decoding="async"></span><?php endif; ?><span class="tag mono">REMOTE<?php echo $j['co'] ? ' · ' . esc_html(strtoupper($j['co'])) : ''; ?></span><b><?php echo esc_html($j['t']); ?></b><span class="go">View on TechJobs360 →</span></a>
+<?php endforeach; ?>
+</div></div></section>
+<?php endif; ?>
+
 <section class="sec" style="padding-top:0"><div class="w"><div class="brief">
 <div><p class="mono">EVERY SUNDAY</p><h2>Pumps, Valves and Water Treatment Briefing</h2><p style="font-size:17px;line-height:1.55">The week's stories that matter to practising engineers, each with a short engineer's note.</p></div>
 <a class="btn" href="<?php echo esc_url($brief_url); ?>">Read this week's briefing</a>
 </div></div></section>
 
 <section class="sec dark contact" id="av-contact"><div class="w">
-<div style="flex:1 1 600px;min-width:0"><p class="mono kicker">06 · CONTACT</p><h2>Have a drawing, a datasheet or a failure on your desk?</h2><p class="l">Send a short note on what you are working on. Remote-first, worldwide, with site visits when the job needs one.</p></div>
+<div style="flex:1 1 600px;min-width:0"><p class="mono kicker">07 · CONTACT</p><h2>Have a drawing, a datasheet or a failure on your desk?</h2><p class="l">Send a short note on what you are working on. Remote-first, worldwide, with site visits when the job needs one.</p></div>
 <div class="links"><a class="btn btn-volt" href="mailto:hello@avoltium.in">hello@avoltium.in <?php echo $arrow; ?></a><a class="btn btn-line" href="https://www.linkedin.com/company/avoltium">Avoltium on LinkedIn <?php echo $arrow; ?></a></div>
 </div></section>
 </main>
