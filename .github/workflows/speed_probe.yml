@@ -7,7 +7,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: |
-          for u in https://www.techjobs360.com/job-category/worldwide-remote-jobs/ https://www.techjobs360.com/jobs/; do
-            curl -sL --compressed "$u" -o /tmp/p.html -w "$u HTTP %{http_code}\n"
-            echo "whole-card rule: $(grep -c 'tj360c-title a::after' /tmp/p.html)  cards: $(grep -o 'tj360c-card"' /tmp/p.html | wc -l)  html end: $(grep -ci '</html>' /tmp/p.html)"
+          u=https://www.techjobs360.com/job-category/worldwide-remote-jobs/
+          curl -sL --compressed "$u" -o /tmp/p.html
+          echo "inline style tag: $(grep -c 'id=.tj360-cards-css' /tmp/p.html)"
+          grep -o 'tj360c-title a[^{]*{[^}]*}' /tmp/p.html | head -3
+          for c in $(grep -oE 'https://www.techjobs360.com/wp-content/litespeed/css/[a-z0-9]+\.css[^"]*' /tmp/p.html | sort -u | head -4); do
+            curl -sL --compressed "$c" -o /tmp/c.css; echo "$c: $(grep -o 'tj360c-title a[^{]*{[^}]*}' /tmp/c.css | head -2)"
           done
