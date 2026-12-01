@@ -1,6 +1,6 @@
 // Avoltium phone menu: graphite panel, clear big rows, green accent. CSS only, no theme files touched.
 // PREVIEW: shows only on URLs with ?menu_preview=1 until $av_menu_live is true (then every page).
-$av_menu_live = false;
+$av_menu_live = true;
 add_action('wp_head', function () use ($av_menu_live) {
     if (!$av_menu_live && !isset($_GET['menu_preview'])) { return; }
     echo <<<'AVMENUCSS'
