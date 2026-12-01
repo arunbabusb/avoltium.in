@@ -1,4 +1,4 @@
-name: Card check (read-only)
+name: Home check (read-only)
 on:
   workflow_dispatch:
 jobs:
@@ -7,10 +7,5 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: |
-          u=https://www.techjobs360.com/job-category/worldwide-remote-jobs/
-          curl -sL --compressed "$u" -o /tmp/p.html
-          echo "inline style tag: $(grep -c 'id=.tj360-cards-css' /tmp/p.html)"
-          grep -o 'tj360c-title a[^{]*{[^}]*}' /tmp/p.html | head -3
-          for c in $(grep -oE 'https://www.techjobs360.com/wp-content/litespeed/css/[a-z0-9]+\.css[^"]*' /tmp/p.html | sort -u | head -4); do
-            curl -sL --compressed "$c" -o /tmp/c.css; echo "$c: $(grep -o 'tj360c-title a[^{]*{[^}]*}' /tmp/c.css | head -2)"
-          done
+          curl -sL --compressed https://www.avoltium.in/ -o /tmp/h.html -w "HTTP %{http_code} %{time_total}s\n"
+          echo "av-home: $(grep -c 'id=.av-home' /tmp/h.html)  latest-articles: $(grep -c 'LATEST ARTICLES' /tmp/h.html)  article images: $(grep -o 'class=.gimg' /tmp/h.html | wc -l)  html end: $(grep -ci '</html>' /tmp/h.html)"
