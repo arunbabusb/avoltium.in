@@ -98,6 +98,9 @@ font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var
 .av-a .dark .more{color:#F5F3EE}
 .av-a .guide{flex:1 1 250px;min-width:0;display:flex;flex-direction:column;gap:12px;padding:22px;border-radius:10px;background:#fff;border:1px solid var(--rule);color:var(--ink)}
 .av-a .guide:hover{border-color:var(--ink);color:var(--ink)}
+.av-a .guide .gimg{display:block;margin:-22px -22px 4px;aspect-ratio:16/9;overflow:hidden;border-radius:10px 10px 0 0;background:#E5E7EB}
+.av-a .guide .gimg img{width:100%;height:100%;object-fit:cover;display:block}
+.av-a .guide{flex:1 1 300px}
 .av-a .tag{align-self:flex-start;padding:4px 10px;border-radius:4px;background:var(--ink);color:#F5F3EE;font-size:11px;letter-spacing:.06em}
 .av-a .guide b{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:19px;line-height:1.28}
 .av-a .guide span.d{font-size:15px;line-height:1.55;color:var(--muted)}
@@ -120,7 +123,7 @@ CSS
     $home = home_url('/');
 
     // Latest guides and the latest briefing, from the site itself.
-    $q = new WP_Query(['post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 14,
+    $q = new WP_Query(['post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 20,
                        'ignore_sticky_posts' => true, 'no_found_rows' => true]);
     $guides = []; $brief = null;
     foreach ($q->posts as $p) {
@@ -129,7 +132,7 @@ CSS
             if (!$brief && stripos($t, 'Pumps, Valves') !== false) { $brief = $p; }
             continue;
         }
-        if (count($guides) < 4) { $guides[] = $p; }
+        if (count($guides) < 6) { $guides[] = $p; }
     }
     $cards = '';
     foreach ($guides as $p) {
@@ -140,7 +143,9 @@ CSS
         }
         $ex = wp_strip_all_tags(get_the_excerpt($p));
         if (mb_strlen($ex) > 110) { $ex = rtrim(mb_substr($ex, 0, mb_strrpos(mb_substr($ex, 0, 110), ' ')), ' ,;:') . '…'; }
-        $cards .= '<a class="guide" href="' . esc_url(get_permalink($p)) . '"><span class="tag mono">' . esc_html(mb_strtoupper($label))
+        $img = get_the_post_thumbnail_url($p, 'medium_large');
+        $imgh = $img ? '<span class="gimg"><img src="' . esc_url($img) . '" alt="' . esc_attr(get_the_title($p)) . '" width="400" height="225" loading="lazy" decoding="async"></span>' : '';
+        $cards .= '<a class="guide" href="' . esc_url(get_permalink($p)) . '">' . $imgh . '<span class="tag mono">' . esc_html(mb_strtoupper($label))
                . '</span><b>' . esc_html(get_the_title($p)) . '</b><span class="d">' . esc_html($ex)
                . '</span><span class="go">Read guide →</span></a>';
     }
@@ -207,7 +212,7 @@ CSS
 </div></div></section>
 
 <section class="sec" id="av-guides"><div class="w">
-<div class="sec-head"><div><p class="mono kicker">04 · ENGINEERING GUIDES</p><h2>Written for the engineer at the whiteboard.</h2></div><a class="more" href="<?php echo esc_url($home . 'category/technical-insights/'); ?>">All guides</a></div>
+<div class="sec-head"><div><p class="mono kicker">04 · LATEST ARTICLES</p><h2>New from the engineering desk.</h2></div><a class="more" href="<?php echo esc_url($home . 'category/technical-insights/'); ?>">All articles</a></div>
 <div class="grid"><?php echo $cards; ?></div>
 </div></section>
 
