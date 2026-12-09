@@ -37,6 +37,8 @@
 /* the theme clips #td-outer-wrap with overflow:hidden, which stops sticky; clip does the same job without that */
 #td-outer-wrap { overflow: clip !important; }
 .td-header-template-wrap { position: sticky !important; top: 0; z-index: 9990; }
+/* solid dark background so page text never shows through the sticky header */
+.td-header-template-wrap { background: #17181c !important; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
 body.admin-bar .td-header-template-wrap { top: 32px; }
 /* phones: the theme sets overflow-x:hidden on html and body, which also stops sticky; clip hides the same overflow without that */
 html, body { overflow-x: clip !important; overflow-y: visible !important; }
