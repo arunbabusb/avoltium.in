@@ -22,6 +22,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--execute", action="store_true")
     args = ap.parse_args()
+    from site_lock import blocked
+    if blocked(args.execute, "the menu"):
+        return 1
     s = session()
     menus = get_json(s, f"{READ}/menus", per_page=50) or []
     sizes = {m["id"]: len(get_json(s, f"{READ}/menu-items", menus=m["id"], per_page=100) or []) for m in menus}

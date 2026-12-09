@@ -1,0 +1,21 @@
+{
+  "locked_on": "2026-12-09",
+  "note": "Site title, tagline and menus are locked. Automation reports drift and never changes them. Change only when Arun asks, with SITE_UNLOCK=yes.",
+  "site_title": "Avoltium – Independent Engineering & AI Consultancy",
+  "tagline": "Independent engineering & AI consultancy for energy, fluid and process equipment, serving clients in India, Europe, the Middle East and beyond.",
+  "menus": {
+    "44 main menu": {
+      "News": ["Policy & Markets", "Deals & Investment"],
+      "Technical Guides": ["Electrolyser Technology", "Balance of Plant", "Hydrogen Economics", "Pumps", "Valves", "Water Treatment", "Testing & Quality"],
+      "Learn": ["Fundamentals", "Learning Paths"],
+      "AI for Engineering": ["Paid AI Work for Engineers"],
+      "Calculators": ["LCOH Calculator", "Electrolyzer Calculator", "Water Consumption & Treatment", "Pump Power Calculator", "NPSH Calculator", "Pipe Pressure Drop Calculator", "Control Valve Cv Calculator", "Pump Affinity Laws Calculator", "RO Recovery Calculator", "Hydrogen Storage Calculator"],
+      "Consulting": [],
+      "About": [],
+      "Contact": []
+    },
+    "46 footer menu": ["About", "Consulting", "Contact", "Privacy", "Terms", "Disclaimer"],
+    "35 menu": ["Industry News"],
+    "31 menu": ["Water Treatment", "Pumps & Valves"]
+  }
+}
