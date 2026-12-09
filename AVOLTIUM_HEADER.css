@@ -34,6 +34,8 @@
 
 /* Sticky header (Arun, 9 Dec 2026): logo, site title and the menu with its sub menus stay on screen
    while reading, on desktop and phones. The wrapper is the theme's header template wrap. */
+/* the theme clips #td-outer-wrap with overflow:hidden, which stops sticky; clip does the same job without that */
+#td-outer-wrap { overflow: clip !important; }
 .td-header-template-wrap { position: sticky !important; top: 0; z-index: 9990; }
 body.admin-bar .td-header-template-wrap { top: 32px; }
 /* keep dropdown sub menus above page content */
