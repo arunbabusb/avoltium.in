@@ -4,8 +4,19 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - run: |
+      - name: Home content check
+        run: |
           curl -sL --compressed https://www.avoltium.in/ -o /tmp/h.html -w "HTTP %{http_code} %{time_total}s\n"
           echo "av-home: $(grep -c 'id=.av-home' /tmp/h.html)  html end: $(grep -ci '</html>' /tmp/h.html)  core-jobs-section: $(grep -c 'id=.av-core-jobs' /tmp/h.html)  remote-section: $(grep -c 'id=.av-jobs' /tmp/h.html)  job-cards: $(grep -c 'View on TechJobs360' /tmp/h.html)"
+      - name: Page timings (read-only, 3 runs each)
+        run: |
+          for u in / /category/industry-news/hydrogen-policy-market/ /2026/12/09/sand-casting-vs-investment-casting-for-pump-and-valve-parts/ /calculators/ /about-us/; do
+            for i in 1 2 3; do
+              curl -sL --compressed -o /tmp/p.html "https://www.avoltium.in$u" -w "$u run$i HTTP %{http_code} ttfb=%{time_starttransfer}s total=%{time_total}s html_bytes=%{size_download} imgs=$(true)\n" ;
+            done
+            echo "   imgs=$(grep -o '<img ' /tmp/p.html | wc -l) scripts=$(grep -o '<script' /tmp/p.html | wc -l) css=$(grep -o 'rel=.stylesheet' /tmp/p.html | wc -l) lazy=$(grep -o 'loading=.lazy' /tmp/p.html | wc -l)"
+          done
+      - name: Server headers
+        run: curl -sIL https://www.avoltium.in/ | grep -iE "^(HTTP|server|cache-control|x-cache|cf-cache|x-litespeed|content-encoding|x-powered|age|expires)" || true
