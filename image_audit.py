@@ -48,6 +48,7 @@ import time
 
 import requests
 
+import image_dupes as dup
 import image_metadata as im
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -149,6 +150,37 @@ def download(url: str) -> bytes | None:
             pass
         time.sleep(5 * (attempt + 1))
     return None
+
+
+# Hashes of every photograph already used as a featured image, so a replacement
+# is never a picture another post already carries (9 Dec 2026: one tank photo
+# was the featured image of four India/policy posts).
+USED_HASHES: list[int] = []
+
+
+def photo_hashes(s, posts) -> dict:
+    """post id -> picture hash for each post whose featured image is a photograph.
+
+    Oldest post first, so the first post in a group of repeats is the one that
+    keeps the picture.
+    """
+    out = {}
+    for p in reversed(posts):
+        mid = p.get("featured_media")
+        if not mid:
+            continue
+        r = wp_get(s, f"{READ}/media/{mid}", params={"_fields": "id,source_url,media_details"})
+        if r is None or r.status_code != 200:
+            continue
+        m = r.json()
+        if dup.is_own_graphic(m.get("source_url", "")):
+            continue
+        data = download(image_url(m))
+        h = dup.dhash(data) if data else None
+        if h is not None:
+            out[p["id"]] = h
+        time.sleep(0.5)
+    return out
 
 
 def wp_get(s: requests.Session, url: str, **kw) -> requests.Response | None:
@@ -417,6 +449,10 @@ def candidates(title: str, summary: str, subject: str = ""):
     for hit in hits[:6]:
         try:
             data = download_image(hit.url, image_sourcing.USER_AGENT)
+            h = dup.dhash(data)
+            if h is not None and dup.is_near(h, USED_HASHES):
+                logger.info("    photo already used on another post — skipped: %s", hit.title[:50])
+                continue
             ext = "png" if hit.url.lower().endswith(".png") else "jpg"
             yield "photo", data, f"{slugify(title)}.{ext}", plain(hit.credit_text())
         except (FetchError, requests.RequestException) as exc:
@@ -470,6 +506,10 @@ def _replace(s, p, title, summary, row, backup, args, replaced, failed):
         w = s.post(f"{WRITE}/posts/{p['id']}", json={"featured_media": mid}, timeout=60)
         if w.status_code == 200:
             backup["featured"][p["id"]] = p.get("featured_media")
+            if kind == "photo":
+                nh = dup.dhash(data)
+                if nh is not None:
+                    USED_HASHES.append(nh)
             row["replaced_with"] = {"kind": kind, "media": mid, "check": cv}
             logger.info("    replaced with %s (media %s)", kind, mid)
             return replaced + 1, failed
@@ -503,6 +543,16 @@ def main() -> int:
     s = session()
     posts = fetch_all(s, "/posts", {"status": "publish",
                                     "_fields": "id,title,link,featured_media,excerpt,content"})
+    # Same photograph on several posts: judged across the whole site, before
+    # --only narrows the list, so a single-title run still knows what is taken.
+    photo_hash = photo_hashes(s, posts)
+    USED_HASHES.extend(photo_hash.values())
+    repeats = {}
+    for grp in dup.group_duplicates(list(photo_hash.items())):
+        for pid in grp[1:]:
+            repeats[pid] = len(grp) - 1
+    if repeats:
+        logger.info("%d post(s) repeat a photograph used on an older post", len(repeats))
     if args.only:
         wanted = [w.strip().lower() for w in args.only.split("|") if w.strip()]
         posts = [p for p in posts
@@ -550,9 +600,11 @@ def main() -> int:
         img = download(image_url(media))
         v = vision_check(img, title, summary) if img else None
         row.update(verdict=verdict(v), check=v, alt=media.get("alt_text", ""))
-        if shared.get(p["featured_media"], 0) > 1 and row["verdict"] != "unchecked":
+        if (shared.get(p["featured_media"], 0) > 1 or p["id"] in repeats) \
+                and row["verdict"] != "unchecked":
             row["verdict"] = "replace"
-            row["shared_with"] = shared[p["featured_media"]] - 1
+            row["shared_with"] = max(shared.get(p["featured_media"], 1) - 1,
+                                     repeats.get(p["id"], 0))
         report.append(row)
         logger.info("[%s] %s  rel=%s (%s)%s%s  — %s", row["verdict"].upper(), title[:60],
                     v and v["relevance"], (v or {}).get("model", "-"),
