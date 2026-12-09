@@ -46,8 +46,9 @@ LATEX_PATTERNS = [
     # Single-dollar math, but not two prices in one sentence: "$5 to $10 per
     # kg" is English, and flagging it held good articles as drafts. Math is
     # recognised by what only math carries — a command, a sub/superscript or
-    # an equals sign between the dollars.
-    r"\$[^$\n]{0,80}[\\_^=][^$\n]{0,80}\$",
+    # an equals sign between the dollars. A dollar sign touching a digit is
+    # money ('$256.80 = $74.70' in a worked example), never an opening math $.
+    r"(?<![\w$])\$(?![\d\s])[^$\n]{0,80}[\\_^=][^$\n]{0,80}(?<!\s)\$(?!\d)",
 ]
 
 # Compound words that lose their hyphen in generated copy.
