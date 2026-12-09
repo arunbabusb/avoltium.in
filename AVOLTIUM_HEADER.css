@@ -38,5 +38,7 @@
 #td-outer-wrap { overflow: clip !important; }
 .td-header-template-wrap { position: sticky !important; top: 0; z-index: 9990; }
 body.admin-bar .td-header-template-wrap { top: 32px; }
+/* phones: the theme sets overflow-x:hidden on html and body, which also stops sticky; clip hides the same overflow without that */
+html, body { overflow-x: clip !important; overflow-y: visible !important; }
 /* keep dropdown sub menus above page content */
 .td-header-template-wrap .tdb-menu .sub-menu { z-index: 9999; }
