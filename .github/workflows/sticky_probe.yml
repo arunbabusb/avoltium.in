@@ -1,0 +1,38 @@
+name: Sticky header probe
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install --quiet playwright && python -m playwright install --with-deps chromium > /dev/null
+      - run: |
+          mkdir -p screens
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          U="https://www.avoltium.in/2026/12/09/fuel-cell-balance-of-plant-subsystems-explained/?nocache=1"
+          with sync_playwright() as p:
+              b=p.chromium.launch()
+              for kind,vp in (("desktop",{"width":1280,"height":800}),("mobile",{"width":390,"height":844})):
+                  c=b.new_context(viewport=vp,is_mobile=(kind=="mobile")); pg=c.new_page()
+                  pg.goto(U,wait_until="load",timeout=60000); pg.wait_for_timeout(2500)
+                  pg.evaluate("document.querySelectorAll('#cookieadmin_notice,.cookieadmin_law_container,#cookieadmin-banner').forEach(e=>e.remove())")
+                  pg.evaluate("window.scrollTo(0,2200)"); pg.wait_for_timeout(1200)
+                  r=pg.evaluate("""()=>{const w=document.querySelector('.td-header-template-wrap');const r=w&&w.getBoundingClientRect();const cs=w&&getComputedStyle(w);return {found:!!w,top:r&&r.top,h:r&&r.height,pos:cs&&cs.position,scrollY:scrollY,h1empty:[...document.querySelectorAll('h1')].filter(h=>!h.textContent.trim()).map(h=>h.getAttribute('role')),emptyLinks:[...document.querySelectorAll('a')].filter(a=>!a.textContent.trim()&&!a.querySelector('img')&&a.getAttribute('aria-label')).length}}""")
+                  print(kind,r)
+                  pg.screenshot(path=f"screens/sticky-{kind}.png")
+                  if kind=="desktop":
+                      el=pg.query_selector('.td-header-template-wrap .tdb-menu > li:nth-child(2)')
+                      if el: el.hover(); pg.wait_for_timeout(800); pg.screenshot(path="screens/sticky-desktop-menu.png")
+                  c.close()
+              b.close()
+          PY
+      - run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          mkdir -p /tmp/s && cp screens/*.png /tmp/s/
+          git fetch --depth 1 origin screens && git checkout -B screens origin/screens
+          mkdir -p screens && cp /tmp/s/*.png screens/ && git add screens && git commit -qm "screens: sticky" && git push -q origin screens
