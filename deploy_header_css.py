@@ -12,7 +12,11 @@ import os
 NAME = "Avoltium Header Layout"
 CSS = pathlib.Path(__file__).with_name("AVOLTIUM_HEADER.css").read_text(encoding="utf-8")
 CODE = ("add_action('wp_head', function () {\n    echo <<<'AVCSS'\n<style id=\"av-header-layout\">\n"
-        + CSS + "\n</style>\nAVCSS;\n}, 100);\n")
+        + CSS + "\n</style>\nAVCSS;\n}, 100);\n"
+        + "add_action('wp_footer', function () {\n    echo <<<'AVJS'\n<script id=\"av-header-a11y\">\n"
+        + "document.querySelectorAll('h1').forEach(function(h){if(!h.textContent.trim()&&!h.querySelector('img[alt]:not([alt=\"\"])')){h.setAttribute('role','presentation');}});\n"
+        + "document.querySelectorAll('a[href]').forEach(function(a){if(!a.textContent.trim()&&!a.getAttribute('aria-label')&&!a.querySelector('img[alt]:not([alt=\"\"])')){try{if(new URL(a.href,location.href).pathname==='/'){a.setAttribute('aria-label','Avoltium home');}}catch(e){}}});\n"
+        + "</script>\nAVJS;\n}, 100);\n")
 
 
 def main():

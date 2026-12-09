@@ -31,3 +31,10 @@
   .td-header-desktop-wrap .tdm_block_socials .tdm-social-item span { display: none !important; }
   .td-header-desktop-wrap .tdm_block_socials .tdm-social-item::after { content: "Follow on LinkedIn"; color: #fff; font-family: inherit; }
 }
+
+/* Sticky header (Arun, 9 Dec 2026): logo, site title and the menu with its sub menus stay on screen
+   while reading, on desktop and phones. The wrapper is the theme's header template wrap. */
+.td-header-template-wrap { position: sticky !important; top: 0; z-index: 9990; }
+body.admin-bar .td-header-template-wrap { top: 32px; }
+/* keep dropdown sub menus above page content */
+.td-header-template-wrap .tdb-menu .sub-menu { z-index: 9999; }
