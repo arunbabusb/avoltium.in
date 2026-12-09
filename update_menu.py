@@ -115,6 +115,9 @@ def main() -> int:
     ap.add_argument("--menu-id", type=int, default=0,
                     help="0 = auto-detect the menu with the most items")
     args = ap.parse_args()
+    from site_lock import blocked
+    if blocked(args.execute, "the menu"):
+        return 1
 
     if not (WP_USERNAME and WP_APP_PASSWORD):
         logger.error("Missing WP credentials in env")

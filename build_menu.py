@@ -92,6 +92,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--execute", action="store_true")
     args = ap.parse_args()
+    from site_lock import blocked
+    if blocked(args.execute, "the menu"):
+        return 1
     s = session()
 
     cats = {c["slug"]: c for c in get_json(s, f"{READ}/categories", per_page=100,
