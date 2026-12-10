@@ -179,3 +179,11 @@ def test_short_summary_never_cuts_a_word():
     out2 = short_summary(long_word_run)
     assert out2.endswith("…") and not out2[:-1].endswith("alph")
     assert short_summary("Short and whole.") == "Short and whole."
+
+
+def test_trade_press_outranks_local_news():
+    a = b.Candidate(_item("Acme launches new pump range"), "pumps")
+    a.item.publisher = "World Pumps"
+    c = b.Candidate(_item("Acme launches new pump range"), "pumps")
+    c.item.publisher = "Offaly Live"
+    assert a.score() > c.score()

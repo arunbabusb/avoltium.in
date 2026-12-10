@@ -323,6 +323,16 @@ BEATS = {"pvw": PVW, "ai": AI_BEAT, "companies": COMPANY_BEAT}
 BEAT = PVW
 
 
+# Trade publications engineers actually read. A story from one of them is worth more than the
+# same story from a local newspaper (the 10 Dec dry run picked a Las Vegas council row and an
+# Ohio River health advisory over equipment news).
+_TRADE_PUBLISHERS = re.compile(
+    r"world pumps|pumps\s*(&|and)\s*systems|pump industry|valve world|valve magazine|flow control|"
+    r"waterworld|water online|wwd|wastewater digest|water (&|and) wastewater|smart water|"
+    r"water technology|water briefing|chemical engineering|process engineering|"
+    r"the chemical engineer|international water|desalination", re.I)
+
+
 @dataclass
 class Candidate:
     """A feed item with its sector and, once fetched, the publisher article."""
@@ -333,7 +343,8 @@ class Candidate:
 
     def score(self) -> float:
         fresh = -min(self.item.age_hours(), MAX_AGE_DAYS * 24) / (MAX_AGE_DAYS * 24)
-        return (2.0 if BEAT.signal.search(self.item.title) else 0.0) + fresh
+        trade = 1.5 if _TRADE_PUBLISHERS.search(self.item.publisher or "") else 0.0
+        return (2.0 if BEAT.signal.search(self.item.title) else 0.0) + trade + fresh
 
 
 def relevant(title: str, sector: str) -> bool:
