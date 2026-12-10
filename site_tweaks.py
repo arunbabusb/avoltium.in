@@ -697,8 +697,10 @@ def ai_work_html() -> str:
     cards = "\n".join(
         f'<div style="{BOX}"><h3 style="margin:0 0 6px">{html.escape(p["name"])}</h3>'
         f'<p style="margin:0 0 12px">{html.escape(p["blurb"])}</p>'
-        f'<a href="{html.escape(p["url"])}" target="_blank" rel="sponsored nofollow noopener" '
-        f'style="{BTN}">Join {html.escape(p["name"])} &rarr;</a></div>' for p in platforms)
+        f'<a href="{html.escape(p["url"])}" target="_blank" '
+        f'rel="{"sponsored " if p.get("referral", True) else ""}nofollow noopener" '
+        f'style="{BTN}">{"Join" if p.get("referral", True) else "See jobs at"} '
+        f'{html.escape(p["name"])} &rarr;</a></div>' for p in platforms)
     return "\n".join([
         "<p>AI labs pay experienced engineers to check, grade and write the problems their models learn "
         "from: pump and piping calculations, heat and mass balances, process design, materials and "
@@ -709,7 +711,7 @@ def ai_work_html() -> str:
         f'<a href="{WP_URL}/2026/11/10/llms-for-engineering-calculations-where-they-fail/">'
         "LLMs for Engineering Calculations: Where They Fail</a>.</p>",
         f'<p style="{BOX};background:#f6f5f1"><strong>Referral disclosure:</strong> the Join buttons '
-        "below are Avoltium referral links. If you are accepted or hired through one, Avoltium may "
+        "marked Join are Avoltium referral links. If you are accepted or hired through one, Avoltium may "
         "receive a referral bonus from that platform. You sign up on the platform's own site, in the "
         "same way as signing up there directly, and it costs you nothing.</p>",
         "<h2>Platforms</h2>",

@@ -1,7 +1,8 @@
 [
   {
     "name": "Mercor",
-    "url": "https://work.mercor.com/explore?referralCode=710300f3-db1a-11ee-a4ba-42010a400021",
+    "url": "https://work.mercor.com/explore",
+    "referral": false,
     "blurb": "Contract work for AI labs, paid in US dollars by the hour or per task, including engineering roles. Each role shows its pay and which countries it is open to."
   },
   {
