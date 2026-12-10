@@ -1,11 +1,41 @@
-name: Home check (read-only)
+name: Speed probe
 on:
   workflow_dispatch:
 jobs:
-  probe:
+  p:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install --quiet -r requirements.txt
       - run: |
-          curl -sL --compressed https://www.avoltium.in/ -o /tmp/h.html -w "HTTP %{http_code} %{time_total}s\n"
-          echo "av-home: $(grep -c 'id=.av-home' /tmp/h.html)  html end: $(grep -ci '</html>' /tmp/h.html)  core-jobs-section: $(grep -c 'id=.av-core-jobs' /tmp/h.html)  remote-section: $(grep -c 'id=.av-jobs' /tmp/h.html)  job-cards: $(grep -c 'View on TechJobs360' /tmp/h.html)"
+          python - <<'PY'
+          import news_sources as n
+          C = {
+           "worldpumps":["https://www.worldpumps.com/rss","https://www.worldpumps.com/rss/news","https://www.worldpumps.com/feed","https://www.worldpumps.com/rss.xml"],
+           "pumpsandsystems":["https://www.pumpsandsystems.com/rss.xml","https://www.pumpsandsystems.com/rss","https://www.pumpsandsystems.com/feed"],
+           "valveworld":["https://www.valve-world.net/rss","https://www.valve-world.net/feed","https://valve-world.net/rss.xml"],
+           "flowcontrol":["https://www.flowcontrolnetwork.com/rss","https://www.flowcontrolnetwork.com/feed"],
+           "waterworld":["https://www.waterworld.com/rss","https://www.waterworld.com/rss.xml","https://www.waterworld.com/feed"],
+           "wateronline":["https://www.wateronline.com/rss","https://www.wateronline.com/rss.xml"],
+           "wwd":["https://www.wwdmag.com/rss","https://www.wwdmag.com/feed"],
+           "chemengonline":["https://www.chemengonline.com/feed/"],
+           "theengineer":["https://www.theengineer.co.uk/rss","https://www.theengineer.co.uk/feed"],
+           "waterbriefing":["https://www.waterbriefing.org/rss","https://www.waterbriefing.org/home/rss"],
+           "smartwatermag":["https://www.smart-water-magazine.com/feed/","https://www.smartwatermagazine.com/rss.xml"],
+           "desalination":["https://www.desalination.com/rss","https://www.desalination.com/feed"],
+           "eurekalert":[],
+           "indianwater":["https://www.indianwaterportal.org/rss.xml"],
+           "waterandwastewaterasia":["https://waterwastewaterasia.com/feed/"],
+           "hydrocarbonprocessing":["https://www.hydrocarbonprocessing.com/rss"],
+          }
+          for k,urls in C.items():
+              for u in urls:
+                  try:
+                      items=n.fetch_feed(k,u)
+                      print("FEED",k,u,"OK",len(items),(items[0].title[:70] if items else ""))
+                      break
+                  except Exception as e:
+                      print("FEED",k,u,"FAIL",str(e)[:80])
+          PY
