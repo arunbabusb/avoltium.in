@@ -102,9 +102,19 @@ def test_card_renders():
 
 
 def test_feeds_cover_three_sectors_in_two_editions():
-    f = b.feeds()
+    f = [x for x in b.feeds() if x[1].startswith("Google News — ") and "(" in x[1]]
     assert len(f) == 6 and {s for s, _, _ in f} == {"pumps", "valves", "water"}
     assert all("when%3A7d" in u for _, _, u in f)
+
+
+def test_trade_press_and_product_feeds_added():
+    f = b.feeds()
+    names = [n for _, n, _ in f]
+    assert "Valve World" in names and "Water & Wastewater Asia" in names
+    trade = [u for _, n, u in f if n.endswith("trade press")]
+    assert len(trade) == 3 and any("worldpumps.com" in u for u in trade)
+    assert sum(n.endswith("new products") for n in names) == 3
+    assert {s for s, _, _ in f} == {"pumps", "valves", "water"}
 
 
 def test_numbers_in_words_are_refused():

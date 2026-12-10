@@ -100,6 +100,48 @@ def feeds() -> list[tuple[str, str, str]]:
             url = ("https://news.google.com/rss/search?" + urllib.parse.urlencode(
                 {"q": f"{q} when:{MAX_AGE_DAYS}d", "hl": hl, "gl": gl, "ceid": ceid}))
             out.append((sector, f"Google News — {sector} ({gl})", url))
+    if BEAT.key == "pvw":
+        out += _trade_press_feeds()
+    return out
+
+
+# Trade press, added 10 Dec 2026 (Arun: "include such news from publications like
+# World Pumps, and add products"). Only headlines and links come from here: the
+# post is written in Avoltium's own words from the publisher's article, credits
+# and links the source, and the copy check below rejects anything too close to it.
+# Direct feeds, tested from GitHub Actions on 10 Dec 2026. World Pumps, Pumps &
+# Systems, WaterWorld and Water Online refuse automatic reading, so those are
+# reached through Google News searches limited to their own sites instead.
+_DIRECT_FEEDS = [
+    ("valves", "Valve World", "https://www.valve-world.net/rss"),
+    ("water", "Water & Wastewater Asia", "https://waterwastewaterasia.com/feed/"),
+]
+_TRADE_SITES = {
+    "pumps": ["worldpumps.com", "pumpsandsystems.com", "pumpindustry.com", "chemengonline.com"],
+    "valves": ["valve-world.net", "flowcontrolnetwork.com", "valvemagazine.com"],
+    "water": ["waterworld.com", "wateronline.com", "wwdmag.com", "waterbriefing.org",
+              "smart-water-magazine.com", "waterwastewaterasia.com"],
+}
+# New products, the other thing engineers asked for: launches and upgrades.
+_PRODUCT_Q = {
+    "pumps": '(pump OR pumps) (launches OR unveils OR introduces OR "new range" OR "new series")',
+    "valves": '(valve OR valves OR actuator) (launches OR unveils OR introduces OR "new range" OR "new series")',
+    "water": '("water treatment" OR membrane OR "reverse osmosis" OR "ion exchange" OR "wastewater") '
+             '(launches OR unveils OR introduces OR "new system" OR "new range")',
+}
+
+
+def _trade_press_feeds() -> list[tuple[str, str, str]]:
+    out = list(_DIRECT_FEEDS)
+    for sector, sites in _TRADE_SITES.items():
+        q = " OR ".join(f"site:{d}" for d in sites)
+        out.append((sector, f"Google News — {sector} trade press", "https://news.google.com/rss/search?"
+                    + urllib.parse.urlencode({"q": f"({q}) when:{MAX_AGE_DAYS}d",
+                                              "hl": "en-US", "gl": "US", "ceid": "US:en"})))
+    for sector, q in _PRODUCT_Q.items():
+        out.append((sector, f"Google News — {sector} new products", "https://news.google.com/rss/search?"
+                    + urllib.parse.urlencode({"q": f"{q} when:{MAX_AGE_DAYS}d",
+                                              "hl": "en-US", "gl": "US", "ceid": "US:en"})))
     return out
 
 
