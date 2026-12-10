@@ -28,17 +28,42 @@ jobs:
       - run: pip install --quiet playwright && python -m playwright install --with-deps chromium > /dev/null
       - name: Shoot
         run: |
+          mkdir -p screens
+          cat > /tmp/desk.css <<'CSS'
+          @media (min-width: 1019px) {
+            html, body { overflow-x: clip !important; overflow-y: visible !important; }
+            #td-outer-wrap { overflow: clip !important; }
+            .td-header-desktop-sticky-wrap { display: none !important; }
+            .td-header-template-wrap { position: sticky !important; top: 0; z-index: 9990; background: #17181c !important; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+            body.admin-bar .td-header-template-wrap { top: 32px; }
+          }
+          CSS
           python - <<'PY'
           from playwright.sync_api import sync_playwright
+          css = open("/tmp/desk.css").read()
           with sync_playwright() as p:
               b = p.chromium.launch()
-              ctx = b.new_context(viewport={"width":1280,"height":900})
-              pg = ctx.new_page()
-              pg.goto("https://www.avoltium.in/", wait_until="load", timeout=60000)
-              pg.wait_for_timeout(3000)
-              pg.mouse.wheel(0, 1200); pg.wait_for_timeout(2000)
-              print(pg.evaluate("""() => [...document.querySelectorAll('body *')].filter(e => {const c=getComputedStyle(e); const r=e.getBoundingClientRect(); return (c.position==='fixed'||c.position==='sticky') && r.height>0 && r.top<200}).map(e => e.tagName+'#'+e.id+'.'+String(e.className).slice(0,120)+' top='+Math.round(e.getBoundingClientRect().top)+' h='+Math.round(e.getBoundingClientRect().height)+' pos='+getComputedStyle(e).position)"""))
-              print(pg.evaluate("""() => [...document.querySelectorAll('.td-header-desktop-wrap, .td-header-desktop-sticky-wrap, .td-header-template-wrap')].map(e => e.tagName+'.'+e.className+' disp='+getComputedStyle(e).display+' h='+Math.round(e.getBoundingClientRect().height))"""))
-              pg.screenshot(path="/tmp/x.png")
+              for name, w in (("d", 1280), ("w", 1600)):
+                  ctx = b.new_context(viewport={"width":w,"height":900})
+                  pg = ctx.new_page()
+                  pg.goto("https://www.avoltium.in/", wait_until="load", timeout=60000)
+                  pg.wait_for_timeout(3000)
+                  pg.add_style_tag(content=css)
+                  pg.evaluate("window.scrollTo(0, 1400)"); pg.wait_for_timeout(2500)
+                  print(name, pg.evaluate("""() => { const h=document.querySelector('.td-header-template-wrap'); const r=h.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), window.scrollY, document.documentElement.scrollWidth, window.innerWidth] }"""))
+                  pg.screenshot(path=f"screens/stkd-{name}-scrolled.png")
+                  ctx.close()
               b.close()
           PY
+      - name: Commit screenshots to the screens branch
+        run: |
+          git config user.name "screenshot-bot"
+          git config user.email "screenshot-bot@users.noreply.github.com"
+          mkdir -p /tmp/s && cp screens/*.png /tmp/s/ 2>/dev/null || true
+          git fetch --depth 1 origin screens 2>/dev/null && git checkout -B screens origin/screens || git checkout --orphan screens
+          git rm -rq --cached . 2>/dev/null || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name screens -exec rm -rf {} + 2>/dev/null || true
+          mkdir -p screens && cp /tmp/s/*.png screens/ 2>/dev/null || true
+          git add screens
+          git commit -qm "screens: ${{ inputs.label }}" || echo "nothing to commit"
+          git push -q origin screens
