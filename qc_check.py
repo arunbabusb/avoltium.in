@@ -147,6 +147,11 @@ def check_content(html: str) -> list[tuple[str, str]]:
 
     if "Engineering Insight" not in html:
         issues.append(("WARN", "missing Engineering Insight box"))
+    # Units box (Arun, 10 Dec 2026). WARN only: an article with no units, or an
+    # older one, must not be parked as a draft over it.
+    if re.search(r"\b(kW|MW|bar|kPa|MPa|NLPM|Nm<sup>3|m<sup>3</sup>/h|L/min|mol/s|A/cm)", html) \
+            and "Units and conversions" not in html:
+        issues.append(("WARN", "missing Units and conversions box"))
 
     if not re.search(r"<h2", html, re.I):
         issues.append(("WARN", "no <h2> subheadings"))

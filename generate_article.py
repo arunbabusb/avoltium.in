@@ -1094,6 +1094,21 @@ I. Consistency check before you answer: the Key points, the body, the table and 
    agree. State each limit, count or allowance once and reuse the same figure everywhere. Leave out
    any statistic or market claim ("more than half of…", "most buyers prefer…") you cannot tie to a
    named standard or source listed in the article.
+J. Units and conversions box (Arun, 10 Dec 2026). Whenever the article uses units (nearly always),
+   put ONE "Units and conversions" box right after the worked example (or after the Key terms
+   section if there is no worked example). It lists every unit and symbol the article uses, with:
+   its FULL FORM in words (e.g. NLPM = normal litres per minute; Nm<sup>3</sup>/h = normal cubic
+   metres per hour; kW = kilowatt; bar = unit of pressure; C/mol = coulombs per mole), the usual
+   ALTERNATE unit people also use, and the CONVERSION between them. Where the article gives a
+   result, also show it in the alternate unit (e.g. 536.6 NLPM = 32.2 Nm<sup>3</sup>/h). Cover the
+   common families that appear: flow (L/min, m<sup>3</sup>/h, Nm<sup>3</sup>/h, L/s, US gpm), pressure
+   (bar, kPa, MPa, psi), power and energy (W, kW, MW, kWh, MJ), temperature (°C, K, °F), gas flow
+   (NLPM, SLPM, Nm<sup>3</sup>/h) and mass (g, kg, lb). State the reference conditions for "normal"
+   (0 °C, 1 atm) and "standard" (state the temperature you use, commonly 15 °C or 20 °C, 1 atm).
+   Every conversion factor must be exact and every converted number must be recomputed, not guessed:
+   1 bar = 100 kPa = 14.504 psi; 1 m<sup>3</sup>/h = 16.667 L/min; 1 US gpm = 3.785 L/min; K = °C + 273.15;
+   1 kWh = 3.6 MJ; 1 kg = 2.2046 lb. Only list units that the article actually uses, plus the
+   alternates a reader is likely to meet. Do not invent units.
 {figure_rules}{lesson}{news_rules}{sources_rules}
 === FORMATTING RULES (STRICTLY FOLLOW ALL) ===
 
@@ -1126,6 +1141,17 @@ I. Consistency check before you answer: the Key points, the body, the table and 
    - Negative powers: 1 × 10<sup>−5</sup>, mg·s<sup>−1</sup>·m<sup>−1</sup> — never "10-5" or "s-1"
    - Write equations in plain readable form, e.g.
      V<sub>cell</sub> = E<sub>rev</sub> + η<sub>anode</sub> + η<sub>cathode</sub> + i·R<sub>ohmic</sub>
+
+6. UNITS BOX HTML (rule J), using this EXACT pattern, with no blue anywhere:
+   <div style="background-color: #f4f6ef; border-left: 4px solid #6b8e23; padding: 15px; margin: 20px 0;"><strong>Units and conversions</strong>
+   <table style="width: 100%; border-collapse: collapse; margin-top: 10px;"><tr>
+   <th style="border: 1px solid #ccc; padding: 8px; background-color: #f2f2f2;">Unit</th>
+   <th style="border: 1px solid #ccc; padding: 8px; background-color: #f2f2f2;">Full form</th>
+   <th style="border: 1px solid #ccc; padding: 8px; background-color: #f2f2f2;">Alternate unit and conversion</th></tr>
+   <tr><td style="border: 1px solid #ccc; padding: 8px;">[unit]</td>
+   <td style="border: 1px solid #ccc; padding: 8px;">[full form in words]</td>
+   <td style="border: 1px solid #ccc; padding: 8px;">[conversion, and the article's own result in the alternate unit]</td></tr>
+   ...one row per unit...</table></div>
 """
 
 
