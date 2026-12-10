@@ -31,3 +31,21 @@ def test_real_math_is_still_caught():
 if __name__ == "__main__":
     test_money_is_not_latex()
     test_real_math_is_still_caught()
+
+
+def test_units_box_missing_is_a_warning_not_a_blocker():
+    import qc_check as q
+    html = "<div>Engineering Insight</div><h2>x</h2><p>Flow 536 NLPM at 5 bar</p>"
+    issues = q.check_content(html)
+    assert ("WARN", "missing Units and conversions box") in issues
+    assert "missing Units and conversions box" not in q.blockers(issues)
+    assert not [m for s, m in q.check_content(html + "<div>Units and conversions</div>") if "Units" in m]
+
+
+def test_generator_prompt_asks_for_units_box():
+    import os
+    for k in ("WP_URL", "WP_USERNAME", "WP_APP_PASSWORD", "GEMINI_API_KEY"):
+        os.environ.setdefault(k, "x")
+    import generate_article as g
+    p = g.build_gemini_prompt("Fuel Cell BoP")
+    assert "Units and conversions" in p and "FULL FORM" in p and "no blue" in p
