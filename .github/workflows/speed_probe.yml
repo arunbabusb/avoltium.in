@@ -34,8 +34,9 @@ jobs:
               for u in urls:
                   try:
                       items=n.fetch_feed(k,u)
-                      print("FEED",k,u,"OK",len(items),(items[0].title[:70] if items else ""))
-                      break
+                      if items:
+                          print("FEED",k,u,"OK",len(items),items[0].title[:70]); break
+                      print("FEED",k,u,"EMPTY")
                   except Exception as e:
                       print("FEED",k,u,"FAIL",str(e)[:80])
           PY
