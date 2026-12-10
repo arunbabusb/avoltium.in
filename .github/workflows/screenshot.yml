@@ -40,7 +40,6 @@ jobs:
                   pg = ctx.new_page()
                   pg.goto("https://www.avoltium.in/", wait_until="load", timeout=60000)
                   pg.wait_for_timeout(3000)
-                  pg.add_style_tag(content=css)
                   pg.evaluate("window.scrollTo(0, 1400)"); pg.wait_for_timeout(2500)
                   print(name, pg.evaluate("""() => { const h=document.querySelector('.td-header-template-wrap'); const r=h.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), window.scrollY, document.documentElement.scrollWidth, window.innerWidth] }"""))
                   pg.screenshot(path=f"screens/live-{name}-scrolled.png")
