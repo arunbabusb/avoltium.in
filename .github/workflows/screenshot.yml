@@ -29,18 +29,10 @@ jobs:
       - name: Shoot
         run: |
           mkdir -p screens
-          cat > /tmp/desk.css <<'CSS'
-          @media (min-width: 1019px) {
-            html, body { overflow-x: clip !important; overflow-y: visible !important; }
-            #td-outer-wrap { overflow: clip !important; }
-            .td-header-desktop-sticky-wrap { display: none !important; }
-            .td-header-template-wrap { position: sticky !important; top: 0; z-index: 9990; background: #17181c !important; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
-            body.admin-bar .td-header-template-wrap { top: 32px; }
-          }
-          CSS
+          echo
           python - <<'PY'
           from playwright.sync_api import sync_playwright
-          css = open("/tmp/desk.css").read()
+          css = ""
           with sync_playwright() as p:
               b = p.chromium.launch()
               for name, w in (("d", 1280), ("w", 1600)):
@@ -51,7 +43,7 @@ jobs:
                   pg.add_style_tag(content=css)
                   pg.evaluate("window.scrollTo(0, 1400)"); pg.wait_for_timeout(2500)
                   print(name, pg.evaluate("""() => { const h=document.querySelector('.td-header-template-wrap'); const r=h.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), window.scrollY, document.documentElement.scrollWidth, window.innerWidth] }"""))
-                  pg.screenshot(path=f"screens/stkd-{name}-scrolled.png")
+                  pg.screenshot(path=f"screens/live-{name}-scrolled.png")
                   ctx.close()
               b.close()
           PY
