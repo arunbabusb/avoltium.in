@@ -1,0 +1,21 @@
+{
+ "sources": {
+  "MIT": 347,
+  "NPTEL": 315,
+  "Microsoft Learn": 381,
+  "openHPI": 9,
+  "iMooX": 11,
+  "FUN MOOC": 6,
+  "TU Delft": 656
+ },
+ "pages": {
+  "free-courses": 38363,
+  "free-mechanical-engineering-courses": 74151,
+  "free-aerospace-engineering-courses": 292728,
+  "free-electrical-electronics-courses": 351837,
+  "free-civil-engineering-courses": 168993,
+  "free-chemical-process-engineering-courses": 607426,
+  "free-computer-science-it-courses": 261509,
+  "free-ai-machine-learning-courses": 76448
+ }
+}
