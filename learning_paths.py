@@ -131,10 +131,21 @@ MECH_HOW_TO = [
 ]
 
 
+LIBRARY_LINKS = [
+    ("free-mechanical-engineering-courses", "Mechanical"), ("free-aerospace-engineering-courses", "Aerospace"),
+    ("free-electrical-electronics-courses", "Electrical"), ("free-civil-engineering-courses", "Civil"),
+    ("free-chemical-process-engineering-courses", "Chemical and process"),
+    ("free-computer-science-it-courses", "Computer science and IT"), ("free-ai-machine-learning-courses", "AI and machine learning"),
+]
+
+
 PAGES = {
     "mechanical-engineering-learning-path": {
         "title": "Mechanical Engineering Learning Path: Best Free and Paid Courses",
-        "path": MECH_PATH, "how": MECH_HOW_TO, "extra": "",
+        "path": MECH_PATH, "how": MECH_HOW_TO,
+        "extra": ('<div class="lp-box"><p><strong>Want more than this path?</strong> Our '
+                  '<a href="/free-mechanical-engineering-courses/">free mechanical engineering course library</a> lists '
+                  'dozens more free courses from IITs, MIT, TU Delft and others, checked every week.</p></div>'),
         "blurb": "Thermodynamics, fluids, strength of materials, heat transfer and machine design, from first year to simulation.",
         "summary": ("A step-by-step route from first-year basics to design and simulation, built from free courses by IIT, "
                     "MIT and Georgia Tech plus a few paid options. Avoltium is run by a mechanical engineer with 15+ years in "
@@ -151,7 +162,8 @@ PAGES = {
         "blurb": "Python first, then machine learning and deep learning, with courses chosen for working engineers.",
         "extra": ('<div class="lp-box"><p><strong>Prefer reading to video?</strong> Avoltium also has its own free, '
                   'lesson-by-lesson course: <a href="/ai-courses/">AI for Engineers on Avoltium</a>. Use it alongside the '
-                  'courses below.</p></div>'),
+                  'courses below. For more, see the <a href="/free-ai-machine-learning-courses/">free AI and machine '
+                  'learning course library</a>, checked every week.</p></div>'),
         "summary": ("A practical route for working engineers and students: Python first, then machine learning, then deep "
                     "learning. Every course below is free to learn, and paid options are only for certificates. The notes "
                     "are written for engineers who are not full-time programmers."),
@@ -194,6 +206,11 @@ def build(logo, slug):
             for k, v in PAGES.items() if not v.get("hub"))
         cards += ('<div class="lp-box"><h3>AI for Engineers: free lessons on Avoltium</h3><p>Our own lesson-by-lesson '
                   'course, with exercises and quizzes.</p><p><a href="/ai-courses/">Open the free AI courses</a></p></div>')
+        cards += ('<div class="lp-box"><h3>Free course library: courses from around the world</h3><p>Free courses from '
+                  'MIT, IITs (NPTEL), TU Delft, openHPI, Microsoft Learn and more, in seven streams, with level, length '
+                  'and certificate terms on every course. Checked every week.</p><p>' + " · ".join(
+                      f'<a href="/{s}/">{n}</a>' for s, n in LIBRARY_LINKS) + '</p><p><a href="/free-courses/">Browse '
+                  'the whole free course library</a></p></div>')
         body.append('<h2 id="paths">Choose a path</h2>' + cards)
         toc.append('<li><a href="#paths">Choose a path</a></li>')
     else:

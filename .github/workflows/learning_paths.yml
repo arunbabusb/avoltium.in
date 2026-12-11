@@ -22,6 +22,10 @@ on:
         description: 'Publish the approved draft and check the site'
         type: boolean
         default: false
+      refresh:
+        description: 'Rebuild an already published page in place'
+        type: boolean
+        default: false
 
 jobs:
   paths:
@@ -38,7 +42,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Learning path page
-        run: python learning_paths.py --page ${{ inputs.page }} ${{ inputs.publish && '--publish' || (inputs.execute && '--execute' || '') }}
+        run: python learning_paths.py --page ${{ inputs.page }} ${{ inputs.refresh && '--refresh' || (inputs.publish && '--publish' || (inputs.execute && '--execute' || '')) }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
