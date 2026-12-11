@@ -6,24 +6,55 @@ permissions:
 on:
   push:
     branches: [claude/course-library]
-    paths: [tools/probe_course_sources.py]
+    paths: [course_library.py, .github/workflows/course_library.yml]
   workflow_dispatch:
     inputs:
       mode:
-        description: 'probe = read-only source check; preview = build pages, change nothing; execute = update the live library pages'
+        description: 'preview = build pages, change nothing; execute = update the live library pages'
         type: choice
         default: preview
-        options: [probe, preview, execute]
+        options: [preview, execute]
+      only:
+        description: 'Only these page slugs (comma-separated, blank = all)'
+        type: string
+        default: ''
+  schedule:
+    - cron: '20 2 * * 1'   # Mondays, early morning India time
+
+concurrency:
+  group: course-library
+  cancel-in-progress: false
 
 jobs:
   library:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      WP_URL: ${{ secrets.WP_URL }}
+      WP_USERNAME: ${{ secrets.WP_USERNAME }}
+      WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Probe course sources (read-only)
-        if: github.event_name == 'push' || inputs.mode == 'probe'
-        run: python tools/probe_course_sources.py
+      - name: Build the course library
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.mode }}" = "execute" ]; then
+            python course_library.py --execute --only "${{ inputs.only }}"
+          else
+            python course_library.py
+          fi
+      - name: Remember when each course was first seen
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'execute')
+        run: |
+          git config user.name "avoltium-bot"; git config user.email "noreply@avoltium.in"
+          git add data/course_library.json
+          git diff --cached --quiet || (git commit -m "Course library: update first-seen dates" && git pull --rebase -q && git push)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: library-preview
+          path: library_preview/
+          if-no-files-found: ignore
+          retention-days: 30
