@@ -1,0 +1,72 @@
+<!-- wp:html -->
+<div id="avc-tv" class="avc">
+<style>
+.avc{--ink:#15171A;--ink2:#1B1E22;--line:#2F343A;--txt:#F5F3EE;--mut:#B9BEC4;--volt:#C8F04A;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--ink);color:var(--txt);border-radius:14px;padding:28px 24px;max-width:980px;margin:8px auto 28px;line-height:1.5}
+.avc *{box-sizing:border-box}
+.avc .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--volt);margin:0 0 6px}
+.avc h2{font-size:26px;line-height:1.2;margin:0 0 6px;color:var(--txt)}
+.avc p.sub{color:var(--mut);margin:0 0 22px;font-size:15px}
+.avc .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.avc .f{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc label{display:block;font-size:13px;font-weight:600;color:var(--txt);margin:0 0 8px}
+.avc .row{display:flex;gap:8px}
+.avc input,.avc select{width:100%;min-height:44px;background:#0F1113;color:var(--txt);border:1px solid #4A5058;border-radius:6px;padding:8px 10px;font-size:16px}
+.avc select.u{width:auto;min-width:96px}
+.avc input:focus,.avc select:focus{outline:2px solid var(--volt);outline-offset:1px}
+.avc .hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.avc .out{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.avc .r{background:#0F1113;border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc .r.main{border-color:var(--volt)}
+.avc .r span{display:block;font-size:12px;color:var(--mut);font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.avc .r b{display:block;font-size:26px;line-height:1.2;margin-top:4px;color:var(--txt)}
+.avc .r.main b{color:var(--volt)}
+.avc .note{margin:16px 0 0;font-size:13px;color:var(--mut)}
+</style>
+<p class="k">CALCULATOR · WATER AND PROCESS</p>
+<h2>Tank volume calculator</h2>
+<p class="sub">Total volume, liquid volume at a given level and percentage full for vertical, horizontal and rectangular tanks. Results update as you type.</p>
+<div class="grid">
+<div class="f"><label for="tv-shape">Tank shape</label><select id="tv-shape"><option value="hcyl">Horizontal cylinder</option><option value="vcyl">Vertical cylinder</option><option value="rect">Rectangular</option></select></div>
+<div class="f"><label for="tv-u">Units for sizes and level</label><select id="tv-u"><option value="m">metres</option><option value="mm">millimetres</option><option value="cm">centimetres</option><option value="ft">feet</option><option value="in">inches</option></select></div>
+<div class="f"><label for="tv-d" id="tv-ld">Diameter</label><input id="tv-d" type="number" inputmode="decimal" min="0" step="any" value="2"></div>
+<div class="f"><label for="tv-l" id="tv-ll">Length</label><input id="tv-l" type="number" inputmode="decimal" min="0" step="any" value="5"></div>
+<div class="f" id="tv-fw" style="display:none"><label for="tv-w">Height</label><input id="tv-w" type="number" inputmode="decimal" min="0" step="any" value="1.5"></div>
+<div class="f"><label for="tv-h">Liquid level from the bottom</label><input id="tv-h" type="number" inputmode="decimal" min="0" step="any" value="0.5"><p class="hint">Read from a sight glass, dip stick or level transmitter.</p></div>
+</div>
+<div class="out" aria-live="polite">
+<div class="r"><span>TOTAL VOLUME</span><b id="tv-tot" style="font-size:18px">–</b></div>
+<div class="r main"><span>LIQUID VOLUME</span><b id="tv-liq" style="font-size:18px">–</b></div>
+<div class="r main"><span>PERCENT FULL</span><b id="tv-pct">–</b></div>
+<div class="r"><span>SPACE LEFT</span><b id="tv-free" style="font-size:18px">–</b></div>
+</div>
+<p class="note" id="tv-msg"></p>
+</div>
+<!-- /wp:html -->
+
+<h2>How the calculator works</h2>
+<ul>
+<li><strong>Vertical cylinder:</strong> V = π D² / 4 × H. The liquid volume is the same area times the level.</li>
+<li><strong>Rectangular tank:</strong> V = width × length × height, and the liquid volume is width × length × level.</li>
+<li><strong>Horizontal cylinder:</strong> the liquid fills a circular segment along the length. With radius r and level h, the wetted area is A = r² cos⁻¹((r − h) / r) − (r − h) √(2rh − h²), and the liquid volume is A × L. That is why a horizontal tank half way up holds half its volume, but a quarter of the way up holds much less than a quarter.</li>
+</ul>
+
+<h2>Worked example</h2>
+<p>A horizontal tank 2 m in diameter and 5 m long, with 0.5 m of liquid in it:</p>
+<table>
+<thead><tr><th>Step</th><th>Calculation</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Total volume</td><td>π × 1² × 5</td><td>15.708 m³</td></tr>
+<tr><td>Wetted area</td><td>1² × cos⁻¹(0.5) − 0.5 × √(2 × 1 × 0.5 − 0.5²)</td><td>0.614 m²</td></tr>
+<tr><td>Liquid volume</td><td>0.614 × 5</td><td>3.071 m³ (3,071 L)</td></tr>
+<tr><td>Percent full</td><td>3.071 / 15.708</td><td>19.6%</td></tr>
+</tbody>
+</table>
+<p>A quarter of the diameter gives under a fifth of the volume.</p>
+
+<h2>Things that change the answer</h2>
+<ul>
+<li><strong>Heads:</strong> real tanks often have dished, elliptical or cone ends that add volume this calculator does not count. A 2:1 elliptical head holds about π D³ / 24.</li>
+<li><strong>Inside sizes:</strong> use inside diameter and length. Wall thickness and internals such as coils, baffles or nozzles take up space.</li>
+<li><strong>Working volume:</strong> leave room above the top level for vapour space or overflow, and below the bottom for the pump's suction submergence.</li>
+</ul>
+<p>Moving the liquid out? Check the line with the <a href="https://www.avoltium.in/pipe-pressure-drop-calculator/">pipe pressure drop calculator</a> and the pump suction with the <a href="https://www.avoltium.in/npsh-calculator/">NPSH calculator</a>.</p>

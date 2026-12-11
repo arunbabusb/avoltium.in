@@ -1,0 +1,79 @@
+<!-- wp:html -->
+<div id="avc-hu" class="avc">
+<style>
+.avc{--ink:#15171A;--ink2:#1B1E22;--line:#2F343A;--txt:#F5F3EE;--mut:#B9BEC4;--volt:#C8F04A;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--ink);color:var(--txt);border-radius:14px;padding:28px 24px;max-width:980px;margin:8px auto 28px;line-height:1.5}
+.avc *{box-sizing:border-box}
+.avc .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--volt);margin:0 0 6px}
+.avc h2{font-size:26px;line-height:1.2;margin:0 0 6px;color:var(--txt)}
+.avc p.sub{color:var(--mut);margin:0 0 22px;font-size:15px}
+.avc .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.avc .f{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc label{display:block;font-size:13px;font-weight:600;color:var(--txt);margin:0 0 8px}
+.avc .row{display:flex;gap:8px}
+.avc input,.avc select{width:100%;min-height:44px;background:#0F1113;color:var(--txt);border:1px solid #4A5058;border-radius:6px;padding:8px 10px;font-size:16px}
+.avc select.u{width:auto;min-width:96px}
+.avc input:focus,.avc select:focus{outline:2px solid var(--volt);outline-offset:1px}
+.avc .hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.avc .out{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.avc .r{background:#0F1113;border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc .r.main{border-color:var(--volt)}
+.avc .r span{display:block;font-size:12px;color:var(--mut);font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.avc .r b{display:block;font-size:26px;line-height:1.2;margin-top:4px;color:var(--txt)}
+.avc .r.main b{color:var(--volt)}
+.avc .note{margin:16px 0 0;font-size:13px;color:var(--mut)}
+</style>
+<p class="k">CALCULATOR · HYDROGEN</p>
+<h2>Hydrogen unit converter</h2>
+<p class="sub">Turn kilograms, tonnes, Nm³, scf, MWh or GJ of hydrogen into every other unit, with the water it takes, the oxygen it makes and the electricity an electrolyser needs. Results update as you type.</p>
+<div class="grid">
+<div class="f"><label for="hu-q">Amount of hydrogen</label><div class="row"><input id="hu-q" type="number" inputmode="decimal" min="0" step="any" value="1000"><select id="hu-u" class="u" aria-label="Unit"><option value="kg">kg</option><option value="t">tonnes</option><option value="nm3">Nm³</option><option value="scf">scf</option><option value="mwh_lhv">MWh (LHV)</option><option value="gj_lhv">GJ (LHV)</option><option value="mmbtu_hhv">MMBtu (HHV)</option></select></div></div>
+<div class="f"><label for="hu-per">Amount or rate</label><select id="hu-per"><option value="total">A one-off amount</option><option value="h">Per hour</option><option value="d" selected>Per day</option><option value="y">Per year</option></select><p class="hint">Pick a rate to see the average electrolyser load in MW.</p></div>
+<div class="f"><label for="hu-sec">Electrolyser system energy (kWh/kg)</label><input id="hu-sec" type="number" inputmode="decimal" min="0" step="any" value="52"><p class="hint">Whole system, from the grid. Typical today: 50 to 58 kWh/kg.</p></div>
+</div>
+<div class="out" aria-live="polite">
+<div class="r main"><span>MASS</span><b id="hu-kg">–</b></div>
+<div class="r"><span>TONNES</span><b id="hu-t">–</b></div>
+<div class="r"><span>NORMAL CUBIC METRES</span><b id="hu-nm3">–</b></div>
+<div class="r"><span>STANDARD CUBIC FEET</span><b id="hu-scf">–</b></div>
+<div class="r"><span>ENERGY (LHV)</span><b id="hu-lhv">–</b></div>
+<div class="r"><span>ENERGY (HHV)</span><b id="hu-hhv">–</b></div>
+<div class="r"><span>ENERGY (LHV, GJ)</span><b id="hu-gj">–</b></div>
+<div class="r"><span>PURE WATER USED</span><b id="hu-w">–</b></div>
+<div class="r"><span>OXYGEN MADE</span><b id="hu-o2">–</b></div>
+<div class="r"><span>ELECTRICITY NEEDED</span><b id="hu-e">–</b></div>
+<div class="r main"><span>AVERAGE ELECTROLYSER LOAD</span><b id="hu-mw">–</b></div>
+</div>
+<p class="note" id="hu-msg"></p>
+</div>
+<!-- /wp:html -->
+
+<h2>How the converter works</h2>
+<p>Everything goes through kilograms first, because mass is the one quantity that does not depend on pressure or temperature.</p>
+<ul>
+<li><strong>Gas volume:</strong> real-gas density from the NIST hydrogen equation. At normal conditions (0 °C, 1.01325 bar) that is 0.08988 kg/Nm³, so 1 kg is about 11.13 Nm³. At standard conditions in US use (60 °F, 14.696 psia) 1 kg is about 415 scf.</li>
+<li><strong>Energy:</strong> lower heating value 33.33 kWh/kg (120 MJ/kg) and higher heating value 39.41 kWh/kg (141.9 MJ/kg). Fuel and power markets usually quote LHV; electrolyser efficiency is often quoted against HHV.</li>
+<li><strong>Water and oxygen:</strong> from the reaction 2 H₂O → 2 H₂ + O₂, each kilogram of hydrogen uses 8.94 kg of pure water and gives 7.94 kg of oxygen. Real plants take in more raw water than this because of treatment reject and cooling.</li>
+<li><strong>Electricity and load:</strong> mass × system energy (kWh/kg). Divided by the hours in the period, that is the average electrical load.</li>
+</ul>
+
+<h2>Worked example</h2>
+<p>A plant that makes 1,000 kg of hydrogen per day at 52 kWh/kg:</p>
+<table>
+<thead><tr><th>Quantity</th><th>Calculation</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Volume</td><td>1,000 / 0.08988</td><td>11,126 Nm³/day</td></tr>
+<tr><td>Energy content (LHV)</td><td>1,000 × 33.33 / 1,000</td><td>33.3 MWh/day</td></tr>
+<tr><td>Pure water</td><td>1,000 × 8.94</td><td>8,937 kg/day</td></tr>
+<tr><td>Electricity</td><td>1,000 × 52 / 1,000</td><td>52 MWh/day</td></tr>
+<tr><td>Average load</td><td>52 MWh / 24 h</td><td>2.17 MW</td></tr>
+</tbody>
+</table>
+<p>The plant turns 52 MWh of electricity into 33.3 MWh of hydrogen (LHV): an efficiency of 64% on LHV, or 76% on HHV.</p>
+
+<h2>Things that change the answer</h2>
+<ul>
+<li><strong>Reference conditions:</strong> "standard" and "normal" mean different temperatures in different countries and contracts. Check which one your supplier or offtaker uses before you compare volumes.</li>
+<li><strong>Stack versus system energy:</strong> a stack datasheet figure leaves out rectifiers, compressors, pumps and cooling. Use the whole-system figure for load and running cost.</li>
+<li><strong>Load factor:</strong> the average load is not the plant size. A plant fed by solar or wind runs part of the day, so it needs a bigger electrolyser for the same daily output.</li>
+</ul>
+<p>Next step: size the plant with the <a href="https://www.avoltium.in/electrolyzer-calculator/">electrolyser calculator</a>, or work out the cost per kilogram with the <a href="https://www.avoltium.in/lcoh-calculator/">LCOH calculator</a>.</p>
