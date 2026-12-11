@@ -1,0 +1,75 @@
+<!-- wp:html -->
+<div id="avc-ph" class="avc">
+<style>
+.avc{--ink:#15171A;--ink2:#1B1E22;--line:#2F343A;--txt:#F5F3EE;--mut:#B9BEC4;--volt:#C8F04A;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--ink);color:var(--txt);border-radius:14px;padding:28px 24px;max-width:980px;margin:8px auto 28px;line-height:1.5}
+.avc *{box-sizing:border-box}
+.avc .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;color:var(--volt);margin:0 0 6px}
+.avc h2{font-size:26px;line-height:1.2;margin:0 0 6px;color:var(--txt)}
+.avc p.sub{color:var(--mut);margin:0 0 22px;font-size:15px}
+.avc .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.avc .f{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc label{display:block;font-size:13px;font-weight:600;color:var(--txt);margin:0 0 8px}
+.avc .row{display:flex;gap:8px}
+.avc input,.avc select{width:100%;min-height:44px;background:#0F1113;color:var(--txt);border:1px solid #4A5058;border-radius:6px;padding:8px 10px;font-size:16px}
+.avc select.u{width:auto;min-width:96px}
+.avc input:focus,.avc select:focus{outline:2px solid var(--volt);outline-offset:1px}
+.avc .hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.avc .out{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.avc .r{background:#0F1113;border:1px solid var(--line);border-radius:10px;padding:14px}
+.avc .r.main{border-color:var(--volt)}
+.avc .r span{display:block;font-size:12px;color:var(--mut);font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.avc .r b{display:block;font-size:26px;line-height:1.2;margin-top:4px;color:var(--txt)}
+.avc .r.main b{color:var(--volt)}
+.avc .note{margin:16px 0 0;font-size:13px;color:var(--mut)}
+</style>
+<p class="k">CALCULATOR · PUMPS</p>
+<h2>Pressure and head converter</h2>
+<p class="sub">Convert between pressure (bar, kPa, MPa, psi, kgf/cm², atm, mmHg) and head in metres or feet of any liquid. Results update as you type.</p>
+<div class="grid">
+<div class="f"><label for="ph-v">Value</label><div class="row"><input id="ph-v" type="number" inputmode="decimal" step="any" value="50"><select id="ph-u" class="u" aria-label="Unit"><option value="m">m head</option><option value="ft">ft head</option><option value="bar">bar</option><option value="kpa">kPa</option><option value="mpa">MPa</option><option value="psi">psi</option><option value="kgfcm2">kgf/cm²</option><option value="atm">atm</option><option value="mmhg">mmHg</option></select></div></div>
+<div class="f"><label for="ph-liq">Liquid</label><select id="ph-liq"><option value="998.2">Water at 20 °C (998.2 kg/m³)</option><option value="1000">Water at 4 °C (1,000 kg/m³)</option><option value="971.8">Water at 80 °C (971.8 kg/m³)</option><option value="1025">Seawater (about 1,025 kg/m³)</option><option value="832">Diesel (about 832 kg/m³)</option><option value="own">My own density</option></select></div>
+<div class="f"><label for="ph-rho">Density (kg/m³)</label><input id="ph-rho" type="number" inputmode="decimal" min="1" step="any" value="998.2"><p class="hint">Pick "My own density" to type one in. Density = specific gravity × 1,000.</p></div>
+</div>
+<div class="out" aria-live="polite">
+<div class="r main"><span>BAR</span><b id="ph-bar">–</b></div>
+<div class="r"><span>KILOPASCAL</span><b id="ph-kpa">–</b></div>
+<div class="r"><span>MEGAPASCAL</span><b id="ph-mpa">–</b></div>
+<div class="r main"><span>PSI</span><b id="ph-psi">–</b></div>
+<div class="r"><span>KGF/CM²</span><b id="ph-kgf">–</b></div>
+<div class="r"><span>ATMOSPHERES</span><b id="ph-atm">–</b></div>
+<div class="r"><span>MILLIMETRES OF MERCURY</span><b id="ph-mmhg">–</b></div>
+<div class="r main"><span>HEAD IN METRES</span><b id="ph-m">–</b></div>
+<div class="r"><span>HEAD IN FEET</span><b id="ph-ft">–</b></div>
+</div>
+<p class="note" id="ph-msg"></p>
+</div>
+<!-- /wp:html -->
+
+<h2>How the converter works</h2>
+<p>Head is the height of a column of liquid that a pressure would hold up. The same pressure holds up a taller column of a light liquid than of a heavy one, so head always belongs to a particular liquid.</p>
+<ul>
+<li><strong>Pressure from head:</strong> p = ρ × g × h, with ρ in kg/m³, g = 9.80665 m/s² and h in m, giving p in pascals.</li>
+<li><strong>Head from pressure:</strong> h = p / (ρ × g).</li>
+<li><strong>Unit factors:</strong> 1 bar = 100 kPa; 1 psi = 6.894757 kPa; 1 kgf/cm² = 98.0665 kPa; 1 atm = 101.325 kPa; 1 mmHg = 0.133322 kPa; 1 ft = 0.3048 m.</li>
+</ul>
+
+<h2>Worked example</h2>
+<p>A pump curve shows 50 m of head on water at 20 °C (ρ = 998.2 kg/m³). What pressure rise is that on a gauge?</p>
+<table>
+<thead><tr><th>Step</th><th>Calculation</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Pressure</td><td>998.2 × 9.80665 × 50</td><td>489,450 Pa</td></tr>
+<tr><td>In bar</td><td>489,450 / 100,000</td><td>4.894 bar</td></tr>
+<tr><td>In psi</td><td>489,450 / 6,894.757</td><td>70.99 psi</td></tr>
+<tr><td>Same pump on seawater</td><td>1,025 × 9.80665 × 50</td><td>5.026 bar</td></tr>
+</tbody>
+</table>
+<p>The pump gives the same head on both liquids, but the pressure rise, and the power, go up with density.</p>
+
+<h2>Things that change the answer</h2>
+<ul>
+<li><strong>Gauge or absolute:</strong> a gauge reads pressure above the atmosphere. Add about 1.013 bar (14.7 psi) for absolute pressure, which NPSH and vapour pressure work need.</li>
+<li><strong>Temperature:</strong> water's density falls from 1,000 kg/m³ at 4 °C to about 958 kg/m³ at 100 °C. For hot water, use the density at the pumping temperature.</li>
+<li><strong>Velocity head:</strong> a gauge in a flowing pipe reads static pressure. Pump total head also counts the change in velocity head between suction and discharge.</li>
+</ul>
+<p>Next step: turn head and flow into power with the <a href="https://www.avoltium.in/pump-power-calculator/">pump power calculator</a>, or check suction conditions with the <a href="https://www.avoltium.in/npsh-calculator/">NPSH calculator</a>.</p>

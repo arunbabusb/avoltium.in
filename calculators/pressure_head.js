@@ -1,0 +1,33 @@
+// slug: pressure-head-converter
+(function(){
+  // core-start
+  var G=9.80665;
+  var PA={bar:1e5,kpa:1e3,mpa:1e6,psi:6894.757293,kgfcm2:98066.5,atm:101325,mmhg:133.322387};
+  // o: v (value), u (bar, kpa, mpa, psi, kgfcm2, atm, mmhg, m, ft), rho (kg/m³)
+  function conv(o){
+    var pa=o.u==='m'?o.v*o.rho*G:(o.u==='ft'?o.v*0.3048*o.rho*G:o.v*PA[o.u]);
+    var r={pa:pa,m:pa/(o.rho*G),sg:o.rho/999.97};
+    r.ft=r.m/0.3048;
+    for(var k in PA){r[k]=pa/PA[k];}
+    return r;
+  }
+  // core-end
+  if(typeof document==='undefined'){module.exports={conv:conv};return;}
+  function el(id){return document.getElementById(id);}
+  function f(x){if(!isFinite(x))return '–';var a=Math.abs(x),d=a>=1000?0:(a>=100?1:(a>=1?3:4));return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});}
+  function calc(){
+    var liq=el('ph-liq').value;
+    if(liq!=='own'){el('ph-rho').value=liq;}
+    el('ph-rho').readOnly=liq!=='own';
+    var v=parseFloat(el('ph-v').value), rho=parseFloat(el('ph-rho').value);
+    var ids=['ph-bar','ph-kpa','ph-mpa','ph-psi','ph-kgf','ph-atm','ph-mmhg','ph-m','ph-ft'];
+    if(!(isFinite(v)&&rho>0)){ids.forEach(function(i){el(i).textContent='–';});el('ph-msg').textContent='Type a value and a density above zero.';return;}
+    var r=conv({v:v,u:el('ph-u').value,rho:rho});
+    el('ph-bar').textContent=f(r.bar)+' bar'; el('ph-kpa').textContent=f(r.kpa)+' kPa'; el('ph-mpa').textContent=f(r.mpa)+' MPa';
+    el('ph-psi').textContent=f(r.psi)+' psi'; el('ph-kgf').textContent=f(r.kgfcm2)+' kgf/cm²'; el('ph-atm').textContent=f(r.atm)+' atm';
+    el('ph-mmhg').textContent=f(r.mmhg)+' mmHg'; el('ph-m').textContent=f(r.m)+' m'; el('ph-ft').textContent=f(r.ft)+' ft';
+    el('ph-msg').textContent='Head is in metres or feet of a liquid with density '+f(rho)+' kg/m³ (specific gravity '+r.sg.toFixed(3)+'). A gauge pressure gives a gauge head; add the atmosphere for absolute.';
+  }
+  document.querySelectorAll('#avc-ph input,#avc-ph select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  calc();
+})();

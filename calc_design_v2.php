@@ -50,6 +50,14 @@ function avx_calcs() {
             'Sizing equations for incompressible flow: IEC 60534-2-1, Industrial-process control valves, Part 2-1: Flow capacity (also published as ANSI/ISA-75.01.01). Valve the same size as the pipe (Fp = 1).',
             'Water vapour pressure: IAPWS-IF97 saturation equation; density: Kell (1975).',
         ], ['pipe-pressure-drop-calculator', 'pump-power-calculator', 'pump-affinity-laws-calculator']],
+        'pressure-head-converter' => ['Pressure and head converter', 'pump', 'Bar, kPa, psi, kgf/cm² and head in metres or feet of any liquid.', 'Value and unit, liquid density', 'bar · psi · m · ft', 'bar, kPa, MPa, psi, kgf/cm², atm, mmHg, m, ft', [
+            'Hydrostatics: p = ρ g h, with standard gravity g = 9.80665 m/s².',
+            'Unit factors from NIST Special Publication 811, Guide for the Use of the International System of Units (SI).',
+        ], ['pump-power-calculator', 'npsh-calculator', 'pump-affinity-laws-calculator']],
+        'tank-volume-calculator' => ['Tank volume', 'water', 'Total and liquid volume, and percent full, for vertical, horizontal and rectangular tanks.', 'Shape, diameter or width, length, liquid level', 'm³ · L · US gal · %', 'm, mm, cm, ft, in', [
+            'Geometry: cylinder and box volumes; circular segment area for a part-full horizontal cylinder.',
+            'Volume factor: 1 m³ = 264.172 US gallons (NIST Special Publication 811).',
+        ], ['pipe-pressure-drop-calculator', 'npsh-calculator', 'water-consumption-treatment-calculator']],
         'ro-recovery-calculator' => ['RO recovery and mass balance', 'water', 'Permeate and reject flows, their TDS and the concentration factor across an RO unit.', 'Feed or permeate flow, recovery, feed TDS, salt rejection', 'flow · mg/L', 'Any flow unit', [
             'Flow and salt balance across the membrane; permeate TDS from the average feed-side concentration, Cf × ln(1/(1−r)) / r.',
             'Design background: DuPont FilmTec Reverse Osmosis Membranes Technical Manual.',
@@ -73,6 +81,8 @@ function avx_icon($slug, $px = 26) {
         'pipe-pressure-drop-calculator' => '<path d="M2 11h20M2 18h20M4 9v11M20 9v11M8 14.5h7M13 12.5l2 2-2 2M5 3.5l4.5 1.5 4.5 1 4.5 2"/>',
         'valve-cv-calculator' => '<path d="M3 11l9 5-9 5zM21 11l-9 5 9 5zM12 16V8M7.5 8a4.5 4.5 0 0 1 9 0z"/>',
         'hydrogen-unit-converter' => '<path d="M4 8h14M15 5l3 3-3 3M20 16H6M9 13l-3 3 3 3"/>',
+        'pressure-head-converter' => '<path d="M4 3v18M2.5 6H4M2.5 10H4M2.5 14H4M2.5 18H4"/><circle cx="15" cy="12" r="6.5"/><path d="M15 12l3.5-3M11 16h8"/>',
+        'tank-volume-calculator' => '<path d="M5 5c0-1.7 3.1-2.5 7-2.5s7 .8 7 2.5v14c0 1.7-3.1 2.5-7 2.5S5 20.7 5 19z"/><path d="M5 12c0 1.7 3.1 2.5 7 2.5s7-.8 7-2.5"/><path d="M8.5 17v2M12 17.5v2M15.5 17v2"/>',
         'ro-recovery-calculator' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h18" stroke-dasharray="2 2.2"/><path d="M6 8.5h8M12 6.8l2 1.7-2 1.7M18 15.5h-8M12 13.8l-2 1.7 2 1.7"/>',
     ];
     return '<svg class="avx-svg" width="' . (int) $px . '" height="' . (int) $px . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . ($p[$slug] ?? '') . '</svg>';

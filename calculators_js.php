@@ -285,6 +285,41 @@ JS
 })();
 JS
 ,
+    'pressure-head-converter' => <<<'JS'
+(function(){
+  // core-start
+  var G=9.80665;
+  var PA={bar:1e5,kpa:1e3,mpa:1e6,psi:6894.757293,kgfcm2:98066.5,atm:101325,mmhg:133.322387};
+  // o: v (value), u (bar, kpa, mpa, psi, kgfcm2, atm, mmhg, m, ft), rho (kg/m³)
+  function conv(o){
+    var pa=o.u==='m'?o.v*o.rho*G:(o.u==='ft'?o.v*0.3048*o.rho*G:o.v*PA[o.u]);
+    var r={pa:pa,m:pa/(o.rho*G),sg:o.rho/999.97};
+    r.ft=r.m/0.3048;
+    for(var k in PA){r[k]=pa/PA[k];}
+    return r;
+  }
+  // core-end
+  if(typeof document==='undefined'){module.exports={conv:conv};return;}
+  function el(id){return document.getElementById(id);}
+  function f(x){if(!isFinite(x))return '–';var a=Math.abs(x),d=a>=1000?0:(a>=100?1:(a>=1?3:4));return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});}
+  function calc(){
+    var liq=el('ph-liq').value;
+    if(liq!=='own'){el('ph-rho').value=liq;}
+    el('ph-rho').readOnly=liq!=='own';
+    var v=parseFloat(el('ph-v').value), rho=parseFloat(el('ph-rho').value);
+    var ids=['ph-bar','ph-kpa','ph-mpa','ph-psi','ph-kgf','ph-atm','ph-mmhg','ph-m','ph-ft'];
+    if(!(isFinite(v)&&rho>0)){ids.forEach(function(i){el(i).textContent='–';});el('ph-msg').textContent='Type a value and a density above zero.';return;}
+    var r=conv({v:v,u:el('ph-u').value,rho:rho});
+    el('ph-bar').textContent=f(r.bar)+' bar'; el('ph-kpa').textContent=f(r.kpa)+' kPa'; el('ph-mpa').textContent=f(r.mpa)+' MPa';
+    el('ph-psi').textContent=f(r.psi)+' psi'; el('ph-kgf').textContent=f(r.kgfcm2)+' kgf/cm²'; el('ph-atm').textContent=f(r.atm)+' atm';
+    el('ph-mmhg').textContent=f(r.mmhg)+' mmHg'; el('ph-m').textContent=f(r.m)+' m'; el('ph-ft').textContent=f(r.ft)+' ft';
+    el('ph-msg').textContent='Head is in metres or feet of a liquid with density '+f(rho)+' kg/m³ (specific gravity '+r.sg.toFixed(3)+'). A gauge pressure gives a gauge head; add the atmosphere for absolute.';
+  }
+  document.querySelectorAll('#avc-ph input,#avc-ph select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  calc();
+})();
+JS
+,
     'pump-power-calculator' => <<<'JS'
 (function(){
   var IEC=[0.37,0.55,0.75,1.1,1.5,2.2,3,4,5.5,7.5,11,15,18.5,22,30,37,45,55,75,90,110,132,160,200,250,315,355,400,450,500,560,630,710,800,900,1000];
@@ -349,6 +384,41 @@ JS
     el('ro-msg').textContent=m.join(' ');
   }
   document.querySelectorAll('#avc-ro input,#avc-ro select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  calc();
+})();
+JS
+,
+    'tank-volume-calculator' => <<<'JS'
+(function(){
+  // core-start
+  // o: shape (vcyl, hcyl, rect), d (diameter or width), l (length; height for vcyl), w (depth of rect), h (liquid level), all in metres
+  function seg(r,h){h=Math.max(0,Math.min(2*r,h));return r*r*Math.acos((r-h)/r)-(r-h)*Math.sqrt(2*r*h-h*h);}
+  function tank(o){
+    var tot, liq, top;
+    if(o.shape==='vcyl'){var a=Math.PI*o.d*o.d/4;tot=a*o.l;top=o.l;liq=a*Math.max(0,Math.min(o.l,o.h));}
+    else if(o.shape==='hcyl'){var r=o.d/2;tot=Math.PI*r*r*o.l;top=o.d;liq=seg(r,o.h)*o.l;}
+    else{tot=o.d*o.l*o.w;top=o.w;liq=o.d*o.l*Math.max(0,Math.min(o.w,o.h));}
+    return {total:tot,liquid:liq,pct:tot>0?liq/tot*100:NaN,top:top,over:o.h>top};
+  }
+  // core-end
+  if(typeof document==='undefined'){module.exports={tank:tank};return;}
+  function el(id){return document.getElementById(id);}
+  var UF={m:1,mm:0.001,cm:0.01,ft:0.3048,'in':0.0254};
+  function f(x,d){return isFinite(x)?x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}):'–';}
+  function vol(m3){return f(m3,m3<10?3:1)+' m³ · '+f(m3*1000,0)+' L · '+f(m3*264.172052,0)+' US gal';}
+  function calc(){
+    var s=el('tv-shape').value, k=UF[el('tv-u').value];
+    el('tv-ld').textContent=s==='rect'?'Width':'Diameter';
+    el('tv-ll').textContent=s==='vcyl'?'Height':'Length';
+    el('tv-fw').style.display=s==='rect'?'':'none';
+    var o={shape:s,d:parseFloat(el('tv-d').value)*k,l:parseFloat(el('tv-l').value)*k,w:parseFloat(el('tv-w').value)*k,h:parseFloat(el('tv-h').value)*k};
+    if(!(o.d>0&&o.l>0&&(s!=='rect'||o.w>0)&&o.h>=0)){['tv-tot','tv-liq','tv-pct','tv-free'].forEach(function(i){el(i).textContent='–';});el('tv-msg').textContent='Fill in every size with a number above zero.';return;}
+    var r=tank(o);
+    el('tv-tot').textContent=vol(r.total); el('tv-liq').textContent=vol(r.liquid);
+    el('tv-pct').textContent=f(r.pct,1)+'%'; el('tv-free').textContent=vol(r.total-r.liquid);
+    el('tv-msg').textContent=r.over?'The level is above the top of the tank, so the tank is counted as full.':'Flat ends assumed. Dished or cone heads add volume; see the notes below.';
+  }
+  document.querySelectorAll('#avc-tv input,#avc-tv select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
   calc();
 })();
 JS
