@@ -51,6 +51,12 @@ jobs:
           git config user.name "avoltium-bot"; git config user.email "noreply@avoltium.in"
           git add data/course_library.json
           git diff --cached --quiet || (git commit -m "Course library: update first-seen dates" && git pull --rebase -q && git push)
+      - name: Save the preview to this branch (trial runs only)
+        if: github.event_name == 'push'
+        run: |
+          git config user.name "avoltium-bot"; git config user.email "noreply@avoltium.in"
+          git add -f library_preview
+          git commit -qm "Course library: trial preview" && git push
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -848,14 +848,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--execute", action="store_true")
     ap.add_argument("--only", default="", help="comma-separated page slugs to write")
+    ap.add_argument("--from-cache", default="", help="rebuild pages from a saved raw.json (no fetching)")
     args = ap.parse_args()
     try:
         state = json.load(open(STATE))
     except Exception:
         state = {}
 
-    courses, report = [], {}
-    for name, fn in SOURCES:
+    courses, report, books, checked = [], {}, [], {}
+    if args.from_cache:
+        raw = json.load(open(args.from_cache))
+        courses, books, checked, report = raw["courses"], raw["books"], raw["alive"], raw.get("report", {})
+    for name, fn in ([] if args.from_cache else SOURCES):
         try:
             got = fn()
             courses += got
@@ -864,16 +868,15 @@ def main():
         except Exception as e:
             report[name] = f"failed: {e}"
             log(f"{name}: FAILED {e}")
-    try:
-        books = collect_openstax()
-        log(f"OpenStax: {len(books)} textbooks")
-    except Exception as e:
-        books = []
-        log(f"OpenStax: FAILED {e}")
+    if not args.from_cache:
+        try:
+            books = collect_openstax()
+            log(f"OpenStax: {len(books)} textbooks")
+        except Exception as e:
+            log(f"OpenStax: FAILED {e}")
 
     per_stream = {k: pick(courses, k, state) for k in STREAMS}
     # link check every chosen course once (NPTEL pages were already fetched)
-    checked = {}
     for k, items in per_stream.items():
         keep = []
         for c in items:
@@ -914,6 +917,9 @@ def main():
                      f"<title>{html.escape(title)}</title><body style='margin:0;padding:16px;background:#fff'>{content}</body>")
     json.dump({"sources": report, "pages": {s: len(c) for s, (_, _, c) in pages.items()}},
               open("library_preview/report.json", "w"), indent=1)
+    if not args.from_cache:
+        json.dump({"courses": courses, "books": books, "alive": checked, "report": report},
+                  open("library_preview/raw.json", "w"))
     log("preview written:", ", ".join(pages))
     if not args.execute:
         log("Dry run: nothing changed on the site.")
