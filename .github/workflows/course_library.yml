@@ -1,0 +1,29 @@
+name: Course library (free courses from around the world)
+
+permissions:
+  contents: write
+
+on:
+  push:
+    branches: [claude/course-library]
+    paths: [tools/probe_course_sources.py]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'probe = read-only source check; preview = build pages, change nothing; execute = update the live library pages'
+        type: choice
+        default: preview
+        options: [probe, preview, execute]
+
+jobs:
+  library:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Probe course sources (read-only)
+        if: github.event_name == 'push' || inputs.mode == 'probe'
+        run: python tools/probe_course_sources.py
