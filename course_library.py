@@ -63,8 +63,8 @@ STREAMS = {
         "slug": "free-mechanical-engineering-courses",
         "title": "Free Mechanical Engineering Courses Online",
         "short": "Mechanical", "nptel": ["112"], "mit": ["2"], "delft": ["mechanical", "maritime", "marine"],
-        "words": r"mechanic|thermodynamic|fluid|heat transfer|machine design|manufactur|robot|vibration|"
-                 r"materials science|solid mechanics|dynamics|\bcad\b|additive|casting|welding|turbo|pump|\bengines?\b|"
+        "words": r"mechanic(al|s)\b|thermodynamic|fluid|heat transfer|machine design|manufactur|robot|vibration|"
+                 r"materials science|solid mechanics|kinematic|(engineering|structural|rigid body|vehicle|machine) dynamics|\bcad\b|additive|casting|welding|turbo|pump|\bengines?\b|"
                  r"machining|tribolog|mechatronic|combustion|hvac|refrigerat",
         "ms": [], "path": "mechanical-engineering-learning-path",
         "intro": ("Thermodynamics, fluid mechanics, strength of materials, heat transfer, machine design and "
@@ -105,7 +105,7 @@ STREAMS = {
         "short": "Civil", "nptel": ["105"], "mit": ["1"], "delft": ["civil", "water", "geoscience"],
         "words": r"civil|structural|\bstructures\b|construction|geotech|concrete|bridge|transport(ation)? (planning|"
                  r"engineering|systems)|traffic|hydraulic|hydrolog|water resource|environmental engineering|"
-                 r"wastewater|surveying|soil|coastal|breakwater|dams?\b|foundation",
+                 r"wastewater|surveying|soil|coastal|breakwater|dams?\b|foundation (engineering|design)|pile",
         "ms": [], "path": "",
         "intro": ("Structures, geotechnics, hydraulics, water and wastewater, construction and project management. "
                   "TU Delft is one of the world's leading civil and water engineering schools, and its course "
@@ -267,7 +267,8 @@ def streams_for_text(text, allow=None):
 
 
 NON_EN = re.compile(r"\b(de|des|la|le|les|et|du|pour|une?|en|het|van|voor|der|die|das|und|für|im|mit|zur|y|el|los|"
-                    r"las|del|para)\b|[äöüßéèêàçñó]|iek$|kunde\b|ologie\b|mechanica\b|systemen\b|inleiding", re.I)
+                    r"las|del|para)\b|[äöüßéèêàçñó]|iek$|kunde\b|ologie\b|mechanica\b|systemen\b|inleiding|"
+                    r"leer\b|statica|meten|\baan\b|\bover\b|\bnaar\b|\bbij\b", re.I)
 
 
 def looks_english(text):
@@ -322,6 +323,8 @@ def collect_mit():
             if depts_of and depts_of[0] != d:  # cross-listed: it belongs to its home department
                 continue
             keys = [k for k, st in STREAMS.items() if d in st["mit"]]
+            if d != "6" and AI_RE.search(title):
+                keys = ["ai"]
             if d == "6":  # EECS: split by subject
                 text = title
                 if AI_RE.search(text):
@@ -408,8 +411,8 @@ def collect_microsoft():
         subj = set(x.get("subjects") or [])
         keys = [k for k, st in STREAMS.items() if subj & set(st["ms"])]
         roles = set(x.get("roles") or [])
-        tech = {"ai-engineer", "data-scientist", "developer", "data-engineer", "solution-architect", "student",
-                "administrator", "security-engineer", "devops-engineer", "data-analyst", "network-engineer"}
+        tech = {"ai-engineer", "data-scientist", "developer", "data-engineer", "student", "security-engineer",
+                "devops-engineer", "data-analyst", "network-engineer"}
         if not keys or not roles & tech or re.search(r"microsoft 365|copilot studio|work smarter|productivity",
                                                      x["title"], re.I):
             continue
@@ -569,8 +572,15 @@ def alive(url):
 
 # ── Selection ────────────────────────────────────────────────────────────────
 
+EXCLUDE = re.compile(r"k[-–]12|for educators|in education\b|financ|stock|adaptive markets|quantum mechanic|"
+                     r"\blaw\b|development policy|social programs|software construction|copilot(?! fundamentals)|"
+                     r"power platform|intune|business process|workforce|dynamics 365|microsoft 365|medicinal|"
+                     r"antimicrob|drug|pharma|\bbusiness\b|ethics of ai", re.I)
+
+
 def pick(courses, key, state):
-    pool = [c for c in courses if key in c["streams"] and not c.get("_dead") and not c.get("_ended")]
+    pool = [c for c in courses if key in c["streams"] and not c.get("_dead") and not c.get("_ended")
+            and not EXCLUDE.search(c["title"]) and looks_english(c["title"])]
     seen, uniq = set(), []
     for c in sorted(pool, key=lambda c: -c["rank"]):
         k = norm(c["url"])
