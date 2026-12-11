@@ -1,22 +1,19 @@
 name: Publish Article to WordPress
 
 on:
-  # One evergreen article a day, Monday to Saturday, at a different time each
-  # day (all between 09:00 and 15:00 IST). Every other day is an engineering
-  # guide (pvw_topics.py and eng_topics.py, alternating); the days between
-  # rotate green hydrogen, an AI course lesson (ai_courses.py) and an AI guide
-  # (ai_topics.py). See generate_article.choose_topic. No news.
+  # Three evergreen articles a week (Mon, Wed, Fri), each saved as a DRAFT for
+  # Arun to review and add a detail from his own work before publishing.
+  # Cut from six a week on 11 Dec 2026 after the AdSense "low value content"
+  # review: Google's scaled content abuse policy targets high-volume generated
+  # publishing. Topics still rotate as in generate_article.choose_topic.
   schedule:
     - cron: '47 4 * * 1'   # Mon 10:17 IST
-    - cron: '13 7 * * 2'   # Tue 12:43 IST
     - cron: '52 3 * * 3'   # Wed 09:22 IST
-    - cron: '26 9 * * 4'   # Thu 14:56 IST
     - cron: '38 5 * * 5'   # Fri 11:08 IST
-    - cron: '4 8 * * 6'    # Sat 13:34 IST
-    # Catch-up attempt, Mon-Sat 18:41 IST. If the day's run already posted
+    # Catch-up attempt, Mon/Wed/Fri 18:41 IST. If the day's run already wrote
     # (published or held as a draft) this exits at once; it only writes when
     # the earlier run failed outright, as on 17 Nov 2026 when Gemini was down.
-    - cron: '11 13 * * 1-6'
+    - cron: '11 13 * * 1,3,5'
   workflow_dispatch:          # Allows manual trigger from GitHub Actions UI
     inputs:
       force:
@@ -76,6 +73,8 @@ jobs:
           OMNIROUTE_API_KEY: ${{ secrets.OMNIROUTE_API_KEY }}
           # Scheduled runs post at most once a day; a manual run overrides it.
           FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.force || 'false' }}
+          # Every new article waits as a draft for Arun's review (11 Dec 2026).
+          HOLD_AS_DRAFT: 'true'
           TOPIC: ${{ inputs.topic }}
         run: |
           ARGS=()

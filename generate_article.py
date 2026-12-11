@@ -1441,6 +1441,11 @@ def main() -> None:
         print(f"  QC {severity}: {message}", flush=True)
 
     publish_status = "publish"
+    if os.environ.get("HOLD_AS_DRAFT", "").strip().lower() in ("1", "true", "yes"):
+        # Owner review before anything goes live: the article waits as a draft
+        # so a real detail from his own work can be added first.
+        publish_status = "draft"
+        print("HOLD_AS_DRAFT is on — saving as DRAFT for the owner's review.", flush=True)
     if fatal:
         publish_status = "draft"
         print(
@@ -1535,7 +1540,9 @@ def main() -> None:
                 finish_lesson(topic, wp_res.json().get("link", ""), course_links)
             except Exception as exc:   # navigation is not worth failing the run over
                 print(f"WARNING: course page/navigation not updated ({exc}).", flush=True)
-        if publish_status == "draft":
+        if publish_status == "draft" and not fatal:
+            print("Held as a draft for the owner's review (HOLD_AS_DRAFT).", flush=True)
+        elif publish_status == "draft":
             print("Review the draft in WordPress before publishing.", flush=True)
             print("recover_drafts.py will retry the image on its next run.", flush=True)
             exit(1)
