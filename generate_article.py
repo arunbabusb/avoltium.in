@@ -1024,6 +1024,42 @@ def make_excerpt(html: str) -> str:
     return head[: head.rfind(" ")].rstrip(",;:—–- ") + "…"
 
 
+from html import escape as html_escape
+
+
+def mark_checks(html: str) -> str:
+    """Make the model's [CHECK] marks and experience slots stand out in the draft."""
+    html = re.sub(r"\[CHECK\]", '<mark class="avt-check" style="background-color: #fff3a3;">[CHECK: confirm the source]</mark>', html)
+    return html.replace('<p class="avt-field-slot">',
+                        '<p class="avt-field-slot avt-check" style="background-color: #fff3a3; padding: 6px;">')
+
+
+def editor_note(topic: str, html: str) -> str:
+    """A box at the top of a held draft: what Arun adds before he publishes.
+
+    It never reaches readers: qc_check blocks any article that still holds it,
+    and the weekly QC audit flags a published post that does.
+    """
+    checks = len(re.findall(r"avt-check", html))
+    return (
+        '<div class="avt-editor-note" style="background-color: #fff8e1; border: 2px dashed #b8860b; '
+        'padding: 14px 18px; margin-bottom: 20px;">'
+        "<p><strong>Note for Arun (delete this box before publishing)</strong></p>"
+        "<p>This draft was written by AI. To make it worth publishing, take 45 to 60 minutes:</p>"
+        "<ol>"
+        f"<li>Check the {checks} highlighted item(s): confirm each figure against the standard, a textbook "
+        "or a maker's datasheet, or delete it. Then remove the highlight.</li>"
+        f"<li>Add one real example from your work on {html_escape(topic.split(':')[0])}: what happened, "
+        "what you checked, what you changed. Two or three paragraphs is enough.</li>"
+        "<li>Say what you would choose and why, in one or two sentences of your own.</li>"
+        "<li>Add one photo or hand sketch you are allowed to share, with a caption.</li>"
+        "<li>Read the worked example once more and fix anything that does not match how plants really run.</li>"
+        "</ol>"
+        "<p>If the topic is not one you know first-hand, delete the draft. Two good articles a week beat three average ones.</p>"
+        "</div>\n"
+    )
+
+
 def build_gemini_prompt(topic: str, news=None) -> str:
     """The full drafting prompt for one topic, formatting rules included."""
     query = (TOPICS.get(topic) or {}).get("query") or topic
@@ -1094,6 +1130,16 @@ I. Consistency check before you answer: the Key points, the body, the table and 
    agree. State each limit, count or allowance once and reuse the same figure everywhere. Leave out
    any statistic or market claim ("more than half of…", "most buyers prefer…") you cannot tie to a
    named standard or source listed in the article.
+J. Sources for numbers (11 Dec 2026): every figure a reader would base a decision on (a margin,
+   a limit, an efficiency, a cost, a typical range) names its source in brackets straight after it,
+   e.g. "(ISO 9906:2012)" or "(Karassik, Pump Handbook)". Use only standards, textbooks or sources
+   named in this prompt or widely used ones you are sure exist. If you are not sure of a source,
+   write [CHECK] straight after the figure instead; the editor will verify it. Never make up a source.
+K. Human explanation: for each hard idea give one everyday comparison (a garden hose, a kettle, a
+   bicycle pump) before the formula, and say why it matters on a real plant in one sentence. Leave
+   two places where the editor can add his own experience: write exactly
+   <p class="avt-field-slot">[Arun: add a real example from your work here]</p> after the worked
+   example and before the FAQ. Do not write the example yourself.
 {figure_rules}{lesson}{news_rules}{sources_rules}
 === FORMATTING RULES (STRICTLY FOLLOW ALL) ===
 
@@ -1158,6 +1204,9 @@ def plain_english(html: str) -> str:
         )
         rewrite = sanitize_content(rewrite) if rewrite else rewrite
         ok, why = readability.accept_rewrite(html, rewrite)
+        if ok and (rewrite.count("[CHECK]") < html.count("[CHECK]")
+                   or rewrite.count("avt-field-slot") < html.count("avt-field-slot")):
+            ok, why = False, "dropped a [CHECK] mark or an experience slot"
         print(f"Plain-English edit {attempt} ({model}): {'accepted' if ok else 'rejected'} — {why}",
               flush=True)
         if ok:
@@ -1386,6 +1435,7 @@ def main() -> None:
 
     # 2. Sanitize: remove CSS injection, fix broken property names, strip LaTeX
     html_content = sanitize_content(html_content)
+    html_content = mark_checks(html_content)
 
     # 3. Inject internal SEO links (max 2 per anchor type)
     html_content = re.sub(
@@ -1442,10 +1492,14 @@ def main() -> None:
 
     publish_status = "publish"
     if os.environ.get("HOLD_AS_DRAFT", "").strip().lower() in ("1", "true", "yes"):
+        # [CHECK] marks are expected in a draft Arun finishes himself; they
+        # keep the article from going live, not the draft from being saved.
+        fatal = [m for m in fatal if "[CHECK]" not in m and "editor note" not in m]
         # Owner review before anything goes live: the article waits as a draft
         # so a real detail from his own work can be added first.
         publish_status = "draft"
         print("HOLD_AS_DRAFT is on — saving as DRAFT for the owner's review.", flush=True)
+        html_content = editor_note(topic, html_content) + html_content
     if fatal:
         publish_status = "draft"
         print(

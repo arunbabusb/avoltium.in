@@ -171,6 +171,14 @@ def check_content(html: str) -> list[tuple[str, str]]:
     if _leaked_generator_json(html):
         issues.append(("BLOCKER", "image-generator JSON in body (caption leak)"))
 
+    # Draft-only helpers (11 Dec 2026). The editor note and the [CHECK] marks
+    # are for Arun while he finishes a draft; neither may reach readers.
+    if "avt-editor-note" in html:
+        issues.append(("BLOCKER", "editor note still in the article (delete the 'Note for Arun' box)"))
+    n_check = len(re.findall(r"avt-check|\[CHECK\]", html))
+    if n_check:
+        issues.append(("BLOCKER", f"{n_check} highlighted item(s) still to check (a [CHECK] figure or an empty experience slot)"))
+
     hit_sup = sorted({m.group(0) for p in UNSOURCED_SUPERLATIVES
                       for m in re.finditer(p, body, re.I)})
     if hit_sup:
