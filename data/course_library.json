@@ -1,0 +1,2077 @@
+{
+"fun-mooc.fr/fr/cours/machine-learning-python-scikit-learn": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Machine learning in Python with scikit-learn"
+},
+"fun-mooc.fr/fr/cours/reproducible-research-ii-practices-and-tools-for-managing-comput": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Reproducible Research II: Practices and tools for managing computations and data"
+},
+"fun-mooc.fr/fr/cours/the-ai-odyssey-history-regulations-and-impact-a-european-perspective": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "The AI Odyssey- History, Regulations and Impact: A European Perspective"
+},
+"learn.microsoft.com/en-us/training/paths/ai-concepts": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "AI concepts for developers and technology professionals"
+},
+"learn.microsoft.com/en-us/training/paths/azure-data-fundamentals-explore-non-relational-data": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Microsoft Azure Data non-relational data in Azure"
+},
+"learn.microsoft.com/en-us/training/paths/azure-data-fundamentals-explore-relational-data": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Microsoft Azure Data relational data in Azure"
+},
+"learn.microsoft.com/en-us/training/paths/azure-fundamentals-describe-azure-architecture-services": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Cloud Infrastructure: Describe Azure architecture and services"
+},
+"learn.microsoft.com/en-us/training/paths/copilot": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "GitHub Copilot Fundamentals Part 1 of 2"
+},
+"learn.microsoft.com/en-us/training/paths/data-analytics-microsoft": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Get started with Microsoft data analytics"
+},
+"learn.microsoft.com/en-us/training/paths/describe-azure-management-governance": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Cloud Infrastructure: Describe Azure management and governance"
+},
+"learn.microsoft.com/en-us/training/paths/describe-concepts-of-security-compliance-identity": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to security, compliance, and identity concepts"
+},
+"learn.microsoft.com/en-us/training/paths/develop-ai-agents-azure": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Develop AI agents on Azure"
+},
+"learn.microsoft.com/en-us/training/paths/develop-ai-solutions-azure-cosmos-db": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Develop AI solutions with Azure Cosmos DB for NoSQL"
+},
+"learn.microsoft.com/en-us/training/paths/develop-computer-vision-with-foundry": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Develop computer vision solutions with Microsoft Foundry"
+},
+"learn.microsoft.com/en-us/training/paths/develop-generative-ai-apps": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Develop generative AI apps in Azure"
+},
+"learn.microsoft.com/en-us/training/paths/enhance-ai-solutions-azure-managed-redis": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Enhance AI solutions with Azure Managed Redis"
+},
+"learn.microsoft.com/en-us/training/paths/get-started-ai-apps-agents": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Get started with AI applications and agents on Azure"
+},
+"learn.microsoft.com/en-us/training/paths/gh-copilot-2": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "GitHub Copilot Fundamentals Part 2 of 2"
+},
+"learn.microsoft.com/en-us/training/paths/implement-ai-capabilities-database-solutions": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Implement AI capabilities in database solutions"
+},
+"learn.microsoft.com/en-us/training/paths/insight-visual-data": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Extract insights from visual data on Azure"
+},
+"learn.microsoft.com/en-us/training/paths/intro-generative-ai-for-trainers": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to generative AI for trainers"
+},
+"learn.microsoft.com/en-us/training/paths/manage-secure-power-bi": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Manage and secure Power BI"
+},
+"learn.microsoft.com/en-us/training/paths/microsoft-azure-fundamentals-describe-cloud-concepts": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Cloud Infrastructure: Describe cloud concepts"
+},
+"learn.microsoft.com/en-us/training/paths/model-data-power-bi": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Model data with Power BI"
+},
+"learn.microsoft.com/en-us/training/paths/observe-troubleshoot-apps": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Observe and troubleshoot apps on Azure"
+},
+"learn.microsoft.com/en-us/training/paths/operationalize-gen-ai-apps": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Operationalize generative AI applications (GenAIOps)"
+},
+"learn.microsoft.com/en-us/training/paths/prepare-data-power-bi": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Prepare data for analysis with Power BI"
+},
+"learn.mit.edu/courses/course-v1:MITxT+10.50.CH06x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Analysis of Transport Phenomena: Fluid Mechanics"
+},
+"learn.mit.edu/courses/course-v1:MITxT+10.50.CH08x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Analysis of Transport Phenomena: Nonequilibrium Thermodynamics"
+},
+"learn.mit.edu/courses/course-v1:MITxT+10.50.CH09x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Analysis of Transport Phenomena: Electrochemical Transport"
+},
+"learn.mit.edu/courses/course-v1:MITxT+11.S198x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Cybersecurity for Critical Urban Infrastructure"
+},
+"learn.mit.edu/courses/course-v1:MITxT+14.310x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Data Analysis for Social Scientists"
+},
+"learn.mit.edu/courses/course-v1:MITxT+3.024x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electronic, Optical and Magnetic Properties of Materials"
+},
+"learn.mit.edu/courses/course-v1:MITxT+3.032.1x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Mechanical Behavior of Materials, Part 1: Linear Elastic Behavior"
+},
+"learn.mit.edu/courses/course-v1:MITxT+3.032.2x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Mechanical Behavior of Materials, Part 2:  Stress Transformations, Beams, Columns, and Cellular Solids"
+},
+"learn.mit.edu/courses/course-v1:MITxT+3.034.1x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Organic and Biomaterials Chemistry Part 1: An Introduction to Polymer Chemistry"
+},
+"learn.mit.edu/courses/course-v1:MITxT+8.01.1x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Mechanics: Kinematics and Dynamics"
+},
+"learn.mit.edu/courses/course-v1:MITxT+8.01.2x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Mechanics: Momentum and Energy"
+},
+"learn.mit.edu/courses/course-v1:MITxT+8.01.3x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Mechanics: Rotational Dynamics"
+},
+"learn.mit.edu/courses/course-v1:MITxT+8.01.4x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Mechanics: Simple Harmonic Motion and Non-Inertial Reference Frames"
+},
+"learn.mit.edu/courses/course-v1:MITxT+8.02.2x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electricity and Magnetism: Magnetic Fields and Forces"
+},
+"learn.mit.edu/courses/course-v1:MITxT+8.S50.1x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Computational Data Science in Physics I"
+},
+"learn.mit.edu/courses/course-v1:MITxT+8.S50.2x": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Computational Data Science in Physics II"
+},
+"nptel.ac.in/courses/101101079": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Aerospace Engineering - Flight"
+},
+"nptel.ac.in/courses/101101083": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Aircraft Design"
+},
+"nptel.ac.in/courses/101102090": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Elements of Mechanical Vibration"
+},
+"nptel.ac.in/courses/101104001": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Computational Fluid Dynamics using the Finite Element Method"
+},
+"nptel.ac.in/courses/101104061": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Airplane Performance"
+},
+"nptel.ac.in/courses/101104062": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Aircraft Stability and Control"
+},
+"nptel.ac.in/courses/101104073": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Design of Fixed Wing Unmanned Aerial Vehicles"
+},
+"nptel.ac.in/courses/101104078": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Rocket Propulsion"
+},
+"nptel.ac.in/courses/101104083": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "UAV Design - Part II"
+},
+"nptel.ac.in/courses/101104084": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Airbreathing Propulsion"
+},
+"nptel.ac.in/courses/101104450": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Applied Computational Fluid Dynamics"
+},
+"nptel.ac.in/courses/101104796": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Space Environment and its Effects on Orbital Spacecrafts"
+},
+"nptel.ac.in/courses/101105083": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Space Flight Mechanics"
+},
+"nptel.ac.in/courses/101105084": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Aircraft Structures - I"
+},
+"nptel.ac.in/courses/101105085": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to CFD"
+},
+"nptel.ac.in/courses/101105089": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Aerodynamic Design of Axial Flow Compressors & Fans"
+},
+"nptel.ac.in/courses/101105090": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Smart Structures"
+},
+"nptel.ac.in/courses/101105660": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Industrial Aerodynamics"
+},
+"nptel.ac.in/courses/101105662": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Mechanics of Composite Materials and Structures"
+},
+"nptel.ac.in/courses/101106001": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Principles of Perception and Planning for Aerial Vehicles"
+},
+"nptel.ac.in/courses/101106082": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Rocket Propulsion"
+},
+"nptel.ac.in/courses/101108661": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Drone Systems and Control"
+},
+"nptel.ac.in/courses/102108078": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Fundamentals of Micro and Nanofabrication"
+},
+"nptel.ac.in/courses/103101142": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Chemical Process Control"
+},
+"nptel.ac.in/courses/103101215": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Hydrogen Energy: Production, Storage, Transportation and Safety"
+},
+"nptel.ac.in/courses/103103140": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Natural Gas Engineering"
+},
+"nptel.ac.in/courses/103103145": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Mass Transfer Operations - I"
+},
+"nptel.ac.in/courses/103103162": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Advanced Thermodynamics"
+},
+"nptel.ac.in/courses/103103209": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Aspen Plus\u00ae Simulation Software - A Basic Course for Beginners"
+},
+"nptel.ac.in/courses/103103222": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Energy Conversion Technologies (Biomass and Coal)"
+},
+"nptel.ac.in/courses/103103675": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Aspen Plus\u00ae Simulation Software - An Advanced Course for Learners"
+},
+"nptel.ac.in/courses/103104151": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Chemical Engineering Thermodynamics"
+},
+"nptel.ac.in/courses/103105001": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Applied Reservoir Engineering"
+},
+"nptel.ac.in/courses/103105210": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Principles and Practices of Process Equipment and Plant Design"
+},
+"nptel.ac.in/courses/103105220": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Matlab-Based Programming Lab in Chemical Engineering"
+},
+"nptel.ac.in/courses/103105221": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Petroleum Technology"
+},
+"nptel.ac.in/courses/103105222": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Rheology and Processing of Paints, Plastic, and Elastomer Based Composites"
+},
+"nptel.ac.in/courses/103105461": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Adsorption Science and Technology: Fundamentals and Applications"
+},
+"nptel.ac.in/courses/103105680": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Engineering Aspects of Biofuels and Biomass Conversion Technologies"
+},
+"nptel.ac.in/courses/103105782": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Python and Petroleum Data Analytics"
+},
+"nptel.ac.in/courses/103105795": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Foundations on Rubber Science, Technology and Manufacturing"
+},
+"nptel.ac.in/courses/103107156": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Chemical Process Safety"
+},
+"nptel.ac.in/courses/103107157": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Technologies for Clean and Renewable Energy Production"
+},
+"nptel.ac.in/courses/103107215": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Basic Environmental Engineering and Pollution Abatement"
+},
+"nptel.ac.in/courses/103107221": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Polymer Process Engineering"
+},
+"nptel.ac.in/courses/103107676": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Nanotechnology in Chemical Engineering"
+},
+"nptel.ac.in/courses/103108139": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Infrared Spectroscopy for Pollution Monitoring"
+},
+"nptel.ac.in/courses/105101160": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Geotechnical Engineering Laboratory"
+},
+"nptel.ac.in/courses/105101215": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Rural Water Resources Management"
+},
+"nptel.ac.in/courses/105102195": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Sustainable Materials and Green Buildings"
+},
+"nptel.ac.in/courses/105103192": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Fluid Mechanics"
+},
+"nptel.ac.in/courses/105103193": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Remote Sensing and GIS"
+},
+"nptel.ac.in/courses/105103205": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Municipal Solid Waste Management"
+},
+"nptel.ac.in/courses/105104161": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Principles of Construction Management"
+},
+"nptel.ac.in/courses/105105105": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Design of Reinforced Concrete Structures"
+},
+"nptel.ac.in/courses/105105157": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Sustainable Engineering Concepts and Life Cycle Analysis"
+},
+"nptel.ac.in/courses/105105160": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Integrated Waste Management for a Smart City"
+},
+"nptel.ac.in/courses/105105162": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Design of Steel Structures"
+},
+"nptel.ac.in/courses/105105178": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Wastewater Treatment and Recycling"
+},
+"nptel.ac.in/courses/105105210": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Ground Improvement"
+},
+"nptel.ac.in/courses/105105731": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Environmental Nanotechnology and Applications"
+},
+"nptel.ac.in/courses/105106149": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Project Planning & Control"
+},
+"nptel.ac.in/courses/105106205": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Polymers: Concepts, Properties, Uses and Sustainability"
+},
+"nptel.ac.in/courses/105106225": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Admixtures And Special Concretes"
+},
+"nptel.ac.in/courses/105106491": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Indoor Air Pollution: Sources, Effects, Monitoring, Control and Modeling"
+},
+"nptel.ac.in/courses/105106694": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Sustainable Groundwater Management"
+},
+"nptel.ac.in/courses/105106707": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Climate Change - Extreme Events"
+},
+"nptel.ac.in/courses/105107210": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Sustainable Transportation systems"
+},
+"nptel.ac.in/courses/106102001": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "AI for Earth Observation"
+},
+"nptel.ac.in/courses/106102220": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "An Introduction to Artificial Intelligence"
+},
+"nptel.ac.in/courses/106102576": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Large Language Models (LLMs)"
+},
+"nptel.ac.in/courses/106103001": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Generative AI for Computer Vision"
+},
+"nptel.ac.in/courses/106104189": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Big Data Computing"
+},
+"nptel.ac.in/courses/106104697": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Data Structures and Algorithms Design"
+},
+"nptel.ac.in/courses/106105152": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Machine Learning - IITKGP"
+},
+"nptel.ac.in/courses/106105158": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Natural Language Processing"
+},
+"nptel.ac.in/courses/106105166": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Internet of Things"
+},
+"nptel.ac.in/courses/106105167": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Cloud Computing"
+},
+"nptel.ac.in/courses/106105175": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Data Base Management System"
+},
+"nptel.ac.in/courses/106105191": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Programming In Java"
+},
+"nptel.ac.in/courses/106105195": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Industry 4.0 and Industrial Internet of Things"
+},
+"nptel.ac.in/courses/106105216": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Computer Vision"
+},
+"nptel.ac.in/courses/106105217": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Ethical Hacking"
+},
+"nptel.ac.in/courses/106105225": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Data Structure and Algorithms using Java"
+},
+"nptel.ac.in/courses/106106001": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Foundations of Machine Learning"
+},
+"nptel.ac.in/courses/106106003": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Computer Networks"
+},
+"nptel.ac.in/courses/106106139": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Machine Learning"
+},
+"nptel.ac.in/courses/106106145": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Programming, Data Structures And Algorithms Using Python"
+},
+"nptel.ac.in/courses/106106146": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Privacy and Security in Online Social Media"
+},
+"nptel.ac.in/courses/106106179": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Data Science for Engineers"
+},
+"nptel.ac.in/courses/106106182": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "The Joy of Computing using Python"
+},
+"nptel.ac.in/courses/106106184": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Deep Learning - IIT Ropar"
+},
+"nptel.ac.in/courses/106106212": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Python for Data Science"
+},
+"nptel.ac.in/courses/106106226": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Artificial Intelligence: Search Methods for Problem Solving"
+},
+"nptel.ac.in/courses/106106248": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Cyber Security and Privacy"
+},
+"nptel.ac.in/courses/106106472": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Responsible & Safe AI Systems"
+},
+"nptel.ac.in/courses/106106696": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Mobile Virtual Reality and Artificial Intelligence"
+},
+"nptel.ac.in/courses/106108002": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Fundamentals of Generative AI and Large Language Models: Theory and Practice"
+},
+"nptel.ac.in/courses/106108703": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Programming with Generative AI"
+},
+"nptel.ac.in/courses/106108705": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Artificial Intelligence: Concepts and Techniques"
+},
+"nptel.ac.in/courses/108102481": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electronic Systems Design: Hands-on Circuits and PCB Design with CAD software"
+},
+"nptel.ac.in/courses/108103179": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "System Design Through Verilog"
+},
+"nptel.ac.in/courses/108103192": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Machine Learning and Deep learning - Fundamentals and Applications"
+},
+"nptel.ac.in/courses/108104193": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Analog VLSI Design"
+},
+"nptel.ac.in/courses/108105113": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Digital Circuits"
+},
+"nptel.ac.in/courses/108105572": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Deep Learning for Natural Language Processing"
+},
+"nptel.ac.in/courses/108106181": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Semiconductor Devices"
+},
+"nptel.ac.in/courses/108106191": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "VLSI Design Flow: RTL to GDS"
+},
+"nptel.ac.in/courses/108107002": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electric Vehicle: Its Components, Charging Infrastructure and Grid Integration Solution"
+},
+"nptel.ac.in/courses/108107107": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Basics of Software Defined Radios and Practical Applications"
+},
+"nptel.ac.in/courses/108108001": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "AI driven Perception, Learning and Mapping for Drones"
+},
+"nptel.ac.in/courses/112101304": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Design of Mechatronic Systems"
+},
+"nptel.ac.in/courses/112103202": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Advanced Machining Processes"
+},
+"nptel.ac.in/courses/112103293": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Automation In Manufacturing"
+},
+"nptel.ac.in/courses/112103306": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Fundamentals Of Additive Manufacturing Technologies"
+},
+"nptel.ac.in/courses/112103312": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Laser Based Manufacturing"
+},
+"nptel.ac.in/courses/112104265": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Rapid Manufacturing"
+},
+"nptel.ac.in/courses/112104301": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Manufacturing Processes - Casting and Joining"
+},
+"nptel.ac.in/courses/112104312": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Metal Additive Manufacturing"
+},
+"nptel.ac.in/courses/112105249": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Robotics"
+},
+"nptel.ac.in/courses/112105319": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Industrial Robotics: Theories for Implementation"
+},
+"nptel.ac.in/courses/112106293": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Basics Of Materials Engineering"
+},
+"nptel.ac.in/courses/112106318": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Sustainable Energy Technology"
+},
+"nptel.ac.in/courses/112106319": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Strength Of Materials"
+},
+"nptel.ac.in/courses/112107217": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Product Design And Development"
+},
+"nptel.ac.in/courses/112107219": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Fundamentals Of Manufacturing Processes"
+},
+"nptel.ac.in/courses/112107291": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Power Plant Engineering"
+},
+"nptel.ac.in/courses/117101001": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Adv. Digital Signal Processing - Multirate and wavelets"
+},
+"nptel.ac.in/courses/117101002": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Advanced Optical Communication"
+},
+"nptel.ac.in/courses/117101004": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Advanced VLSI Design"
+},
+"nptel.ac.in/courses/117101106": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Analog Circuits"
+},
+"nptel.ac.in/courses/117103726": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Microsensors and Nanosensors"
+},
+"nptel.ac.in/courses/117104099": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Advanced 3G and 4G Wireless Mobile Communications"
+},
+"nptel.ac.in/courses/117104129": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "An Introduction to Information Theory"
+},
+"nptel.ac.in/courses/117104484": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "5G Wireless Standard Design"
+},
+"nptel.ac.in/courses/117105075": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Adaptive Signal Processing"
+},
+"nptel.ac.in/courses/117106108": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Basic Electrical Circuits"
+},
+"nptel.ac.in/courses/117106109": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Advanced Logic Synthesis"
+},
+"nptel.ac.in/courses/117107035": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Advanced Antenna Theory"
+},
+"nptel.ac.in/courses/126103017": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Thermal Processing of Foods"
+},
+"ocw.mit.edu/courses/1-00-introduction-to-computers-and-engineering-problem-solving-spring-2012": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Computers and Engineering Problem Solving"
+},
+"ocw.mit.edu/courses/1-012-introduction-to-civil-engineering-design-spring-2002": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Civil Engineering Design"
+},
+"ocw.mit.edu/courses/1-040-project-management-spring-2009": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Project Management"
+},
+"ocw.mit.edu/courses/1-050-engineering-mechanics-i-fall-2007": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Engineering Mechanics I"
+},
+"ocw.mit.edu/courses/1-050-solid-mechanics-fall-2004": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Solid Mechanics"
+},
+"ocw.mit.edu/courses/1-051-structural-engineering-design-fall-2003": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Structural Engineering Design"
+},
+"ocw.mit.edu/courses/1-151-probability-and-statistics-in-engineering-spring-2005": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Probability and Statistics in Engineering"
+},
+"ocw.mit.edu/courses/1-203j-logistical-and-transportation-planning-methods-fall-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Logistical and Transportation Planning Methods"
+},
+"ocw.mit.edu/courses/1-252j-urban-transportation-planning-fall-2016": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Urban Transportation Planning"
+},
+"ocw.mit.edu/courses/1-364-advanced-geotechnical-engineering-fall-2003": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Advanced Geotechnical Engineering"
+},
+"ocw.mit.edu/courses/1-72-groundwater-hydrology-fall-2005": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Groundwater Hydrology"
+},
+"ocw.mit.edu/courses/1-84j-atmospheric-chemistry-fall-2013": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Atmospheric Chemistry"
+},
+"ocw.mit.edu/courses/1-85-water-and-wastewater-treatment-engineering-spring-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Water and Wastewater Treatment Engineering"
+},
+"ocw.mit.edu/courses/1-964-design-for-sustainability-fall-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Design for Sustainability"
+},
+"ocw.mit.edu/courses/10-01-ethics-for-engineers-artificial-intelligence-spring-2020": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Ethics for Engineers: Artificial Intelligence"
+},
+"ocw.mit.edu/courses/10-302-transport-processes-fall-2004": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Transport Processes"
+},
+"ocw.mit.edu/courses/10-32-separation-processes-spring-2005": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Separation Processes"
+},
+"ocw.mit.edu/courses/10-34-numerical-methods-applied-to-chemical-engineering-fall-2015": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Numerical Methods Applied to Chemical Engineering"
+},
+"ocw.mit.edu/courses/10-37-chemical-and-biological-reaction-engineering-spring-2007": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Chemical and Biological Reaction Engineering"
+},
+"ocw.mit.edu/courses/10-40-chemical-engineering-thermodynamics-fall-2003": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Chemical Engineering Thermodynamics"
+},
+"ocw.mit.edu/courses/10-442-biochemical-engineering-spring-2005": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Biochemical Engineering"
+},
+"ocw.mit.edu/courses/10-445-separation-processes-for-biochemical-products-summer-2005": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Separation Processes for Biochemical Products"
+},
+"ocw.mit.edu/courses/10-450-process-dynamics-operations-and-control-spring-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Process Dynamics, Operations, and Control"
+},
+"ocw.mit.edu/courses/10-467-polymer-science-laboratory-fall-2005": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Polymer Science Laboratory"
+},
+"ocw.mit.edu/courses/10-490-integrated-chemical-engineering-i-fall-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Integrated Chemical Engineering I"
+},
+"ocw.mit.edu/courses/10-491-integrated-chemical-engineering-ii-spring-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Integrated Chemical Engineering II"
+},
+"ocw.mit.edu/courses/10-492-1-integrated-chemical-engineering-topics-i-process-control-by-design-fall-2004": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Integrated Chemical Engineering Topics I: Process Control by Design"
+},
+"ocw.mit.edu/courses/10-52-mechanics-of-fluids-spring-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Mechanics of Fluids"
+},
+"ocw.mit.edu/courses/10-520-molecular-aspects-of-chemical-engineering-fall-2004": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Molecular Aspects of Chemical Engineering"
+},
+"ocw.mit.edu/courses/10-569-synthesis-of-polymers-fall-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Synthesis of Polymers"
+},
+"ocw.mit.edu/courses/10-571j-atmospheric-physics-and-chemistry-spring-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Atmospheric Physics and Chemistry"
+},
+"ocw.mit.edu/courses/10-626-electrochemical-energy-systems-spring-2014": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electrochemical Energy Systems"
+},
+"ocw.mit.edu/courses/11-165j-urban-energy-systems-and-policy-fall-2022": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Urban Energy Systems and Policy"
+},
+"ocw.mit.edu/courses/15-371-innovation-teams-fall-2024": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Innovation Teams"
+},
+"ocw.mit.edu/courses/15-762j-supply-chain-planning-spring-2011": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Supply Chain Planning"
+},
+"ocw.mit.edu/courses/15-763j-manufacturing-system-and-supply-chain-design-spring-2005": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Manufacturing System and Supply Chain Design"
+},
+"ocw.mit.edu/courses/15-783j-product-design-and-development-spring-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Product Design and Development"
+},
+"ocw.mit.edu/courses/16-00-introduction-to-aerospace-engineering-and-design-spring-2003": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Aerospace Engineering and Design"
+},
+"ocw.mit.edu/courses/16-001-unified-engineering-materials-and-structures-fall-2021": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Unified Engineering: Materials and Structures"
+},
+"ocw.mit.edu/courses/16-01-unified-engineering-i-ii-iii-iv-fall-2005-spring-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Unified Engineering I, II, III, & IV"
+},
+"ocw.mit.edu/courses/16-07-dynamics-fall-2009": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Dynamics"
+},
+"ocw.mit.edu/courses/16-100-aerodynamics-fall-2005": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Aerodynamics"
+},
+"ocw.mit.edu/courses/16-346-astrodynamics-fall-2008": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Astrodynamics"
+},
+"ocw.mit.edu/courses/16-355j-software-engineering-concepts-fall-2005": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Software Engineering Concepts"
+},
+"ocw.mit.edu/courses/16-36-communication-systems-engineering-spring-2009": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Communication Systems Engineering"
+},
+"ocw.mit.edu/courses/16-400-human-factors-engineering-fall-2011": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Human Factors Engineering"
+},
+"ocw.mit.edu/courses/16-412j-cognitive-robotics-spring-2016": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Cognitive Robotics"
+},
+"ocw.mit.edu/courses/16-485-visual-navigation-for-autonomous-vehicles-vnav-fall-2020": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Visual Navigation for Autonomous Vehicles (VNAV)"
+},
+"ocw.mit.edu/courses/16-50-introduction-to-propulsion-systems-spring-2012": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Propulsion Systems"
+},
+"ocw.mit.edu/courses/16-512-rocket-propulsion-fall-2005": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Rocket Propulsion"
+},
+"ocw.mit.edu/courses/16-660j-introduction-to-lean-six-sigma-methods-january-iap-2012": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Lean Six Sigma Methods"
+},
+"ocw.mit.edu/courses/16-810-engineering-design-and-rapid-prototyping-january-iap-2007": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Engineering Design and Rapid Prototyping"
+},
+"ocw.mit.edu/courses/16-83x-space-systems-engineering-spring-2002-spring-2003": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Space Systems Engineering"
+},
+"ocw.mit.edu/courses/16-842-fundamentals-of-systems-engineering-fall-2015": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Fundamentals of Systems Engineering"
+},
+"ocw.mit.edu/courses/16-851-satellite-engineering-fall-2003": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Satellite Engineering"
+},
+"ocw.mit.edu/courses/18-s191-introduction-to-computational-thinking-fall-2020": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Computational Thinking"
+},
+"ocw.mit.edu/courses/18-s191-introduction-to-computational-thinking-fall-2022": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Computational Thinking"
+},
+"ocw.mit.edu/courses/2-001-mechanics-materials-i-fall-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Mechanics & Materials I"
+},
+"ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Engineering Dynamics"
+},
+"ocw.mit.edu/courses/2-007-design-and-manufacturing-i-spring-2009": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Design and Manufacturing I"
+},
+"ocw.mit.edu/courses/2-008-design-and-manufacturing-ii-spring-2025": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Design and Manufacturing II"
+},
+"ocw.mit.edu/courses/2-00b-toy-product-design-spring-2021": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Toy Product Design"
+},
+"ocw.mit.edu/courses/2-06-fluid-dynamics-spring-2013": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Fluid Dynamics"
+},
+"ocw.mit.edu/courses/2-087-engineering-math-differential-equations-and-linear-algebra-fall-2014": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Engineering Math: Differential Equations and Linear Algebra"
+},
+"ocw.mit.edu/courses/2-12-introduction-to-robotics-fall-2005": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Robotics"
+},
+"ocw.mit.edu/courses/2-25-advanced-fluid-mechanics-fall-2013": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Advanced Fluid Mechanics"
+},
+"ocw.mit.edu/courses/2-43-advanced-thermodynamics-spring-2024": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Advanced Thermodynamics"
+},
+"ocw.mit.edu/courses/2-500-desalination-and-water-purification-spring-2009": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Desalination and Water Purification"
+},
+"ocw.mit.edu/courses/2-58j-radiative-transfer-spring-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Radiative Transfer"
+},
+"ocw.mit.edu/courses/2-60j-fundamentals-of-advanced-energy-conversion-spring-2020": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Fundamentals of Advanced Energy Conversion"
+},
+"ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Internal Combustion Engines"
+},
+"ocw.mit.edu/courses/2-627-fundamentals-of-photovoltaics-fall-2013": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Fundamentals of Photovoltaics"
+},
+"ocw.mit.edu/courses/2-700-principles-of-naval-architecture-fall-2014": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Principles of Naval Architecture"
+},
+"ocw.mit.edu/courses/2-71-optics-spring-2009": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Optics"
+},
+"ocw.mit.edu/courses/2-737-mechatronics-fall-2014": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Mechatronics"
+},
+"ocw.mit.edu/courses/2-993j-introduction-to-numerical-analysis-for-engineering-13-002j-spring-2005": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Numerical Analysis for Engineering (13.002J)"
+},
+"ocw.mit.edu/courses/22-081j-introduction-to-sustainable-energy-fall-2010": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Sustainable Energy"
+},
+"ocw.mit.edu/courses/22-313j-thermal-hydraulics-in-power-technology-spring-2007": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Thermal Hydraulics in Power Technology"
+},
+"ocw.mit.edu/courses/3-021j-introduction-to-modeling-and-simulation-spring-2012": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Modeling and Simulation"
+},
+"ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Computer Science and Programming in Python"
+},
+"ocw.mit.edu/courses/6-0002-introduction-to-computational-thinking-and-data-science-fall-2016": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Computational Thinking and Data Science"
+},
+"ocw.mit.edu/courses/6-002-circuits-and-electronics-spring-2007": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Circuits and Electronics"
+},
+"ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Signals and Systems"
+},
+"ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Algorithms"
+},
+"ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Signals, Systems and Inference"
+},
+"ocw.mit.edu/courses/6-01sc-introduction-to-electrical-engineering-and-computer-science-i-spring-2011": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Electrical Engineering and Computer Science I"
+},
+"ocw.mit.edu/courses/6-033-computer-system-engineering-spring-2018": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Computer System Engineering"
+},
+"ocw.mit.edu/courses/6-034-artificial-intelligence-fall-2010": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Artificial Intelligence"
+},
+"ocw.mit.edu/courses/6-036-introduction-to-machine-learning-fall-2020": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Machine Learning"
+},
+"ocw.mit.edu/courses/6-047-computational-biology-fall-2015": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Computational Biology"
+},
+"ocw.mit.edu/courses/6-061-introduction-to-electric-power-systems-spring-2011": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Electric Power Systems"
+},
+"ocw.mit.edu/courses/6-087-practical-programming-in-c-january-iap-2010": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Practical Programming in C"
+},
+"ocw.mit.edu/courses/6-092-bioinformatics-and-proteomics-january-iap-2005": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Bioinformatics and Proteomics"
+},
+"ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to CS and Programming using Python"
+},
+"ocw.mit.edu/courses/6-1200j-mathematics-for-computer-science-spring-2024": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Mathematics for Computer Science"
+},
+"ocw.mit.edu/courses/6-189-a-gentle-introduction-to-programming-using-python-january-iap-2011": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "A Gentle Introduction to Programming Using Python"
+},
+"ocw.mit.edu/courses/6-622-power-electronics-spring-2023": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Power Electronics"
+},
+"ocw.mit.edu/courses/6-685-electric-machines-fall-2013": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electric Machines"
+},
+"ocw.mit.edu/courses/6-7220j-nonlinear-optimization-spring-2025": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Nonlinear Optimization"
+},
+"ocw.mit.edu/courses/6-780-semiconductor-manufacturing-spring-2003": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Semiconductor Manufacturing"
+},
+"ocw.mit.edu/courses/6-7960-deep-learning-fall-2024": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Deep Learning"
+},
+"ocw.mit.edu/courses/6-824-distributed-computer-systems-engineering-spring-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Distributed Computer Systems Engineering"
+},
+"ocw.mit.edu/courses/6-8300-advances-in-computer-vision-spring-2025": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Advances in Computer Vision"
+},
+"ocw.mit.edu/courses/6-857-network-and-computer-security-spring-2014": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Network and Computer Security"
+},
+"ocw.mit.edu/courses/6-867-machine-learning-fall-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Machine Learning"
+},
+"ocw.mit.edu/courses/6-s087-foundation-models-and-generative-ai-january-iap-2024": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Foundation Models and Generative AI"
+},
+"ocw.mit.edu/courses/6-s096-effective-programming-in-c-and-c-january-iap-2014": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Effective Programming in C and C++"
+},
+"ocw.mit.edu/courses/6-s096-introduction-to-c-and-c-january-iap-2013": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to C and C++"
+},
+"ocw.mit.edu/courses/6-s191-introduction-to-deep-learning-january-iap-2020": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Deep Learning"
+},
+"ocw.mit.edu/courses/6-s897-machine-learning-for-healthcare-spring-2019": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Machine Learning for Healthcare"
+},
+"ocw.mit.edu/courses/esd-260j-logistics-systems-fall-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Logistics Systems"
+},
+"ocw.mit.edu/courses/esd-273j-logistics-and-supply-chain-management-fall-2009": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Logistics and Supply Chain Management"
+},
+"ocw.mit.edu/courses/hst-525j-tumor-pathophysiology-and-transport-phenomena-fall-2005": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Tumor Pathophysiology and Transport Phenomena"
+},
+"ocw.mit.edu/courses/hst-582j-biomedical-signal-and-image-processing-spring-2007": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Biomedical Signal and Image Processing"
+},
+"ocw.mit.edu/courses/introduction-to-r-and-gis-fall-2023": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to R and Geographic Information Systems (GIS)"
+},
+"ocw.mit.edu/courses/mas-622j-pattern-recognition-and-analysis-fall-2006": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Pattern Recognition and Analysis"
+},
+"ocw.mit.edu/courses/res-16-002-how-to-cad-almost-anything-january-iap-2024": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "How to CAD Almost Anything"
+},
+"ocw.mit.edu/courses/res-6-008-digital-signal-processing-spring-2011": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Digital Signal Processing"
+},
+"ocw.mit.edu/courses/res-6-013-ai-101-fall-2021": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "AI 101"
+},
+"ocw.tudelft.nl/courses/advanced-design-optimization-composite-structures": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Advanced Design and Optimization of Composite Structures I"
+},
+"ocw.tudelft.nl/courses/advanced-structural-analysis": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Advanced Structural Analysis"
+},
+"ocw.tudelft.nl/courses/aerospace-mechanics-of-materials": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Aerospace Mechanics of Materials"
+},
+"ocw.tudelft.nl/courses/ai-in-practice-applying-ai": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "AI in Practice: Applying AI"
+},
+"ocw.tudelft.nl/courses/ai-in-practice-preparing-for-ai": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "AI in Practice: Preparing for AI"
+},
+"ocw.tudelft.nl/courses/ai-skills-for-engineers-data-creation-and-collection": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "AI skills for engineers: Data creation and collection"
+},
+"ocw.tudelft.nl/courses/ai-skills-for-engineers-supervised-machine-learning": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "AI skills for Engineers: Supervised Machine Learning"
+},
+"ocw.tudelft.nl/courses/ai-skills-introduction-to-unsupervised-deep-and-reinforcement-learning": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "AI skills \u2013 Introduction to Unsupervised, Deep and Reinforcement Learning"
+},
+"ocw.tudelft.nl/courses/analog-integrated-circuit-design": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Analog Integrated Circuit Design"
+},
+"ocw.tudelft.nl/courses/automated-software-testing-advanced-skills-java-developers": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Automated Software Testing: Advanced Skills for Java Developers"
+},
+"ocw.tudelft.nl/courses/automated-software-testing-practical-skills-java-developers": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Automated Software Testing: Practical Skills for Java Developers"
+},
+"ocw.tudelft.nl/courses/beyond-engineering-building-with-nature": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Beyond Engineering: Building with Nature"
+},
+"ocw.tudelft.nl/courses/bio-inspired-design": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Bio Inspired Design"
+},
+"ocw.tudelft.nl/courses/bio-mechatronics": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Bio mechatronics"
+},
+"ocw.tudelft.nl/courses/breakwaters-and-closure-dams": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Breakwaters and Closure Dams"
+},
+"ocw.tudelft.nl/courses/buckling-of-structures": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Buckling of Structures"
+},
+"ocw.tudelft.nl/courses/building-blocks-quantum-computer-part-1": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "The Building Blocks of a Quantum Computer: Part 1"
+},
+"ocw.tudelft.nl/courses/building-blocks-quantum-computer-part-2": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "The Building Blocks of a Quantum Computer: Part 2"
+},
+"ocw.tudelft.nl/courses/cavitation-ship-propellers": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Cavitation on Ship Propellers"
+},
+"ocw.tudelft.nl/courses/civil-engineering-developing-countries": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Civil Engineering in Developing Countries"
+},
+"ocw.tudelft.nl/courses/cyber-security-economics": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Cyber Security Economics"
+},
+"ocw.tudelft.nl/courses/data-analysis-take-it-to-the-max": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Data Analysis: Take it to the MAX"
+},
+"ocw.tudelft.nl/courses/data-analysis-visualization-dashboard-design": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Data Analysis: Visualization and Dashboard Design"
+},
+"ocw.tudelft.nl/courses/designing-climate-neutral-industry-and-electricity-generation": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Designing Climate-Neutral Industry and Electricity Generation"
+},
+"ocw.tudelft.nl/courses/digital-signal-processing": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Digital Signal Processing"
+},
+"ocw.tudelft.nl/courses/dredge-pumps-and-slurry-transport": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Dredge Pumps and Slurry Transport"
+},
+"ocw.tudelft.nl/courses/drinking-water-treatment-1": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Drinking Water Treatment 1"
+},
+"ocw.tudelft.nl/courses/drinking-water-treatment-2": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Drinking Water Treatment 2"
+},
+"ocw.tudelft.nl/courses/dynamics-and-stability": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Dynamics and Stability"
+},
+"ocw.tudelft.nl/courses/educational-software": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Educational Software"
+},
+"ocw.tudelft.nl/courses/efficient-hvac-systems": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Efficient HVAC Systems"
+},
+"ocw.tudelft.nl/courses/electric-cars-introduction": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electric Cars: Introduction"
+},
+"ocw.tudelft.nl/courses/electric-cars-technology": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electric Cars: Technology"
+},
+"ocw.tudelft.nl/courses/electrical-machines-and-drives": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electrical machines and drives"
+},
+"ocw.tudelft.nl/courses/electrical-power-drives": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electrical Power Drives"
+},
+"ocw.tudelft.nl/courses/electricity-gas-market-design-policy-issues": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electricity and Gas: Market Design and Policy Issues"
+},
+"ocw.tudelft.nl/courses/electronic-instrumentation": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electronic Instrumentation"
+},
+"ocw.tudelft.nl/courses/electronic-power-conversion": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electronic Power Conversion"
+},
+"ocw.tudelft.nl/courses/elektronische-signaalbewerking-ii": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Elektronische signaalbewerking II"
+},
+"ocw.tudelft.nl/courses/engineering-building-nature": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Engineering: Building with Nature"
+},
+"ocw.tudelft.nl/courses/evolving-design": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Evolving Design"
+},
+"ocw.tudelft.nl/courses/flight-orbital-mechanics": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Flight & Orbital Mechanics"
+},
+"ocw.tudelft.nl/courses/fluid-flow-heat-mass-transfer": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Fluid Flow, Heat & Mass Transfer"
+},
+"ocw.tudelft.nl/courses/forensic-engineering-learning-failures": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Forensic Engineering: Learning from Failures"
+},
+"ocw.tudelft.nl/courses/globally-distributed-software-engineering-2": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Global Software Engineering"
+},
+"ocw.tudelft.nl/courses/hello-real-world-ros-robot-operating-system": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Hello (Real) World with ROS \u2013 Robot Operating System"
+},
+"ocw.tudelft.nl/courses/hydrological-measurements": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Hydrological Measurements"
+},
+"ocw.tudelft.nl/courses/hydrology-of-catchments-rivers-and-deltas": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Hydrology of catchments, rivers and deltas"
+},
+"ocw.tudelft.nl/courses/hyperloop-changing-future-transportation": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Hyperloop: changing the Future of Transportation"
+},
+"ocw.tudelft.nl/courses/inclusive-energy-systems-exploring-sustainable-energy-for-all": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Inclusive Energy Systems: Exploring Sustainable Energy for All"
+},
+"ocw.tudelft.nl/courses/industrial-biotechnology": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Industrial Biotechnology"
+},
+"ocw.tudelft.nl/courses/integrated-water-management": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Integrated Water Management"
+},
+"ocw.tudelft.nl/courses/introduction-aeronautical-engineering": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Aeronautical Engineering I"
+},
+"ocw.tudelft.nl/courses/introduction-aerospace-engineering": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Aerospace Engineering I"
+},
+"ocw.tudelft.nl/courses/introduction-aerospace-engineering-ii": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Aerospace Engineering II"
+},
+"ocw.tudelft.nl/courses/introduction-aerospace-structures-materials": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Aerospace Structures and Materials"
+},
+"ocw.tudelft.nl/courses/introduction-seismic-essentials-groningen": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Seismic Essentials in Groningen"
+},
+"ocw.tudelft.nl/courses/introduction-to-drinking-water-treatment": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Drinking Water Treatment"
+},
+"ocw.tudelft.nl/courses/introduction-to-functional-programming": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Functional Programming"
+},
+"ocw.tudelft.nl/courses/introduction-water-climate": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Water and Climate"
+},
+"ocw.tudelft.nl/courses/lineaire_schakelingen": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Lineaire schakelingen"
+},
+"ocw.tudelft.nl/courses/measurement-science": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Measurement Science"
+},
+"ocw.tudelft.nl/courses/mechatronic-system-design": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Mechatronic System Design"
+},
+"ocw.tudelft.nl/courses/methods-and-algorithms-for-system-design": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Methods and Algorithms for System Design"
+},
+"ocw.tudelft.nl/courses/observation-theory-estimating-unknown": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Observation Theory: Estimating the Unknown"
+},
+"ocw.tudelft.nl/courses/offshore-hydromechanics": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Offshore Hydromechanics"
+},
+"ocw.tudelft.nl/courses/offshore-hydromechanics-part-1": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Offshore Hydromechanics Part 1"
+},
+"ocw.tudelft.nl/courses/principles-of-rock-mechanics": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Principles of rock mechanics"
+},
+"ocw.tudelft.nl/courses/process-intensification": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Process Intensification"
+},
+"ocw.tudelft.nl/courses/programmeren-in-c": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Programmeren in C"
+},
+"ocw.tudelft.nl/courses/project-management-mastering-complexity": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Project Management: mastering complexity"
+},
+"ocw.tudelft.nl/courses/quantum-cryptography": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Quantum Cryptography"
+},
+"ocw.tudelft.nl/courses/railway-engineering-integral-approach": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Railway Engineering: An Integral Approach"
+},
+"ocw.tudelft.nl/courses/research-methodologies": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Research Methodologies"
+},
+"ocw.tudelft.nl/courses/satellite-navigation": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Satellite Navigation"
+},
+"ocw.tudelft.nl/courses/scratch-programming-kids-8": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Scratch: Programming for Kids (8+)"
+},
+"ocw.tudelft.nl/courses/solar-cells": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Solar Cells"
+},
+"ocw.tudelft.nl/courses/solar-energy": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Solar Energy"
+},
+"ocw.tudelft.nl/courses/solar-energy-engineering-photovoltaic-energy-conversion": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Solar Energy Engineering: Photovoltaic Energy Conversion"
+},
+"ocw.tudelft.nl/courses/solar-energy-integration-photovoltaic-systems-microgrids": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Solar Energy: Integration of Photovoltaic Systems in Microgrids"
+},
+"ocw.tudelft.nl/courses/solar-energy-photovoltaic-pv-systems": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Solar Energy: Photovoltaic (PV) Systems"
+},
+"ocw.tudelft.nl/courses/solar-energy-photovoltaic-pv-technologies": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Solar Energy: Photovoltaic (PV) Technologies"
+},
+"ocw.tudelft.nl/courses/spacecraft-technology": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Spacecraft Technology"
+},
+"ocw.tudelft.nl/courses/structural-geology-map-interpretation": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Structural Geology & Map Interpretation"
+},
+"ocw.tudelft.nl/courses/structured-electronic-design": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Structured Electronic Design"
+},
+"ocw.tudelft.nl/courses/sustainable-aviation-the-route-to-climate-neutral-aviation": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Sustainable Aviation: The Route to Climate-Neutral Aviation"
+},
+"ocw.tudelft.nl/courses/sustainable-hydrogen-electrical-energy-storage": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Sustainable Hydrogen and Electrical Energy Storage"
+},
+"ocw.tudelft.nl/courses/sustainable-urban-freight-transport-global-perspective": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Sustainable Urban Freight Transport: a Global Perspective"
+},
+"ocw.tudelft.nl/courses/technology-of-intelligent-and-integrated-energy-systems": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Technology of Intelligent and Integrated Energy Systems"
+},
+"ocw.tudelft.nl/courses/the-human-controller": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "The Human Controller"
+},
+"ocw.tudelft.nl/courses/theory-of-computation": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Theory of Computation"
+},
+"ocw.tudelft.nl/courses/thermodynamica-1": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Thermodynamica 1"
+},
+"ocw.tudelft.nl/courses/traffic-flow-theory-simulation": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Traffic Flow Theory and Simulation"
+},
+"ocw.tudelft.nl/courses/transportation-and-spatial-modelling": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Transportation and Spatial Modelling"
+},
+"ocw.tudelft.nl/courses/understanding-nuclear-energy": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Understanding Nuclear Energy"
+},
+"open.hpi.de/learn/aimethods2025": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Sustainability in the Digital Age: Efficient AI Techniques in the LLM Era"
+},
+"open.hpi.de/learn/aisolutions2025": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Sustainability in the digital age: AI and Sustainability - Balancing Innovation and Responsibility"
+},
+"open.hpi.de/learn/cleanitsap2025": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Sustainability in the digital age: Energy-Efficient Software Development"
+},
+"open.hpi.de/learn/computervision2025": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Practical Computer Vision with PyTorch"
+},
+"open.hpi.de/learn/embeddingsfornlp-kisz2023": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Understanding Embeddings for Natural Language Processing"
+},
+"open.hpi.de/learn/envai2025": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Sustainability in the digital age: Environmental Impacts of AI Systems"
+},
+"open.hpi.de/learn/profitableai2024": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Profitable AI"
+},
+"open.hpi.de/learn/python2025": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Python for Beginners"
+},
+"open.hpi.de/learn/weatherpredictions2025": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Efficient AI for Weather Forecasting"
+},
+"openlearninglibrary.mit.edu/courses/course-v1:MITx+16.00x+2T2019/about": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Introduction to Aerospace Engineering: Astronautics and Human Spaceflight"
+},
+"openlearninglibrary.mit.edu/courses/course-v1:MITx+8.01.1x+3T2018/about": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Mechanics: Kinematics and Dynamics"
+},
+"openlearninglibrary.mit.edu/courses/course-v1:MITx+8.01.2x+3T2018/about": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Mechanics: Momentum and Energy"
+},
+"openlearninglibrary.mit.edu/courses/course-v1:MITx+8.01.3x+1T2019/about": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Mechanics: Rotational Dynamics"
+},
+"openlearninglibrary.mit.edu/courses/course-v1:MITx+8.01.4x+1T2019/about": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Mechanics: Simple Harmonic Motion"
+},
+"openlearninglibrary.mit.edu/courses/course-v1:MITx+8.02.1x+1T2019/about": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electricity and Magnetism: Electrostatics"
+},
+"openlearninglibrary.mit.edu/courses/course-v1:MITx+8.02.3x+1T2019/about": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Electricity and Magnetism: Maxwell\u2019s Equations"
+},
+"openlearninglibrary.mit.edu/courses/course-v1:MITx+8.03x+1T2020/about": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Vibrations and Waves"
+},
+"openlearninglibrary.mit.edu/courses/course-v1:MITx+HST.953x+3T2020/about": {
+"first_seen": "2026-12-11",
+"last_seen": "2026-12-11",
+"title": "Collaborative Data Science for Healthcare"
+}
+}
