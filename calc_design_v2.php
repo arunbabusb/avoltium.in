@@ -21,6 +21,11 @@ function avx_calcs() {
             'Compressibility of hydrogen: E. W. Lemmon, M. L. Huber and J. W. Leachman, "Revised standardized equation for hydrogen gas densities for fuel consumption applications", J. Res. NIST 113, 341 (2008). Valid 220 to 1,000 K and up to 70 MPa.',
             'Density: ρ = p M / (Z R T), with M = 2.01588 g/mol and R = 8.314462618 J/(mol·K).',
         ], ['electrolyzer-calculator', 'lcoh-calculator', 'pipe-pressure-drop-calculator']],
+        'hydrogen-unit-converter' => ['Hydrogen unit converter', 'h2', 'Kilograms, Nm³, scf, MWh and GJ of hydrogen, with the water, oxygen and electrolyser power behind them.', 'Amount and unit, rate, system kWh/kg', 'kg · Nm³ · scf · MWh · MW', 'kg, t, Nm³, scf, MWh, GJ, MMBtu', [
+            'Real-gas density: E. W. Lemmon, M. L. Huber and J. W. Leachman, J. Res. NIST 113, 341 (2008).',
+            'Heating values: LHV 120.0 MJ/kg and HHV 141.9 MJ/kg, as listed by the US DOE Hydrogen Program (Hydrogen Fuel Basics) and the H2 Tools Hydrogen Data Book.',
+            'Water and oxygen from the reaction 2 H₂O → 2 H₂ + O₂ and standard atomic weights.',
+        ], ['electrolyzer-calculator', 'hydrogen-storage-calculator', 'lcoh-calculator']],
         'pump-power-calculator' => ['Pump power and motor size', 'pump', 'Hydraulic, shaft and electrical power, an IEC motor size and the yearly energy cost.', 'Flow, head, density, pump and motor efficiency', 'kW · kWh/yr', 'm³/h, L/s, US gpm · m, ft', [
             'Hydraulic power P = ρ g Q H, with g = 9.80665 m/s² (standard gravity).',
             'Motor margins in the style of API 610 (Centrifugal pumps for petroleum, petrochemical and natural gas industries).',
@@ -67,6 +72,7 @@ function avx_icon($slug, $px = 26) {
         'pump-affinity-laws-calculator' => '<path d="M3.5 18a8.5 8.5 0 1 1 17 0"/><path d="M12 18l4.5-5.5M12 6.5V9M5.8 11.2l1.8 1.3M18.2 11.2l-1.8 1.3"/><circle cx="12" cy="18" r="1.2"/>',
         'pipe-pressure-drop-calculator' => '<path d="M2 11h20M2 18h20M4 9v11M20 9v11M8 14.5h7M13 12.5l2 2-2 2M5 3.5l4.5 1.5 4.5 1 4.5 2"/>',
         'valve-cv-calculator' => '<path d="M3 11l9 5-9 5zM21 11l-9 5 9 5zM12 16V8M7.5 8a4.5 4.5 0 0 1 9 0z"/>',
+        'hydrogen-unit-converter' => '<path d="M4 8h14M15 5l3 3-3 3M20 16H6M9 13l-3 3 3 3"/>',
         'ro-recovery-calculator' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h18" stroke-dasharray="2 2.2"/><path d="M6 8.5h8M12 6.8l2 1.7-2 1.7M18 15.5h-8M12 13.8l-2 1.7 2 1.7"/>',
     ];
     return '<svg class="avx-svg" width="' . (int) $px . '" height="' . (int) $px . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . ($p[$slug] ?? '') . '</svg>';
@@ -135,7 +141,7 @@ add_filter('the_content', function ($html) {
     }
     $foot .= '<div class="avx-rel"><h2>Related calculators</h2><div class="avx-grid">';
     foreach ($c[7] as $r) { if (isset($calcs[$r])) { $foot .= avx_card($r, $calcs[$r], true); } }
-    $foot .= '</div><p class="avx-all"><a href="' . esc_url(home_url('/calculators/')) . '">See all 10 engineering calculators →</a></p></div>';
+    $foot .= '</div><p class="avx-all"><a href="' . esc_url(home_url('/calculators/')) . '">See all ' . count($calcs) . ' engineering calculators →</a></p></div>';
     return $head . $html . $foot;
 }, 20);
 
