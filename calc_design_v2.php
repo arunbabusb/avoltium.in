@@ -9,7 +9,7 @@
  * Pages are switched on one at a time through AVX_LIVE.
  */
 if (!defined('AVX_LIVE')) {
-    define('AVX_LIVE', 'pump-power-calculator,npsh-calculator,pump-affinity-laws-calculator,pipe-pressure-drop-calculator,valve-cv-calculator,hydrogen-storage-calculator,ro-recovery-calculator,lcoh-calculator,electrolyzer-calculator,water-consumption-treatment-calculator');
+    define('AVX_LIVE', 'pump-power-calculator,npsh-calculator,pump-affinity-laws-calculator,pipe-pressure-drop-calculator,valve-cv-calculator,hydrogen-storage-calculator,ro-recovery-calculator,lcoh-calculator,electrolyzer-calculator,water-consumption-treatment-calculator,calculators');
 }
 
 function avx_calcs() {
@@ -174,6 +174,8 @@ add_action('wp_head', function () {
 .avx-hub{margin:18px 0 30px}.avx-gh{font-size:22px;margin:26px 0 12px!important}
 .avx-all{margin:14px 0 0!important;font-weight:600}
 .av-a .avx-grid{margin-top:4px}
+body.av-calc button[onclick*="runLCOHMath"],body.av-calc [style*="rgb(16, 185, 129)"]{background:#C8F04A!important;color:#15171A!important}
+body.av-calc button[onclick*="runLCOHMath"]:hover{background:#B8E23A!important}
 @media (max-width:600px){.avx-head{padding:14px;gap:12px}.avx-ic.lg{width:46px;height:46px}.avx-grid{grid-template-columns:1fr}.avx-card{padding:16px}}
 @media (prefers-reduced-motion:reduce){.avx-card{transition:none}.avx-card:hover{transform:none}}
 CSS
