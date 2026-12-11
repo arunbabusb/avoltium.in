@@ -9,7 +9,7 @@
  * Pages are switched on one at a time through AVX_LIVE.
  */
 if (!defined('AVX_LIVE')) {
-    define('AVX_LIVE', 'pump-power-calculator,npsh-calculator');
+    define('AVX_LIVE', 'pump-power-calculator,npsh-calculator,pump-affinity-laws-calculator');
 }
 
 function avx_calcs() {
