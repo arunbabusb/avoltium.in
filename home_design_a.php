@@ -115,6 +115,14 @@ font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var
 .av-a .contact p.l{max-width:560px;font-size:18px;line-height:1.6;color:var(--soft)}
 .av-a .contact .links{flex:0 1 360px;display:flex;flex-direction:column;gap:12px;width:100%}
 .av-a .contact .btn{justify-content:space-between;min-height:56px;font-size:17px}
+.av-a .av-lib{margin-top:22px;background:var(--ink);color:#F5F3EE;border-radius:10px;padding:28px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
+.av-a .av-lib-t{flex:1 1 520px;min-width:0}
+.av-a .av-lib .mono{color:var(--volt);margin:0 0 10px}
+.av-a .av-lib b{display:block;font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:24px;line-height:1.2;font-weight:600}
+.av-a .av-lib-t>span{display:block;margin-top:8px;color:var(--soft);font-size:15.5px}
+.av-a .av-lib-c{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.av-a .av-lib-c a{border:1px solid #4A5058;color:#F5F3EE;border-radius:999px;padding:6px 12px;font-size:13.5px}
+.av-a .av-lib-c a:hover{border-color:var(--volt);color:var(--volt)}
 @media (max-width:640px){.av-a .hero{padding:44px 0 60px}.av-a .sec{padding:60px 0}.av-a .brief{padding:24px}.av-a dl div{grid-template-columns:108px minmax(0,1fr)}.av-a dt{font-size:11px}}
 CSS
         . "</style>\n";
@@ -256,7 +264,9 @@ CSS
 <a class="guide" href="<?php echo esc_url($home . 'mechanical-engineering-learning-path/'); ?>"><?php echo $b_mech; ?><span class="tag mono">MECHANICAL</span><b>Mechanical Engineering Learning Path</b><span class="d">Thermodynamics, fluids, strength of materials, heat transfer and machine design, from basics to simulation.</span><span class="go">Open path →</span></a>
 <a class="guide" href="<?php echo esc_url($home . 'ai-for-engineers-learning-path/'); ?>"><?php echo $b_ai; ?><span class="tag mono">AI</span><b>AI for Engineers Learning Path</b><span class="d">Python first, then machine learning and deep learning, with courses chosen for working engineers.</span><span class="go">Open path →</span></a>
 <a class="guide" href="<?php echo esc_url($home . 'ai-courses/'); ?>"><?php echo $b_book; ?><span class="tag mono">FREE LESSONS</span><b>Free AI Courses on Avoltium</b><span class="d">Our own lesson-by-lesson courses, with exercises and quizzes.</span><span class="go">Start learning →</span></a>
-</div></div></section>
+</div>
+<div class="av-lib"><div class="av-lib-t"><p class="mono">NEW · FREE COURSE LIBRARY</p><b>Free courses from MIT, IITs, TU Delft and more, checked every week.</b><span>Seven engineering, computer science and AI streams, with level, length and certificate terms on every course.</span><div class="av-lib-c"><a href="<?php echo esc_url($home . 'free-mechanical-engineering-courses/'); ?>">Mechanical</a><a href="<?php echo esc_url($home . 'free-aerospace-engineering-courses/'); ?>">Aerospace</a><a href="<?php echo esc_url($home . 'free-electrical-electronics-courses/'); ?>">Electrical</a><a href="<?php echo esc_url($home . 'free-civil-engineering-courses/'); ?>">Civil</a><a href="<?php echo esc_url($home . 'free-chemical-process-engineering-courses/'); ?>">Chemical &amp; process</a><a href="<?php echo esc_url($home . 'free-computer-science-it-courses/'); ?>">Computer science</a><a href="<?php echo esc_url($home . 'free-ai-machine-learning-courses/'); ?>">AI &amp; ML</a></div></div><a class="btn btn-volt" href="<?php echo esc_url($home . 'free-courses/'); ?>">Browse free courses →</a></div>
+</div></section>
 
 <?php if (!empty($av_core['jobs'])) : ?>
 <section class="sec" id="av-core-jobs" style="padding-top:0"><div class="w" style="border-top:1px solid #DAD6CC;padding-top:64px">
