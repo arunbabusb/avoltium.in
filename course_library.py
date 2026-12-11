@@ -64,7 +64,8 @@ STREAMS = {
         "title": "Free Mechanical Engineering Courses Online",
         "short": "Mechanical", "nptel": ["112"], "mit": ["2"], "delft": ["mechanical", "maritime", "marine"],
         "words": r"mechanic|thermodynamic|fluid|heat transfer|machine design|manufactur|robot|vibration|"
-                 r"materials|solid mechanics|dynamics|cad\b|additive|casting|welding|turbo|pump|engine",
+                 r"materials science|solid mechanics|dynamics|\bcad\b|additive|casting|welding|turbo|pump|\bengines?\b|"
+                 r"machining|tribolog|mechatronic|combustion|hvac|refrigerat",
         "ms": [], "path": "mechanical-engineering-learning-path",
         "intro": ("Thermodynamics, fluid mechanics, strength of materials, heat transfer, machine design and "
                   "manufacturing, taught by IITs, MIT, TU Delft and other universities. Everything here is free "
@@ -102,8 +103,9 @@ STREAMS = {
         "slug": "free-civil-engineering-courses",
         "title": "Free Civil and Environmental Engineering Courses Online",
         "short": "Civil", "nptel": ["105"], "mit": ["1"], "delft": ["civil", "water", "geoscience"],
-        "words": r"civil|structur|construction|geotech|concrete|bridge|transport|hydraulic|water resource|"
-                 r"environmental engineering|wastewater|urban|surveying|soil",
+        "words": r"civil|structural|\bstructures\b|construction|geotech|concrete|bridge|transport(ation)? (planning|"
+                 r"engineering|systems)|traffic|hydraulic|hydrolog|water resource|environmental engineering|"
+                 r"wastewater|surveying|soil|coastal|breakwater|dams?\b|foundation",
         "ms": [], "path": "",
         "intro": ("Structures, geotechnics, hydraulics, water and wastewater, construction and project management. "
                   "TU Delft is one of the world's leading civil and water engineering schools, and its course "
@@ -259,9 +261,23 @@ def streams_for_text(text, allow=None):
             continue
         if re.search(st["words"], text, re.I):
             out.append(key)
-    if "ai" in out and "computer-science" in out:
-        out.remove("computer-science")
+    if "ai" in out:  # an AI course belongs on the AI page only
+        return ["ai"]
     return out
+
+
+NON_EN = re.compile(r"\b(de|des|la|le|les|et|du|pour|une?|en|het|van|voor|der|die|das|und|für|im|mit|zur|y|el|los|"
+                    r"las|del|para)\b|[äöüßéèêàçñó]|iek$|kunde\b|ologie\b|mechanica\b|systemen\b|inleiding", re.I)
+
+
+def looks_english(text):
+    """Rough filter for course titles and descriptions published in another language."""
+    return len(NON_EN.findall(text or "")) < 2 if len((text or "").split()) > 6 else not NON_EN.search(text or "")
+
+
+def fix_text(t):
+    t = re.sub(r"(\w)\?(t|s|re|ll|ve|d|m)\b", r"\1'\2", t or "")
+    return re.split(r"Instructors\s", t)[0].strip()
 
 
 def log(*a):
@@ -301,17 +317,20 @@ def collect_mit():
         for i, x in enumerate(data["results"]):
             if not (x.get("free") and x.get("url")):
                 continue
-            title = x["title"]
+            title = fix_text(x["title"])
+            depts_of = [str(dd.get("department_id")) for dd in (x.get("departments") or [])]
+            if depts_of and depts_of[0] != d:  # cross-listed: it belongs to its home department
+                continue
             keys = [k for k, st in STREAMS.items() if d in st["mit"]]
             if d == "6":  # EECS: split by subject
-                text = title + " " + " ".join(t["name"] for t in x.get("topics") or [])
+                text = title
                 if AI_RE.search(text):
                     keys = ["ai"]
                 elif re.search(STREAMS["electrical"]["words"], text, re.I):
                     keys = ["electrical"]
                 else:
                     keys = ["computer-science"]
-            out.append(course(title=title, url=x["url"], provider="MIT OpenCourseWare",
+            out.append(course(title=title, url=x["url"], provider="MIT OpenCourseWare", _dept=depts_of,
                               institution="Massachusetts Institute of Technology", level=mit_level(x),
                               blurb=first_sentence(x.get("description")), instructors=mit_instructors(x),
                               streams=keys, rank=1.0 - i / 80))
@@ -319,13 +338,15 @@ def collect_mit():
     for i, x in enumerate(data["results"]):
         if not (x.get("free") and x.get("url")):
             continue
-        text = x["title"] + " " + " ".join(t["name"] for t in x.get("topics") or [])
-        keys = streams_for_text(text)
+        title = fix_text(x["title"])
+        if not looks_english(title):
+            continue
+        keys = streams_for_text(title)
         if not keys:
             continue
         paid_cert = bool(x.get("certification")) and bool(x.get("prices") or x.get("resource_prices"))
-        out.append(course(title=x["title"], url=x["url"], provider="MITx", institution="Massachusetts Institute of Technology",
-                          level=mit_level(x), blurb=first_sentence(x.get("description")), instructors=mit_instructors(x),
+        out.append(course(title=title, url=x["url"], provider="MITx", institution="Massachusetts Institute of Technology",
+                          level=mit_level(x), blurb=first_sentence(fix_text(x.get("description"))), instructors=mit_instructors(x),
                           cert="Free to audit · paid certificate" if paid_cert else "Free · no certificate",
                           streams=keys, rank=0.8 - i / 400))
     return out
@@ -354,6 +375,8 @@ def collect_nptel():
         for i, r in enumerate(rows[:45]):
             cid, title, profs = str(r[0]), str(r[1]), str(r[2])
             weeks, lvl = r[6] if len(r) > 6 else "", (r[7] if len(r) > 7 else "") or ""
+            if re.search(r"drug|pharma|dosage|clinical", title, re.I):
+                continue
             if code == "106":
                 keys = ["ai"] if AI_RE.search(title) else ["computer-science"]
             else:
@@ -384,7 +407,11 @@ def collect_microsoft():
     for x in data.get("learningPaths", []):
         subj = set(x.get("subjects") or [])
         keys = [k for k, st in STREAMS.items() if subj & set(st["ms"])]
-        if not keys:
+        roles = set(x.get("roles") or [])
+        tech = {"ai-engineer", "data-scientist", "developer", "data-engineer", "solution-architect", "student",
+                "administrator", "security-engineer", "devops-engineer", "data-analyst", "network-engineer"}
+        if not keys or not roles & tech or re.search(r"microsoft 365|copilot studio|work smarter|productivity",
+                                                     x["title"], re.I):
             continue
         if "ai" in keys and "computer-science" in keys:
             keys.remove("computer-science")
@@ -416,7 +443,9 @@ def collect_moochub(url, provider, institution):
             continue
         ends = [e for e in (a.get("endDate") or []) if e]
         name = clean(a.get("name"))
-        keys = streams_for_text(name + " " + " ".join(str(k) for k in (a.get("keywords") or [])))
+        if not (looks_english(name) and looks_english(first_sentence(a.get("description")))):
+            continue
+        keys = streams_for_text(name)
         if not keys:
             continue
         cert = PROVIDERS[provider][1]
@@ -447,6 +476,8 @@ def collect_fun():
             if not open_runs:
                 continue
             title = clean(x.get("title"))
+            if not looks_english(title):
+                continue
             keys = streams_for_text(title)
             if not keys:
                 continue
@@ -455,7 +486,8 @@ def collect_fun():
                 "Free · free certificate" if r.get("certificate_offer") == "free" else "Free to learn")
             out.append(course(title=title, url="https://www.fun-mooc.fr" + x.get("absolute_url", ""), provider="FUN MOOC",
                               institution="France Université Numérique", level=level_from_title(title),
-                              length=clean(x.get("duration") or ""), blurb=first_sentence(x.get("introduction")),
+                              length=re.sub(r"semaines?", "weeks", re.sub(r"heures?", "hours", clean(x.get("duration") or ""))),
+                              blurb=(lambda b: b if looks_english(b) else "")(first_sentence(x.get("introduction"))),
                               cert=cert, streams=keys, rank=0.55))
         if len(objs) < 100:
             break
@@ -470,13 +502,15 @@ def collect_delft():
     chunks = re.split(r'<h4 class="expand">', page)[1:]
     for ch in chunks:
         prog = clean(re.split(r'<span class="course-count"', ch, 1)[0])
+        if len(prog) > 70 or prog.lower().startswith("teachers"):
+            continue
         pl = prog.lower()
         keys = [k for k, st in STREAMS.items() if any(w in pl for w in st["delft"])]
         body = ch.split("</ul>", 1)[0] if "</ul>" in ch else ch
         links = re.findall(r'<a href="(https://ocw\.tudelft\.nl/courses/[^"#?]+)"[^>]*>(.*?)</a>', body, re.S)
         for i, (u, t) in enumerate(links):
             title = clean(t)
-            if not title or len(title) < 4:
+            if not title or len(title) < 4 or not looks_english(title):
                 continue
             k2 = keys or streams_for_text(title)
             if not k2:
@@ -516,19 +550,21 @@ SOURCES = [
     ("NPTEL", collect_nptel),
     ("Microsoft Learn", collect_microsoft),
     ("openHPI", lambda: collect_moochub("https://open.hpi.de/bridges/moochub/courses", "openHPI", "Hasso Plattner Institute")),
-    ("iMooX", lambda: collect_moochub("https://imoox.at/mooc/local/moochubs/classes/webservice.php", "iMooX", "TU Graz and Austrian universities")),
     ("FUN MOOC", collect_fun),
     ("TU Delft", collect_delft),
 ]
 
 
 def alive(url):
+    """(link opens, provider's own one-line description from the page, if any)."""
     try:
         req = urllib.request.Request(url, headers={**UA, "Accept": "text/html"})
         with urllib.request.urlopen(req, timeout=30) as r:
-            return r.status == 200
+            page = r.read(600_000).decode("utf-8", "replace") if r.status == 200 else ""
+            d = re.search(r'<meta (?:name|property)="(?:og:)?description" content="([^"]{30,})"', page)
+            return r.status == 200, first_sentence(d.group(1)) if d else ""
     except Exception:
-        return False
+        return False, ""
 
 
 # ── Selection ────────────────────────────────────────────────────────────────
@@ -688,6 +724,7 @@ def stream_page(key, items, books):
             provs.append(p)
     pnames = {slugify(c["provider"]): c["provider"] for c in items}
     n_new = sum(1 for c in items if c.get("new"))
+    n_fc = sum(1 for c in items if "free certificate" in c["cert"].lower() or "free record" in c["cert"].lower())
     countries = sorted({c["country"] for c in items if c["country"]})
     parts = [MARKER, f"<style>{CSS_1L}{filter_css(levels, provs)}</style>", '<div class="avcl google-anno-skip">',
              hero("Avoltium · Free course library · " + st["short"], st["title"], st["intro"],
@@ -705,7 +742,8 @@ def stream_page(key, items, books):
     f += [f'<input class="f" type="radio" name="lv" id="lv-{l}">' for l in levels]
     f += ['<input class="f" type="radio" name="pv" id="pv-all" checked>']
     f += [f'<input class="f" type="radio" name="pv" id="pv-{p}">' for p in provs]
-    f += ['<input class="f" type="checkbox" id="fc-on">']
+    if n_fc >= 3:
+        f += ['<input class="f" type="checkbox" id="fc-on">']
     if n_new:
         f += ['<input class="f" type="checkbox" id="nw-on">']
     parts.append("".join(f))
@@ -714,8 +752,10 @@ def stream_page(key, items, books):
                  "".join(f'<label class="chip" for="lv-{l}">{l.capitalize()}</label>' for l in levels) + "</div>")
     parts.append('<div class="bar"><span class="lbl mono">Provider</span><label class="chip" for="pv-all">All</label>' +
                  "".join(f'<label class="chip" for="pv-{p}">{html.escape(pnames[p])}</label>' for p in provs) + "</div>")
-    parts.append('<div class="bar"><span class="lbl mono">Show</span><label class="chip" for="fc-on">Free certificate only</label>' +
-                 (f'<label class="chip" for="nw-on">New this week ({n_new})</label>' if n_new else "") + "</div>")
+    show = ((f'<label class="chip" for="fc-on">Free certificate only ({n_fc})</label>' if n_fc >= 3 else "") +
+            (f'<label class="chip" for="nw-on">New this week ({n_new})</label>' if n_new else ""))
+    if show:
+        parts.append(f'<div class="bar"><span class="lbl mono">Show</span>{show}</div>')
     parts.append('<div class="grid">' + "".join(card_html(c) for c in items) + "</div>")
     if books:
         parts.append('<h2 id="textbooks">Free textbooks to go with these courses</h2><p class="txt">Open, peer-reviewed '
@@ -736,8 +776,9 @@ FAQ = [
     ("Are these courses really free?", "Yes, every course here can be studied for free. Some providers charge only "
      "for an optional certificate: NPTEL certificates need a paid, proctored exam, and some MITx and FUN MOOC courses "
      "sell a verified certificate. MIT OpenCourseWare and TU Delft OpenCourseWare give no certificate at all."),
-    ("Which courses give a free certificate?", "openHPI gives a free record of achievement when you pass, and iMooX "
-     "gives a free certificate of participation. Use the \"Free certificate only\" filter to see them."),
+    ("Which courses give a free certificate?", "openHPI gives a free record of achievement to people who pass a course "
+     "while it is running; finished openHPI courses stay open as a free self-paced archive. Microsoft Learn gives "
+     "trophies on your Learn profile rather than certificates. Each card shows the provider's terms."),
     ("How are courses chosen?", "A script collects free courses from each provider's own public catalogue every week, "
      "keeps the most-used ones per subject, checks that each link still opens and removes any that do not. Avoltium "
      "takes no payment from providers for a place on these pages."),
@@ -884,7 +925,10 @@ def main():
             if c["provider"] == "NPTEL" and c.get("blurb") is not None and not c.get("_dead"):
                 checked[u] = True
             if u not in checked:
-                checked[u] = alive(c["url"])
+                ok, desc = alive(c["url"])
+                checked[u] = ok
+                if ok and desc and not c["blurb"] and looks_english(desc):
+                    c["blurb"] = desc
                 time.sleep(0.3)
             if checked[u]:
                 keep.append(c)
