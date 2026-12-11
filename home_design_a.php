@@ -154,8 +154,7 @@ CSS
         return $out;
     };
     $av_core = $tj_jobs('mechanical-engineering,process-manufacturing', 'av_tj_core_jobs');
-    $av_rem  = $tj_jobs('worldwide-remote-jobs', 'av_tj_jobs2');
-    $av_jobs = $av_rem['jobs'];
+    // Remote AI jobs feed removed 11 Dec 2026: mostly non-engineering roles (AdSense review).
 
     // Latest guides and the latest briefing, from the site itself.
     $q = new WP_Query(['post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 20,
@@ -269,23 +268,8 @@ CSS
 </div></div></section>
 <?php endif; ?>
 
-<?php if (!empty($av_jobs)) : ?>
-<section class="sec" id="av-jobs" style="padding-top:0"><div class="w" style="border-top:1px solid #DAD6CC;padding-top:64px">
-<div class="sec-head"><div><p class="mono kicker">07 · LATEST REMOTE AI JOBS</p><h2>Remote AI and technical work, fresh from TechJobs360.</h2></div><a class="more" href="https://techjobs360.com/remote-ai-work/">All remote AI jobs</a></div>
-<div class="grid">
-<?php foreach ($av_jobs as $j) : ?>
-<a class="guide" href="<?php echo esc_url($j['url']); ?>" target="_blank" rel="noopener"><?php if ($j['img']) : ?><span class="gimg"><img src="<?php echo esc_url($j['img']); ?>" alt="<?php echo esc_attr($j['t']); ?>" loading="lazy" decoding="async"></span><?php endif; ?><span class="tag mono">REMOTE<?php echo $j['co'] ? ' · ' . esc_html(strtoupper($j['co'])) : ''; ?></span><b><?php echo esc_html($j['t']); ?></b><span class="go">View on TechJobs360 →</span></a>
-<?php endforeach; ?>
-</div></div></section>
-<?php endif; ?>
-
-<section class="sec" style="padding-top:0"><div class="w"><div class="brief">
-<div><p class="mono">EVERY SUNDAY</p><h2>Pumps, Valves and Water Treatment Briefing</h2><p style="font-size:17px;line-height:1.55">The week's stories that matter to practising engineers, each with a short engineer's note.</p></div>
-<a class="btn" href="<?php echo esc_url($brief_url); ?>">Read this week's briefing</a>
-</div></div></section>
-
 <section class="sec dark contact" id="av-contact"><div class="w">
-<div style="flex:1 1 600px;min-width:0"><p class="mono kicker">08 · CONTACT</p><h2>Have a drawing, a datasheet or a failure on your desk?</h2><p class="l">Send a short note on what you are working on. Remote-first, worldwide, with site visits when the job needs one.</p></div>
+<div style="flex:1 1 600px;min-width:0"><p class="mono kicker">07 · CONTACT</p><h2>Have a drawing, a datasheet or a failure on your desk?</h2><p class="l">Send a short note on what you are working on. Remote-first, worldwide, with site visits when the job needs one.</p></div>
 <div class="links"><a class="btn btn-volt" href="mailto:hello@avoltium.in">hello@avoltium.in <?php echo $arrow; ?></a><a class="btn btn-line" href="https://www.linkedin.com/company/avoltium">Avoltium on LinkedIn <?php echo $arrow; ?></a></div>
 </div></section>
 </main>
