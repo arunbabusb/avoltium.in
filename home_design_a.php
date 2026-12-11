@@ -235,7 +235,7 @@ CSS
 </div></div></section>
 
 <section class="sec dark" id="av-tools"><div class="w">
-<div class="sec-head"><div><p class="mono kicker">03 · FREE TOOLS</p><h2>Run the numbers before you call.</h2></div><a class="more" href="<?php echo esc_url($home . 'calculators/'); ?>">All 10 calculators</a></div>
+<div class="sec-head"><div><p class="mono kicker">03 · FREE TOOLS</p><h2>Run the numbers before you call.</h2></div><a class="more" href="<?php echo esc_url($home . 'calculators/'); ?>">All <?php echo function_exists('avx_calcs') ? count(avx_calcs()) : 10; ?> calculators</a></div>
 <?php $avx_tiles = function_exists('av_calc_tiles') ? av_calc_tiles() : ''; if ($avx_tiles) : echo $avx_tiles; else : ?>
 <div class="grid">
 <a class="tool" href="<?php echo esc_url($home . 'lcoh-calculator/'); ?>"><span class="mono">LCOH · COST PER KG</span><b>LCOH calculator</b><span class="d">Levelised cost of hydrogen from power price, capacity factor and plant cost.</span><span class="go">Open calculator →</span></a>
