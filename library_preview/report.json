@@ -1,21 +1,20 @@
 {
  "sources": {
-  "MIT": 347,
-  "NPTEL": 315,
-  "Microsoft Learn": 381,
+  "MIT": 267,
+  "NPTEL": 307,
+  "Microsoft Learn": 270,
   "openHPI": 9,
-  "iMooX": 11,
-  "FUN MOOC": 6,
-  "TU Delft": 656
+  "FUN MOOC": 3,
+  "TU Delft": 135
  },
  "pages": {
-  "free-courses": 38363,
-  "free-mechanical-engineering-courses": 74151,
-  "free-aerospace-engineering-courses": 292728,
-  "free-electrical-electronics-courses": 351837,
-  "free-civil-engineering-courses": 168993,
-  "free-chemical-process-engineering-courses": 607426,
-  "free-computer-science-it-courses": 261509,
-  "free-ai-machine-learning-courses": 76448
+  "free-courses": 38932,
+  "free-mechanical-engineering-courses": 73816,
+  "free-aerospace-engineering-courses": 75834,
+  "free-electrical-electronics-courses": 71388,
+  "free-civil-engineering-courses": 75033,
+  "free-chemical-process-engineering-courses": 77308,
+  "free-computer-science-it-courses": 75927,
+  "free-ai-machine-learning-courses": 74247
  }
 }
