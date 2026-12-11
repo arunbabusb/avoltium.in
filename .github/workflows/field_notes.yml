@@ -1,0 +1,45 @@
+name: From the field draft
+
+# Saturdays: one "From the field" DRAFT for Arun to fill with his own project
+# experience (field_notes.py). Nothing is ever published by this workflow.
+# Added 11 Dec 2026 with Arun's go-ahead after the growth audit.
+
+on:
+  schedule:
+    - cron: '20 4 * * 6'   # Saturday 09:50 IST
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Show the draft in the log, save nothing"
+        type: boolean
+        default: false
+
+concurrency:
+  group: field-notes
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet -r requirements.txt
+      - name: Save this week's draft
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OMNIROUTE_BASE_URL: ${{ secrets.OMNIROUTE_BASE_URL }}
+          OMNIROUTE_API_KEY: ${{ secrets.OMNIROUTE_API_KEY }}
+        run: |
+          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}" = "true" ]; then
+            python field_notes.py --dry-run
+          else
+            python field_notes.py
+          fi
