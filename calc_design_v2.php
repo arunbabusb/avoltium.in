@@ -9,7 +9,7 @@
  * Pages are switched on one at a time through AVX_LIVE.
  */
 if (!defined('AVX_LIVE')) {
-    define('AVX_LIVE', 'pump-power-calculator');
+    define('AVX_LIVE', 'pump-power-calculator,npsh-calculator');
 }
 
 function avx_calcs() {
@@ -63,7 +63,7 @@ function avx_icon($slug, $px = 26) {
         'water-consumption-treatment-calculator' => '<path d="M12 2.5s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 9.5 12 2.5 12 2.5z"/><path d="M8.5 14.5c1.1.9 2.4.9 3.5 0s2.4-.9 3.5 0"/>',
         'hydrogen-storage-calculator' => '<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M10 9v6M14 9v6M10 12h4M12 1v2"/>',
         'pump-power-calculator' => '<circle cx="10" cy="14" r="6.5"/><path d="M13.5 8.5V3h6v7.5h-3.4"/><path d="M10 14l3-2.5M10 14l-3.5-1M10 14l.6 3.8"/>',
-        'npsh-calculator' => '<circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="5.5" r="1.5"/><circle cx="14" cy="12" r="3"/><path d="M3 20h17M17 17l3 3-3 3"/>',
+        'npsh-calculator' => '<circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="5.5" r="1.5"/><circle cx="14" cy="12" r="3"/><path d="M3 19h15M15.5 16.5l2.5 2.5-2.5 2.5"/>',
         'pump-affinity-laws-calculator' => '<path d="M3.5 18a8.5 8.5 0 1 1 17 0"/><path d="M12 18l4.5-5.5M12 6.5V9M5.8 11.2l1.8 1.3M18.2 11.2l-1.8 1.3"/><circle cx="12" cy="18" r="1.2"/>',
         'pipe-pressure-drop-calculator' => '<path d="M2 11h20M2 18h20M4 9v11M20 9v11M8 14.5h7M13 12.5l2 2-2 2M5 3.5l4.5 1.5 4.5 1 4.5 2"/>',
         'valve-cv-calculator' => '<path d="M3 11l9 5-9 5zM21 11l-9 5 9 5zM12 16V8M7.5 8a4.5 4.5 0 0 1 9 0z"/>',
@@ -170,6 +170,7 @@ add_action('wp_head', function () {
 .avx-card .avx-d{font-size:14.5px;line-height:1.5;color:var(--mut)}
 .avx-card .avx-io{font-size:13px;line-height:1.45;color:#D9DCDF}.avx-card .avx-io span{color:var(--volt);font-weight:600}
 .avx-card .avx-go{margin-top:auto;padding-top:4px;font-weight:600;font-size:14.5px;color:var(--volt)}
+.avx-card.sm{display:grid;grid-template-columns:44px 1fr;column-gap:14px;row-gap:4px;align-content:start}.avx-card.sm .avx-ic{grid-row:1/span 4}.avx-card.sm .avx-k{margin:0!important}
 .avx-hub{margin:18px 0 30px}.avx-gh{font-size:22px;margin:26px 0 12px!important}
 .avx-all{margin:14px 0 0!important;font-weight:600}
 .av-a .avx-grid{margin-top:4px}
