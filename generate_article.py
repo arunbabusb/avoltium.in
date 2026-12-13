@@ -1557,6 +1557,19 @@ def main() -> None:
         extra, _ = recategorise.plan_for(post_title, [], {})
     except Exception as exc:
         print(f"    extra categories skipped ({exc})", flush=True)
+    # Tools & Standards subjects (12 Dec 2026): a post that names SolidWorks,
+    # FEA, API 520, ISO 9001, RLHF... in its title, or twice in its text, is
+    # filed under that subject and tagged with the tool (tools_subjects.py).
+    tool_tags = []
+    try:
+        import tools_subjects
+        tool_cats, tool_names = tools_subjects.subjects_for(post_title, html_content)
+        if tool_names:
+            tools_subjects.register(wp_categories, WP_URL, auth)
+            extra += tool_cats
+            tool_tags = tools_subjects.tag_ids(tool_names, WP_URL, auth)
+    except Exception as exc:
+        print(f"    tools & standards subjects skipped ({exc})", flush=True)
     categories = wp_categories.resolve(
         list((TOPICS.get(topic) or {}).get("categories", [59])) + extra, WP_URL, auth)
     print(f"Sending to WordPress as '{publish_status}' (categories: {categories})...", flush=True)
@@ -1569,6 +1582,8 @@ def main() -> None:
     }
     if featured_media_id:
         payload["featured_media"] = featured_media_id
+    if tool_tags:
+        payload["tags"] = tool_tags
 
     wp_res = resilient.request_with_retry(
         "POST",
