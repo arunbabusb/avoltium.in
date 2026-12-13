@@ -10,6 +10,11 @@ on:
         description: 'Apply (false = plan only). The old menu is saved as an artifact first.'
         type: boolean
         default: false
+      item:
+        description: 'Which item to add'
+        type: choice
+        options: ["Learning Paths (under Learn)", "Tools & Standards (under Technical Guides)"]
+        default: "Learning Paths (under Learn)"
 
 jobs:
   menu:
@@ -26,11 +31,17 @@ jobs:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USERNAME: ${{ secrets.WP_USERNAME }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
-        run: python menu_add.py ${{ inputs.execute && '--execute' || '' }}
+        run: |
+          ARGS=()
+          [ "${{ inputs.execute }}" = "true" ] && ARGS+=(--execute)
+          case "${{ inputs.item }}" in
+            Tools*) ARGS+=(--parent "Technical Guides" --label "Tools & Standards" --after "Testing & Quality" --category tools-standards) ;;
+          esac
+          python menu_add.py "${ARGS[@]}"
       - name: Site still loads
         if: always()
         run: |
-          for u in "${{ secrets.WP_URL }}/" "${{ secrets.WP_URL }}/learning-paths/"; do
+          for u in "${{ secrets.WP_URL }}/" "${{ secrets.WP_URL }}/learning-paths/" "${{ secrets.WP_URL }}/category/technical-guides/tools-standards/"; do
             curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" --max-time 60 "$u" | sed 's/^/site check: /'
           done
       - name: Which home page is live

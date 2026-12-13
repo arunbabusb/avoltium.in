@@ -26,13 +26,24 @@
   function calc(){
     var u=el('h2-pu').value, vol=v('h2-v')*(el('h2-vu').value==='l'?0.001:1);
     var o={vol:vol,n:v('h2-n'),p:mpa(v('h2-p'),u),pmin:isFinite(v('h2-pm'))?mpa(v('h2-pm'),u):0,t:v('h2-t')};
-    if(!(o.vol>0&&o.n>=1&&o.p>0&&o.t>-53&&o.t<=150)){outs.forEach(function(i){el(i).textContent='–';});el('h2-msg').textContent='Fill in the volume, number of vessels, pressure and a temperature between −53 and 150 °C.';return;}
-    if(o.pmin>=o.p){outs.forEach(function(i){el(i).textContent='–';});el('h2-msg').textContent='The minimum pressure must be below the storage pressure.';return;}
+    if(!(o.vol>0&&o.n>=1&&o.p>0&&o.t>-53&&o.t<=150)){outs.forEach(function(i){el(i).textContent='–';});el('h2-msg').textContent='Fill in the volume, number of vessels, pressure and a temperature between −53 and 150 °C.';AVS.steps('avc-h2',[]);return;}
+    if(o.pmin>=o.p){outs.forEach(function(i){el(i).textContent='–';});el('h2-msg').textContent='The minimum pressure must be below the storage pressure.';AVS.steps('avc-h2',[]);return;}
     var r=store(o);
-    el('h2-rho').textContent=f(r.rho,2)+' kg/m³';
+    var U=function(k2,x,d){return AVS.u('avc-h2',k2,x,d);}, N=AVS.n, tk=o.t+273.15;
+    el('h2-rho').textContent=U('dens',r.rho,AVS.us('avc-h2')?3:2);
     el('h2-z').textContent=f(r.z,3);
-    el('h2-m').textContent=kg(r.m);
-    el('h2-u').textContent=kg(r.usable);
+    el('h2-m').textContent=AVS.us('avc-h2')?U('kg',r.m,1):kg(r.m);
+    el('h2-u').textContent=AVS.us('avc-h2')?U('kg',r.usable,1):kg(r.usable);
+    var st=[['Pressure in MPa abs ('+u+')','',N(o.p,4)+' MPa abs'+(o.pmin>0?', minimum '+N(o.pmin,4)+' MPa abs':'')],
+      ['Temperature in kelvin',N(o.t)+' + 273.15',N(tk,2)+' K'],
+      ['Compressibility Z (NIST, Lemmon et al. 2008)','',N(r.z,4)],
+      ['Density  ρ = p M ÷ (Z R T)',N(o.p*1e6)+' × 0.00201588 ÷ ('+N(r.z,4)+' × 8.314463 × '+N(tk,2)+')',N(r.rho,3)+' kg/m³'],
+      ['Stored mass  ρ × volume × vessels',N(r.rho,3)+' × '+N(o.vol,4)+' m³ × '+N(o.n),N(r.m,2)+' kg ('+N(r.m*2.204623,1)+' lb)']];
+    if(o.pmin>0){st.push(['Usable mass  (ρ − ρ at minimum pressure) × volume × vessels','',N(r.usable,2)+' kg']);}
+    st.push(['Energy  usable mass × 33.33 kWh/kg (LHV)',N(r.usable,2)+' × 33.33',N(r.kwh,1)+' kWh']);
+    st.push(['Normal volume  moles × 0.022414 Nm³/mol',N(r.m,2)+' ÷ 0.00201588 × 0.022414',N(r.nm3,1)+' Nm³']);
+    st.push(['Ideal-gas estimate overstates the mass by','',N((r.ideal/r.m-1)*100,1)+'%']);
+    AVS.steps('avc-h2',st);
     el('h2-e').textContent=f(r.kwh,r.kwh<100?1:0)+' kWh';
     el('h2-nm').textContent=f(r.nm3,r.nm3<100?1:0)+' Nm³';
     el('h2-id').textContent='+'+f((r.ideal/r.m-1)*100,0)+'%';
@@ -42,5 +53,6 @@
     el('h2-msg').textContent=m.join(' ');
   }
   document.querySelectorAll('#avc-h2 input,#avc-h2 select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  AVS.init('avc-h2',calc,true);
   calc();
 })();

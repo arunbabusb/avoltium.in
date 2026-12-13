@@ -32,7 +32,7 @@
   function v(id){var x=parseFloat(el(id).value);return isFinite(x)?x:NaN;}
   function f(x,d){return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});}
   var outs=['np-v','np-f','np-hf','np-hp','np-hvp','np-a','np-mg','np-ra'];
-  function blank(msg){outs.forEach(function(i){el(i).textContent='–';});el('np-re').textContent='';el('np-msg').textContent=msg;}
+  function blank(msg){outs.forEach(function(i){el(i).textContent='–';});el('np-re').textContent='';el('np-msg').textContent=msg;AVS.steps('avc-npsh',[]);}
   function calc(){
     var liq=el('np-liq').value, t=v('np-t');
     var isW=liq==='water';
@@ -50,13 +50,30 @@
     if(!(o.p>0&&isFinite(o.z)&&o.pv>=0&&o.rho>0&&o.mu>0&&o.q>0&&o.d>0&&o.l>=0&&o.e>=0&&o.k>=0)){blank('Fill in every field with a positive number (the liquid level can be negative).');return;}
     if(o.pv>=o.p){blank('The vapour pressure is at or above the surface pressure: the liquid would boil in the tank. Check the pressure and temperature.');return;}
     var r=npsh(o);
-    el('np-v').textContent=f(r.v,2)+' m/s';
+    var U=function(k,x,d){return AVS.u('avc-npsh',k,x,d);}, N=AVS.n;
+    el('np-v').textContent=U('vel',r.v,2);
     el('np-f').textContent=f(r.f,4); el('np-re').textContent='Re '+f(r.re,0);
-    el('np-hf').textContent=f(r.hf,2)+' m';
-    el('np-hp').textContent=f(r.hp,2)+' m';
-    el('np-hvp').textContent=f(r.hvp,2)+' m';
-    el('np-a').textContent=f(r.a,2)+' m';
-    el('np-mg').textContent=isFinite(r.margin)?f(r.margin,2)+' m':'–';
+    el('np-hf').textContent=U('head',r.hf,2);
+    el('np-hp').textContent=U('head',r.hp,2);
+    el('np-hvp').textContent=U('head',r.hvp,2);
+    el('np-a').textContent=U('head',r.a,2);
+    el('np-mg').textContent=isFinite(r.margin)?U('head',r.margin,2):'–';
+    var st=[];
+    if(isW){st.push(['Water properties at '+N(t)+' °C (IAPWS-IF97, Kell, Vogel)','','density '+N(o.rho,1)+' kg/m³, vapour pressure '+N(o.pv,3)+' kPa abs, viscosity '+N(o.mu*1000,3)+' mPa·s']);}
+    var ptxt={kpa:N(p)+' kPa abs',bara:N(p)+' bar abs × 100',barg:N(p)+' bar g × 100 + 101.325',psia:N(p)+' psia × 6.894757'}[pu]||(N(p)+' ('+pu+')');
+    if(pu!=='kpa'){st.push(['Surface pressure in kPa abs',ptxt,N(pk,2)+' kPa abs']);}
+    st.push(['Flow in m³/s',{m3h:N(q)+' m³/h ÷ 3,600',ls:N(q)+' L/s ÷ 1,000',gpm:N(q)+' US gpm × 0.0000630902'}[qu],N(qs,5)+' m³/s']);
+    st.push(['Pipe area  A = π × d² ÷ 4','π × '+N(o.d,4)+'² ÷ 4',N(Math.PI*o.d*o.d/4,6)+' m²']);
+    st.push(['Velocity  v = Q ÷ A',N(qs,5)+' ÷ '+N(Math.PI*o.d*o.d/4,6),N(r.v,3)+' m/s']);
+    st.push(['Velocity head  v² ÷ 2g',N(r.v,3)+'² ÷ (2 × 9.80665)',N(r.vh,4)+' m']);
+    st.push(['Reynolds number  Re = ρ v d ÷ μ',N(o.rho,1)+' × '+N(r.v,3)+' × '+N(o.d,4)+' ÷ '+N(o.mu,6),N(r.re,0)+(r.re<2300?' (laminar: f = 64 ÷ Re)':' (turbulent: Colebrook-White)')]);
+    st.push(['Friction factor f (roughness '+N(o.e*1000,3)+' mm)','',N(r.f,4)]);
+    st.push(['Suction line loss  hf = (f L/d + ΣK) × v²/2g','('+N(r.f,4)+' × '+N(o.l)+' ÷ '+N(o.d,4)+' + '+N(o.k)+') × '+N(r.vh,4),N(r.hf,3)+' m']);
+    st.push(['Pressure head  hp = p ÷ (ρ g)',N(o.p,2)+' × 1,000 ÷ ('+N(o.rho,1)+' × 9.80665)',N(r.hp,3)+' m']);
+    st.push(['Vapour pressure head  hvp = pv ÷ (ρ g)',N(o.pv,3)+' × 1,000 ÷ ('+N(o.rho,1)+' × 9.80665)',N(r.hvp,3)+' m']);
+    st.push(['NPSH available = hp + z − hvp − hf',N(r.hp,3)+' + '+N(o.z,2)+' − '+N(r.hvp,3)+' − '+N(r.hf,3),N(r.a,2)+' m ('+N(r.a/0.3048,2)+' ft)']);
+    if(isFinite(r.margin)){st.push(['Margin and ratio against NPSH required',N(r.a,2)+' − '+N(o.r,2)+'  and  '+N(r.a,2)+' ÷ '+N(o.r,2),N(r.margin,2)+' m, ratio '+N(r.ratio,2)]);}
+    AVS.steps('avc-npsh',st);
     el('np-ra').textContent=isFinite(r.ratio)?f(r.ratio,2):'–';
     var m=[];
     if(r.a<=0){m.push('NPSH available is zero or negative: the liquid will flash before it reaches the impeller.');}
@@ -71,5 +88,6 @@
     el('np-msg').textContent=m.join(' ');
   }
   document.querySelectorAll('#avc-npsh input,#avc-npsh select').forEach(function(e){e.addEventListener('input',calc);e.addEventListener('change',calc);});
+  AVS.init('avc-npsh',calc,true);
   calc();
 })();

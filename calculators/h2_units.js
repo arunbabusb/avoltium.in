@@ -29,7 +29,7 @@
   function calc(){
     var q=parseFloat(el('hu-q').value), sec=parseFloat(el('hu-sec').value);
     var per=el('hu-per').value, sfx={total:'',h:' /h',d:' /day',y:' /yr'}[per];
-    if(!(q>0)){['hu-kg','hu-t','hu-nm3','hu-scf','hu-lhv','hu-hhv','hu-gj','hu-w','hu-o2','hu-e','hu-mw'].forEach(function(i){el(i).textContent='–';});el('hu-msg').textContent='Type an amount above zero.';return;}
+    if(!(q>0)){['hu-kg','hu-t','hu-nm3','hu-scf','hu-lhv','hu-hhv','hu-gj','hu-w','hu-o2','hu-e','hu-mw'].forEach(function(i){el(i).textContent='–';});el('hu-msg').textContent='Type an amount above zero.';AVS.steps('avc-hu',[]);return;}
     var r=conv({q:q,u:el('hu-u').value,per:per,sec:isFinite(sec)?sec:NaN});
     el('hu-kg').textContent=f(r.kg)+' kg'+sfx;
     el('hu-t').textContent=f(r.t)+' t'+sfx;
@@ -42,8 +42,20 @@
     el('hu-o2').textContent=f(r.o2)+' kg'+sfx;
     el('hu-e').textContent=f(r.elec)+' MWh'+sfx;
     el('hu-mw').textContent=per==='total'?'pick a rate':f(r.mw)+' MW';
+    var N=AVS.n, uu=el('hu-u').value;
+    var st=[['Convert what you typed to kilograms ('+uu+')','',N(r.kg,4)+' kg'],
+      ['Tonnes  kg ÷ 1,000',N(r.kg,4)+' ÷ 1,000',N(r.t,6)+' t'],
+      ['Normal cubic metres  kg ÷ '+N(r.rhoN,5)+' kg/Nm³ (0 °C, 1.01325 bar, real gas)','',N(r.nm3,2)+' Nm³'],
+      ['Standard cubic feet  kg × '+N(1/r.kgScf,1)+' scf/kg (60 °F, 14.696 psia)','',N(r.scf,0)+' scf'],
+      ['Energy (LHV)  kg × 33.33 kWh/kg ÷ 1,000',N(r.kg,4)+' × 33.33 ÷ 1,000',N(r.mwh_lhv,4)+' MWh = '+N(r.gj_lhv,3)+' GJ'],
+      ['Energy (HHV)  kg × 39.41 kWh/kg ÷ 1,000',N(r.kg,4)+' × 39.41 ÷ 1,000',N(r.mwh_hhv,4)+' MWh'],
+      ['Water used  kg × 8.937 (18.015 ÷ 2.016)',N(r.kg,4)+' × 8.937',N(r.water,2)+' kg'],
+      ['Oxygen made  kg × 7.937 (15.999 ÷ 2.016)',N(r.kg,4)+' × 7.937',N(r.o2,2)+' kg']];
+    if(isFinite(r.elec)){st.push(['Electricity  kg × '+N(sec,1)+' kWh/kg ÷ 1,000',N(r.kg,4)+' × '+N(sec,1)+' ÷ 1,000',N(r.elec,4)+' MWh']);}
+    AVS.steps('avc-hu',st);
     el('hu-msg').textContent='Gas volumes use real-gas density: '+f(r.rhoN,5)+' kg/Nm³ at 0 °C and 1.01325 bar, and '+f(1/r.kgScf,1)+' scf per kg at 60 °F and 14.696 psia.';
   }
   document.querySelectorAll('#avc-hu input,#avc-hu select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  AVS.init('avc-hu',calc,false);
   calc();
 })();

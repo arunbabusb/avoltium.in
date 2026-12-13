@@ -11,13 +11,19 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 parts = []
+# Shared helper (step-by-step working, SI/US switch), put in front of every page's script.
+STEPS = (HERE / "calculators" / "_steps.js").read_text().rstrip()
 for js in sorted(HERE.glob("calculators/*.js")):
+    if js.name.startswith("_"):
+        continue
     text = js.read_text()
     first, body = text.split("\n", 1)
     slug = first.split("slug:", 1)[1].strip()
     if re.search(r"^\s*JS\b", body, re.M):
         raise SystemExit(f"{js.name}: contains the nowdoc end marker")
-    parts.append(f"    '{slug}' => <<<'JS'\n{body.rstrip()}\nJS\n,")
+    if re.search(r"^\s*JS\b", STEPS, re.M):
+        raise SystemExit("_steps.js: contains the nowdoc end marker")
+    parts.append(f"    '{slug}' => <<<'JS'\n{STEPS}\n{body.rstrip()}\nJS\n,")
 
 php = """/**
  * Avoltium calculators: scripts for the new calculator pages.

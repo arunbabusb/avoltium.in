@@ -25,7 +25,7 @@
   function v(id){var x=parseFloat(el(id).value);return isFinite(x)?x:NaN;}
   function f(x,d){return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});}
   var outs=['cv-cv','cv-kv','cv-dp','cv-max','cv-st','cv-use'];
-  function blank(msg){outs.forEach(function(i){el(i).textContent='–';});el('cv-msg').textContent=msg;}
+  function blank(msg){outs.forEach(function(i){el(i).textContent='–';});el('cv-msg').textContent=msg;AVS.steps('avc-cv',[]);}
   function bara(x,u){return u==='barg'?x+1.01325:(u==='bara'?x:(u==='kpa'?x/100:(u==='psig'?x*0.0689476+1.01325:x*0.0689476)));}
   function calc(){
     var isW=el('cv-liq').value==='water', t=v('cv-t');
@@ -44,8 +44,22 @@
     var r=size(o);
     el('cv-cv').textContent=f(r.cv,1);
     el('cv-kv').textContent=f(r.kv,1);
-    el('cv-dp').textContent=f(r.dp,2)+' bar';
-    el('cv-max').textContent=f(r.dpmax,2)+' bar';
+    var U=function(k,x,d){return AVS.u('avc-cv',k,x,d);}, N=AVS.n;
+    el('cv-dp').textContent=U('bar',r.dp,2);
+    el('cv-max').textContent=U('bar',r.dpmax,2);
+    var st=[];
+    if(isW){st.push(['Water properties at '+N(t)+' °C','','density '+N(o.rho,1)+' kg/m³, vapour pressure '+N(o.pv,4)+' bar abs, critical pressure 220.64 bar abs']);}
+    if(qu!=='m3h'){st.push(['Flow in m³/h',qu==='ls'?N(q)+' L/s × 3.6':N(q)+' US gpm × 0.2271247',N(qm,3)+' m³/h']);}
+    if(u!=='bara'){st.push(['Pressures in bar abs ('+u+')','','P1 = '+N(o.p1,4)+', P2 = '+N(o.p2,4)+' bar abs']);}
+    st.push(['Pressure drop  ΔP = P1 − P2',N(o.p1,4)+' − '+N(o.p2,4),N(r.dp,3)+' bar']);
+    st.push(['Specific gravity  SG = ρ ÷ 999.1',N(o.rho,1)+' ÷ 999.1',N(r.sg,4)]);
+    st.push(['Liquid critical pressure ratio  FF = 0.96 − 0.28 √(pv ÷ pc)','0.96 − 0.28 × √('+N(o.pv,4)+' ÷ '+N(o.pc,2)+')',N(r.ff,4)]);
+    st.push(['Choked pressure drop  ΔPmax = FL² (P1 − FF pv)',N(o.fl,2)+'² × ('+N(o.p1,4)+' − '+N(r.ff,4)+' × '+N(o.pv,4)+')',N(r.dpmax,3)+' bar']);
+    st.push(['Sizing pressure drop = smaller of ΔP and ΔPmax','',N(Math.min(r.dp,r.dpmax),3)+' bar'+(r.choked?' (choked)':'')]);
+    st.push(['Kv = Q √(SG ÷ ΔP)  (IEC 60534-2-1, Fp = 1)',N(qm,3)+' × √('+N(r.sg,4)+' ÷ '+N(Math.min(r.dp,r.dpmax),3)+')',N(r.kv,2)]);
+    st.push(['Cv = 1.156 × Kv','1.156 × '+N(r.kv,2),N(r.cv,2)]);
+    if(isFinite(r.use)){st.push(['Share of the rated Cv',N(r.cv,2)+' ÷ '+N(o.rated,1),N(r.use*100,0)+'%']);}
+    AVS.steps('avc-cv',st);
     el('cv-st').textContent=r.flashing?'Flashing':(r.choked?'Choked':'Not choked');
     el('cv-use').textContent=isFinite(r.use)?f(r.use*100,0)+'%':'–';
     var m=[];
@@ -60,5 +74,6 @@
     el('cv-msg').textContent=m.join(' ');
   }
   document.querySelectorAll('#avc-cv input,#avc-cv select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  AVS.init('avc-cv',calc,true);
   calc();
 })();

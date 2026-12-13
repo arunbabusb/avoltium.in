@@ -31,6 +31,7 @@ import article_sources
 import ai_topics
 import diagrams
 import eng_topics
+import tools_topics
 import image_metadata
 import image_sourcing
 import latex_cleanup
@@ -293,6 +294,7 @@ pvw_topics.merge_into(TOPICS)
 # manufacturing, assembly, testing, emission testing, supply chain), AI guides
 # and free AI course lessons. See choose_topic for how the clusters take turns.
 eng_topics.merge_into(TOPICS)
+tools_topics.merge_into(TOPICS)
 ai_topics.merge_into(TOPICS)
 ai_courses.merge_into(TOPICS)
 
@@ -846,7 +848,7 @@ def _today_ist() -> str:
 # manufacturing, testing and supply chain, alternating). The days between
 # rotate through green hydrogen, an AI course lesson and an AI guide. Arun,
 # 21 Nov 2026: "technical articles every alternate day ... include AI".
-ENGINEERING = ["pvw", "eng"]
+ENGINEERING = ["pvw", "eng", "tools"]
 OTHER = ["hydrogen", "course", "ai"]
 
 
@@ -856,6 +858,8 @@ def cluster_of(title: str) -> str:
         return "pvw"
     if title in eng_topics.ENG_ORDER:
         return "eng"
+    if title in tools_topics.TOOLS_ORDER:
+        return "tools"
     if title in ai_topics.AI_ORDER:
         return "ai"
     if title in ai_courses.COURSE_ORDER:
@@ -868,6 +872,7 @@ def _queues(unused: list[str]) -> dict[str, list[str]]:
     return {
         "pvw": [t for t in pvw_topics.PVW_ORDER if t in unused],
         "eng": [t for t in eng_topics.ENG_ORDER if t in unused],
+        "tools": [t for t in tools_topics.TOOLS_ORDER if t in unused],
         "ai": [t for t in ai_topics.AI_ORDER if t in unused],
         "course": [t for t in ai_courses.COURSE_ORDER if t in unused],
         "hydrogen": [t for t in unused if cluster_of(t) == "hydrogen"],
