@@ -21,13 +21,21 @@
     el('ph-rho').readOnly=liq!=='own';
     var v=parseFloat(el('ph-v').value), rho=parseFloat(el('ph-rho').value);
     var ids=['ph-bar','ph-kpa','ph-mpa','ph-psi','ph-kgf','ph-atm','ph-mmhg','ph-m','ph-ft'];
-    if(!(isFinite(v)&&rho>0)){ids.forEach(function(i){el(i).textContent='–';});el('ph-msg').textContent='Type a value and a density above zero.';return;}
+    if(!(isFinite(v)&&rho>0)){ids.forEach(function(i){el(i).textContent='–';});el('ph-msg').textContent='Type a value and a density above zero.';AVS.steps('avc-ph',[]);return;}
     var r=conv({v:v,u:el('ph-u').value,rho:rho});
     el('ph-bar').textContent=f(r.bar)+' bar'; el('ph-kpa').textContent=f(r.kpa)+' kPa'; el('ph-mpa').textContent=f(r.mpa)+' MPa';
     el('ph-psi').textContent=f(r.psi)+' psi'; el('ph-kgf').textContent=f(r.kgfcm2)+' kgf/cm²'; el('ph-atm').textContent=f(r.atm)+' atm';
     el('ph-mmhg').textContent=f(r.mmhg)+' mmHg'; el('ph-m').textContent=f(r.m)+' m'; el('ph-ft').textContent=f(r.ft)+' ft';
+    var N=AVS.n, uu=el('ph-u').value, F={bar:'× 100,000',kpa:'× 1,000',mpa:'× 1,000,000',psi:'× 6,894.757',kgfcm2:'× 98,066.5',atm:'× 101,325',mmhg:'× 133.3224'};
+    var st=[['Convert to pascals (Pa)',uu==='m'?N(v)+' m × '+N(rho,1)+' × 9.80665':(uu==='ft'?N(v)+' ft × 0.3048 × '+N(rho,1)+' × 9.80665':N(v)+' '+uu+' '+F[uu]),N(r.pa)+' Pa'],
+      ['Head of this liquid  h = P ÷ (ρ g)',N(r.pa)+' ÷ ('+N(rho,1)+' × 9.80665)',N(r.m,4)+' m'],
+      ['Head in feet  h ÷ 0.3048',N(r.m,4)+' ÷ 0.3048',N(r.ft,4)+' ft'],
+      ['Every other unit = Pa ÷ size of the unit','1 bar = 100,000 Pa · 1 psi = 6,894.757 Pa · 1 kgf/cm² = 98,066.5 Pa · 1 atm = 101,325 Pa · 1 mmHg = 133.322 Pa',''],
+      ['Specific gravity  ρ ÷ 999.97',N(rho,1)+' ÷ 999.97',N(r.sg,4)]];
+    AVS.steps('avc-ph',st);
     el('ph-msg').textContent='Head is in metres or feet of a liquid with density '+f(rho)+' kg/m³ (specific gravity '+r.sg.toFixed(3)+'). A gauge pressure gives a gauge head; add the atmosphere for absolute.';
   }
   document.querySelectorAll('#avc-ph input,#avc-ph select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  AVS.init('avc-ph',calc,false);
   calc();
 })();

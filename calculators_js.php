@@ -8,6 +8,69 @@
 add_action('wp_footer', function () {
     $scripts = [
     'pump-affinity-laws-calculator' => <<<'JS'
+// Shared by every calculator (build_calc_js.py puts it in front of each page's script).
+// AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
+// units is true, a "Results in: SI / US customary" switch that re-runs calc.
+// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
+var AVS=(function(){
+  var US={
+    power:{k:1.341022,u:'hp',si:'kW'},head:{k:1/0.3048,u:'ft',si:'m'},len:{k:1/0.3048,u:'ft',si:'m'},
+    kpa:{k:0.1450377,u:'psi',si:'kPa'},bar:{k:14.50377,u:'psi',si:'bar'},vel:{k:1/0.3048,u:'ft/s',si:'m/s'},
+    m3h:{k:4.402868,u:'US gpm',si:'m³/h'},m3:{k:264.1721,u:'US gal',si:'m³'},kg:{k:2.204623,u:'lb',si:'kg'},
+    dens:{k:0.06242796,u:'lb/ft³',si:'kg/m³'}
+  };
+  var sys={};
+  function n(x,d){
+    if(!isFinite(x))return '–';
+    if(d===undefined&&x===Math.round(x)&&Math.abs(x)<1e9){d=0;}
+    if(d===undefined){var a=Math.abs(x);d=a>=1000?0:(a>=100?1:(a>=1?2:(a>=0.01?4:6)));}
+    return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function css(){
+    if(document.getElementById('avs-css'))return;
+    var s=document.createElement('style');s.id='avs-css';
+    s.textContent='.avs{margin:18px 0 0;background:#0F1113;border:1px solid #2F343A;border-radius:10px;padding:12px 14px}'
+      +'.avs summary{cursor:pointer;font-weight:700;color:#C8F04A;font-size:15px}'
+      +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
+      +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
+      +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
+      +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
+      +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
+    document.head.appendChild(s);
+  }
+  function init(id,calc,units){
+    var root=document.getElementById(id);if(!root)return;css();
+    sys[id]='si';
+    try{var saved=localStorage.getItem('avs-sys');if(saved==='us'||saved==='si')sys[id]=saved;}catch(e){}
+    if(units){
+      var bar=document.createElement('div');bar.className='avs-sys';bar.setAttribute('role','group');bar.setAttribute('aria-label','Units for the results');
+      bar.innerHTML='Results in: <button type="button" data-s="si">SI / metric</button><button type="button" data-s="us">US customary</button>';
+      var out=root.querySelector('.out');root.insertBefore(bar,out||null);
+      var mark=function(){bar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-s')===sys[id]?'true':'false');});};
+      bar.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){sys[id]=b.getAttribute('data-s');try{localStorage.setItem('avs-sys',sys[id]);}catch(e){}mark();calc();});});
+      mark();
+    }
+    var d=document.createElement('details');d.className='avs';d.open=true;
+    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
+  }
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+  function steps(id,rows){
+    var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
+    var ol=d.querySelector('ol'),em=d.querySelector('.empty');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    em.hidden=rows.length>0;
+  }
+  function u(id,kind,x,d){
+    var k=US[kind];
+    if(sys[id]==='us'&&k)return n(x*k.k,d)+' '+k.u;
+    return n(x,d)+(k?' '+k.si:'');
+  }
+  function us(id){return sys[id]==='us';}
+  return {init:init,steps:steps,u:u,n:n,us:us};
+})();
 (function(){
   // core-start
   // o: x1, x2 (speed or impeller diameter), q1, h1, p1
@@ -26,12 +89,18 @@ add_action('wp_footer', function () {
     el('af-l1').textContent=sp?'Original speed (rpm)':'Original impeller diameter (mm)';
     el('af-l2').textContent=sp?'New speed (rpm)':'New impeller diameter (mm)';
     var o={x1:v('af-x1'),x2:v('af-x2'),q1:v('af-q'),h1:v('af-h'),p1:v('af-p')};
-    if(!(o.x1>0&&o.x2>0&&o.q1>0&&o.h1>0)){outs.forEach(function(i){el(i).textContent='–';});el('af-msg').textContent='Fill in the original and new values, flow and head.';return;}
+    if(!(o.x1>0&&o.x2>0&&o.q1>0&&o.h1>0)){outs.forEach(function(i){el(i).textContent='–';});el('af-msg').textContent='Fill in the original and new values, flow and head.';AVS.steps('avc-af',[]);return;}
     var r=affinity(o), qu=el('af-qu').value==='ls'?' L/s':(el('af-qu').value==='gpm'?' US gpm':' m³/h');
     el('af-r').textContent=f(r.r,3);
     el('af-q2').textContent=f(r.q,1)+qu;
-    el('af-h2').textContent=f(r.h,1)+' m';
-    el('af-p2').textContent=isFinite(r.p)?f(r.p,2)+' kW':'–';
+    var U=function(k,x,d){return AVS.u('avc-af',k,x,d);}, N=AVS.n;
+    el('af-h2').textContent=U('head',r.h,1);
+    el('af-p2').textContent=isFinite(r.p)?U('power',r.p,2):'–';
+    var st=[['Ratio  r = new ÷ original',N(o.x2)+u+' ÷ '+N(o.x1)+u,N(r.r,4)],
+      ['Flow  Q2 = Q1 × r',N(o.q1)+qu+' × '+N(r.r,4),N(r.q,2)+qu],
+      ['Head  H2 = H1 × r²',N(o.h1)+' m × '+N(r.r,4)+'²',N(r.h,2)+' m ('+N(r.h/0.3048,1)+' ft)']];
+    if(isFinite(r.p)){st.push(['Power  P2 = P1 × r³',N(o.p1)+' kW × '+N(r.r,4)+'³',N(r.p,2)+' kW ('+N(r.p*1.341022,2)+' hp)']);st.push(['Power change  1 − r³','1 − '+N(r.r*r.r*r.r,4),N(r.save*100,1)+'%']);}
+    AVS.steps('avc-af',st);
     el('af-s').textContent=isFinite(r.save)?(r.save>=0?f(r.save*100,0)+'% less':f(-r.save*100,0)+'% more'):'–';
     var m=[];
     if(!sp&&(r.r<0.85||r.r>1)){m.push(r.r>1?'A bigger impeller than the original is outside what the affinity laws can predict; use the vendor’s curve.':'Trims of more than about 10 to 15% change the pump’s efficiency; the results become rough.');}
@@ -40,11 +109,75 @@ add_action('wp_footer', function () {
     el('af-msg').textContent=m.join(' ');
   }
   document.querySelectorAll('#avc-af input,#avc-af select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  AVS.init('avc-af',calc,true);
   calc();
 })();
 JS
 ,
     'hydrogen-storage-calculator' => <<<'JS'
+// Shared by every calculator (build_calc_js.py puts it in front of each page's script).
+// AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
+// units is true, a "Results in: SI / US customary" switch that re-runs calc.
+// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
+var AVS=(function(){
+  var US={
+    power:{k:1.341022,u:'hp',si:'kW'},head:{k:1/0.3048,u:'ft',si:'m'},len:{k:1/0.3048,u:'ft',si:'m'},
+    kpa:{k:0.1450377,u:'psi',si:'kPa'},bar:{k:14.50377,u:'psi',si:'bar'},vel:{k:1/0.3048,u:'ft/s',si:'m/s'},
+    m3h:{k:4.402868,u:'US gpm',si:'m³/h'},m3:{k:264.1721,u:'US gal',si:'m³'},kg:{k:2.204623,u:'lb',si:'kg'},
+    dens:{k:0.06242796,u:'lb/ft³',si:'kg/m³'}
+  };
+  var sys={};
+  function n(x,d){
+    if(!isFinite(x))return '–';
+    if(d===undefined&&x===Math.round(x)&&Math.abs(x)<1e9){d=0;}
+    if(d===undefined){var a=Math.abs(x);d=a>=1000?0:(a>=100?1:(a>=1?2:(a>=0.01?4:6)));}
+    return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function css(){
+    if(document.getElementById('avs-css'))return;
+    var s=document.createElement('style');s.id='avs-css';
+    s.textContent='.avs{margin:18px 0 0;background:#0F1113;border:1px solid #2F343A;border-radius:10px;padding:12px 14px}'
+      +'.avs summary{cursor:pointer;font-weight:700;color:#C8F04A;font-size:15px}'
+      +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
+      +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
+      +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
+      +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
+      +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
+    document.head.appendChild(s);
+  }
+  function init(id,calc,units){
+    var root=document.getElementById(id);if(!root)return;css();
+    sys[id]='si';
+    try{var saved=localStorage.getItem('avs-sys');if(saved==='us'||saved==='si')sys[id]=saved;}catch(e){}
+    if(units){
+      var bar=document.createElement('div');bar.className='avs-sys';bar.setAttribute('role','group');bar.setAttribute('aria-label','Units for the results');
+      bar.innerHTML='Results in: <button type="button" data-s="si">SI / metric</button><button type="button" data-s="us">US customary</button>';
+      var out=root.querySelector('.out');root.insertBefore(bar,out||null);
+      var mark=function(){bar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-s')===sys[id]?'true':'false');});};
+      bar.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){sys[id]=b.getAttribute('data-s');try{localStorage.setItem('avs-sys',sys[id]);}catch(e){}mark();calc();});});
+      mark();
+    }
+    var d=document.createElement('details');d.className='avs';d.open=true;
+    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
+  }
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+  function steps(id,rows){
+    var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
+    var ol=d.querySelector('ol'),em=d.querySelector('.empty');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    em.hidden=rows.length>0;
+  }
+  function u(id,kind,x,d){
+    var k=US[kind];
+    if(sys[id]==='us'&&k)return n(x*k.k,d)+' '+k.u;
+    return n(x,d)+(k?' '+k.si:'');
+  }
+  function us(id){return sys[id]==='us';}
+  return {init:init,steps:steps,u:u,n:n,us:us};
+})();
 (function(){
   // core-start
   // Hydrogen compressibility: Lemmon, Huber and Leachman (2008), J. Res. NIST 113, 341.
@@ -72,13 +205,24 @@ JS
   function calc(){
     var u=el('h2-pu').value, vol=v('h2-v')*(el('h2-vu').value==='l'?0.001:1);
     var o={vol:vol,n:v('h2-n'),p:mpa(v('h2-p'),u),pmin:isFinite(v('h2-pm'))?mpa(v('h2-pm'),u):0,t:v('h2-t')};
-    if(!(o.vol>0&&o.n>=1&&o.p>0&&o.t>-53&&o.t<=150)){outs.forEach(function(i){el(i).textContent='–';});el('h2-msg').textContent='Fill in the volume, number of vessels, pressure and a temperature between −53 and 150 °C.';return;}
-    if(o.pmin>=o.p){outs.forEach(function(i){el(i).textContent='–';});el('h2-msg').textContent='The minimum pressure must be below the storage pressure.';return;}
+    if(!(o.vol>0&&o.n>=1&&o.p>0&&o.t>-53&&o.t<=150)){outs.forEach(function(i){el(i).textContent='–';});el('h2-msg').textContent='Fill in the volume, number of vessels, pressure and a temperature between −53 and 150 °C.';AVS.steps('avc-h2',[]);return;}
+    if(o.pmin>=o.p){outs.forEach(function(i){el(i).textContent='–';});el('h2-msg').textContent='The minimum pressure must be below the storage pressure.';AVS.steps('avc-h2',[]);return;}
     var r=store(o);
-    el('h2-rho').textContent=f(r.rho,2)+' kg/m³';
+    var U=function(k2,x,d){return AVS.u('avc-h2',k2,x,d);}, N=AVS.n, tk=o.t+273.15;
+    el('h2-rho').textContent=U('dens',r.rho,AVS.us('avc-h2')?3:2);
     el('h2-z').textContent=f(r.z,3);
-    el('h2-m').textContent=kg(r.m);
-    el('h2-u').textContent=kg(r.usable);
+    el('h2-m').textContent=AVS.us('avc-h2')?U('kg',r.m,1):kg(r.m);
+    el('h2-u').textContent=AVS.us('avc-h2')?U('kg',r.usable,1):kg(r.usable);
+    var st=[['Pressure in MPa abs ('+u+')','',N(o.p,4)+' MPa abs'+(o.pmin>0?', minimum '+N(o.pmin,4)+' MPa abs':'')],
+      ['Temperature in kelvin',N(o.t)+' + 273.15',N(tk,2)+' K'],
+      ['Compressibility Z (NIST, Lemmon et al. 2008)','',N(r.z,4)],
+      ['Density  ρ = p M ÷ (Z R T)',N(o.p*1e6)+' × 0.00201588 ÷ ('+N(r.z,4)+' × 8.314463 × '+N(tk,2)+')',N(r.rho,3)+' kg/m³'],
+      ['Stored mass  ρ × volume × vessels',N(r.rho,3)+' × '+N(o.vol,4)+' m³ × '+N(o.n),N(r.m,2)+' kg ('+N(r.m*2.204623,1)+' lb)']];
+    if(o.pmin>0){st.push(['Usable mass  (ρ − ρ at minimum pressure) × volume × vessels','',N(r.usable,2)+' kg']);}
+    st.push(['Energy  usable mass × 33.33 kWh/kg (LHV)',N(r.usable,2)+' × 33.33',N(r.kwh,1)+' kWh']);
+    st.push(['Normal volume  moles × 0.022414 Nm³/mol',N(r.m,2)+' ÷ 0.00201588 × 0.022414',N(r.nm3,1)+' Nm³']);
+    st.push(['Ideal-gas estimate overstates the mass by','',N((r.ideal/r.m-1)*100,1)+'%']);
+    AVS.steps('avc-h2',st);
     el('h2-e').textContent=f(r.kwh,r.kwh<100?1:0)+' kWh';
     el('h2-nm').textContent=f(r.nm3,r.nm3<100?1:0)+' Nm³';
     el('h2-id').textContent='+'+f((r.ideal/r.m-1)*100,0)+'%';
@@ -88,11 +232,75 @@ JS
     el('h2-msg').textContent=m.join(' ');
   }
   document.querySelectorAll('#avc-h2 input,#avc-h2 select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  AVS.init('avc-h2',calc,true);
   calc();
 })();
 JS
 ,
     'hydrogen-unit-converter' => <<<'JS'
+// Shared by every calculator (build_calc_js.py puts it in front of each page's script).
+// AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
+// units is true, a "Results in: SI / US customary" switch that re-runs calc.
+// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
+var AVS=(function(){
+  var US={
+    power:{k:1.341022,u:'hp',si:'kW'},head:{k:1/0.3048,u:'ft',si:'m'},len:{k:1/0.3048,u:'ft',si:'m'},
+    kpa:{k:0.1450377,u:'psi',si:'kPa'},bar:{k:14.50377,u:'psi',si:'bar'},vel:{k:1/0.3048,u:'ft/s',si:'m/s'},
+    m3h:{k:4.402868,u:'US gpm',si:'m³/h'},m3:{k:264.1721,u:'US gal',si:'m³'},kg:{k:2.204623,u:'lb',si:'kg'},
+    dens:{k:0.06242796,u:'lb/ft³',si:'kg/m³'}
+  };
+  var sys={};
+  function n(x,d){
+    if(!isFinite(x))return '–';
+    if(d===undefined&&x===Math.round(x)&&Math.abs(x)<1e9){d=0;}
+    if(d===undefined){var a=Math.abs(x);d=a>=1000?0:(a>=100?1:(a>=1?2:(a>=0.01?4:6)));}
+    return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function css(){
+    if(document.getElementById('avs-css'))return;
+    var s=document.createElement('style');s.id='avs-css';
+    s.textContent='.avs{margin:18px 0 0;background:#0F1113;border:1px solid #2F343A;border-radius:10px;padding:12px 14px}'
+      +'.avs summary{cursor:pointer;font-weight:700;color:#C8F04A;font-size:15px}'
+      +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
+      +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
+      +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
+      +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
+      +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
+    document.head.appendChild(s);
+  }
+  function init(id,calc,units){
+    var root=document.getElementById(id);if(!root)return;css();
+    sys[id]='si';
+    try{var saved=localStorage.getItem('avs-sys');if(saved==='us'||saved==='si')sys[id]=saved;}catch(e){}
+    if(units){
+      var bar=document.createElement('div');bar.className='avs-sys';bar.setAttribute('role','group');bar.setAttribute('aria-label','Units for the results');
+      bar.innerHTML='Results in: <button type="button" data-s="si">SI / metric</button><button type="button" data-s="us">US customary</button>';
+      var out=root.querySelector('.out');root.insertBefore(bar,out||null);
+      var mark=function(){bar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-s')===sys[id]?'true':'false');});};
+      bar.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){sys[id]=b.getAttribute('data-s');try{localStorage.setItem('avs-sys',sys[id]);}catch(e){}mark();calc();});});
+      mark();
+    }
+    var d=document.createElement('details');d.className='avs';d.open=true;
+    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
+  }
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+  function steps(id,rows){
+    var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
+    var ol=d.querySelector('ol'),em=d.querySelector('.empty');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    em.hidden=rows.length>0;
+  }
+  function u(id,kind,x,d){
+    var k=US[kind];
+    if(sys[id]==='us'&&k)return n(x*k.k,d)+' '+k.u;
+    return n(x,d)+(k?' '+k.si:'');
+  }
+  function us(id){return sys[id]==='us';}
+  return {init:init,steps:steps,u:u,n:n,us:us};
+})();
 (function(){
   // core-start
   // Real-gas density from the same NIST equation as the storage calculator:
@@ -123,7 +331,7 @@ JS
   function calc(){
     var q=parseFloat(el('hu-q').value), sec=parseFloat(el('hu-sec').value);
     var per=el('hu-per').value, sfx={total:'',h:' /h',d:' /day',y:' /yr'}[per];
-    if(!(q>0)){['hu-kg','hu-t','hu-nm3','hu-scf','hu-lhv','hu-hhv','hu-gj','hu-w','hu-o2','hu-e','hu-mw'].forEach(function(i){el(i).textContent='–';});el('hu-msg').textContent='Type an amount above zero.';return;}
+    if(!(q>0)){['hu-kg','hu-t','hu-nm3','hu-scf','hu-lhv','hu-hhv','hu-gj','hu-w','hu-o2','hu-e','hu-mw'].forEach(function(i){el(i).textContent='–';});el('hu-msg').textContent='Type an amount above zero.';AVS.steps('avc-hu',[]);return;}
     var r=conv({q:q,u:el('hu-u').value,per:per,sec:isFinite(sec)?sec:NaN});
     el('hu-kg').textContent=f(r.kg)+' kg'+sfx;
     el('hu-t').textContent=f(r.t)+' t'+sfx;
@@ -136,14 +344,89 @@ JS
     el('hu-o2').textContent=f(r.o2)+' kg'+sfx;
     el('hu-e').textContent=f(r.elec)+' MWh'+sfx;
     el('hu-mw').textContent=per==='total'?'pick a rate':f(r.mw)+' MW';
+    var N=AVS.n, uu=el('hu-u').value;
+    var st=[['Convert what you typed to kilograms ('+uu+')','',N(r.kg,4)+' kg'],
+      ['Tonnes  kg ÷ 1,000',N(r.kg,4)+' ÷ 1,000',N(r.t,6)+' t'],
+      ['Normal cubic metres  kg ÷ '+N(r.rhoN,5)+' kg/Nm³ (0 °C, 1.01325 bar, real gas)','',N(r.nm3,2)+' Nm³'],
+      ['Standard cubic feet  kg × '+N(1/r.kgScf,1)+' scf/kg (60 °F, 14.696 psia)','',N(r.scf,0)+' scf'],
+      ['Energy (LHV)  kg × 33.33 kWh/kg ÷ 1,000',N(r.kg,4)+' × 33.33 ÷ 1,000',N(r.mwh_lhv,4)+' MWh = '+N(r.gj_lhv,3)+' GJ'],
+      ['Energy (HHV)  kg × 39.41 kWh/kg ÷ 1,000',N(r.kg,4)+' × 39.41 ÷ 1,000',N(r.mwh_hhv,4)+' MWh'],
+      ['Water used  kg × 8.937 (18.015 ÷ 2.016)',N(r.kg,4)+' × 8.937',N(r.water,2)+' kg'],
+      ['Oxygen made  kg × 7.937 (15.999 ÷ 2.016)',N(r.kg,4)+' × 7.937',N(r.o2,2)+' kg']];
+    if(isFinite(r.elec)){st.push(['Electricity  kg × '+N(sec,1)+' kWh/kg ÷ 1,000',N(r.kg,4)+' × '+N(sec,1)+' ÷ 1,000',N(r.elec,4)+' MWh']);}
+    AVS.steps('avc-hu',st);
     el('hu-msg').textContent='Gas volumes use real-gas density: '+f(r.rhoN,5)+' kg/Nm³ at 0 °C and 1.01325 bar, and '+f(1/r.kgScf,1)+' scf per kg at 60 °F and 14.696 psia.';
   }
   document.querySelectorAll('#avc-hu input,#avc-hu select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  AVS.init('avc-hu',calc,false);
   calc();
 })();
 JS
 ,
     'npsh-calculator' => <<<'JS'
+// Shared by every calculator (build_calc_js.py puts it in front of each page's script).
+// AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
+// units is true, a "Results in: SI / US customary" switch that re-runs calc.
+// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
+var AVS=(function(){
+  var US={
+    power:{k:1.341022,u:'hp',si:'kW'},head:{k:1/0.3048,u:'ft',si:'m'},len:{k:1/0.3048,u:'ft',si:'m'},
+    kpa:{k:0.1450377,u:'psi',si:'kPa'},bar:{k:14.50377,u:'psi',si:'bar'},vel:{k:1/0.3048,u:'ft/s',si:'m/s'},
+    m3h:{k:4.402868,u:'US gpm',si:'m³/h'},m3:{k:264.1721,u:'US gal',si:'m³'},kg:{k:2.204623,u:'lb',si:'kg'},
+    dens:{k:0.06242796,u:'lb/ft³',si:'kg/m³'}
+  };
+  var sys={};
+  function n(x,d){
+    if(!isFinite(x))return '–';
+    if(d===undefined&&x===Math.round(x)&&Math.abs(x)<1e9){d=0;}
+    if(d===undefined){var a=Math.abs(x);d=a>=1000?0:(a>=100?1:(a>=1?2:(a>=0.01?4:6)));}
+    return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function css(){
+    if(document.getElementById('avs-css'))return;
+    var s=document.createElement('style');s.id='avs-css';
+    s.textContent='.avs{margin:18px 0 0;background:#0F1113;border:1px solid #2F343A;border-radius:10px;padding:12px 14px}'
+      +'.avs summary{cursor:pointer;font-weight:700;color:#C8F04A;font-size:15px}'
+      +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
+      +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
+      +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
+      +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
+      +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
+    document.head.appendChild(s);
+  }
+  function init(id,calc,units){
+    var root=document.getElementById(id);if(!root)return;css();
+    sys[id]='si';
+    try{var saved=localStorage.getItem('avs-sys');if(saved==='us'||saved==='si')sys[id]=saved;}catch(e){}
+    if(units){
+      var bar=document.createElement('div');bar.className='avs-sys';bar.setAttribute('role','group');bar.setAttribute('aria-label','Units for the results');
+      bar.innerHTML='Results in: <button type="button" data-s="si">SI / metric</button><button type="button" data-s="us">US customary</button>';
+      var out=root.querySelector('.out');root.insertBefore(bar,out||null);
+      var mark=function(){bar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-s')===sys[id]?'true':'false');});};
+      bar.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){sys[id]=b.getAttribute('data-s');try{localStorage.setItem('avs-sys',sys[id]);}catch(e){}mark();calc();});});
+      mark();
+    }
+    var d=document.createElement('details');d.className='avs';d.open=true;
+    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
+  }
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+  function steps(id,rows){
+    var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
+    var ol=d.querySelector('ol'),em=d.querySelector('.empty');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    em.hidden=rows.length>0;
+  }
+  function u(id,kind,x,d){
+    var k=US[kind];
+    if(sys[id]==='us'&&k)return n(x*k.k,d)+' '+k.u;
+    return n(x,d)+(k?' '+k.si:'');
+  }
+  function us(id){return sys[id]==='us';}
+  return {init:init,steps:steps,u:u,n:n,us:us};
+})();
 (function(){
   // core-start
   var G=9.80665;
@@ -177,7 +460,7 @@ JS
   function v(id){var x=parseFloat(el(id).value);return isFinite(x)?x:NaN;}
   function f(x,d){return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});}
   var outs=['np-v','np-f','np-hf','np-hp','np-hvp','np-a','np-mg','np-ra'];
-  function blank(msg){outs.forEach(function(i){el(i).textContent='–';});el('np-re').textContent='';el('np-msg').textContent=msg;}
+  function blank(msg){outs.forEach(function(i){el(i).textContent='–';});el('np-re').textContent='';el('np-msg').textContent=msg;AVS.steps('avc-npsh',[]);}
   function calc(){
     var liq=el('np-liq').value, t=v('np-t');
     var isW=liq==='water';
@@ -195,13 +478,30 @@ JS
     if(!(o.p>0&&isFinite(o.z)&&o.pv>=0&&o.rho>0&&o.mu>0&&o.q>0&&o.d>0&&o.l>=0&&o.e>=0&&o.k>=0)){blank('Fill in every field with a positive number (the liquid level can be negative).');return;}
     if(o.pv>=o.p){blank('The vapour pressure is at or above the surface pressure: the liquid would boil in the tank. Check the pressure and temperature.');return;}
     var r=npsh(o);
-    el('np-v').textContent=f(r.v,2)+' m/s';
+    var U=function(k,x,d){return AVS.u('avc-npsh',k,x,d);}, N=AVS.n;
+    el('np-v').textContent=U('vel',r.v,2);
     el('np-f').textContent=f(r.f,4); el('np-re').textContent='Re '+f(r.re,0);
-    el('np-hf').textContent=f(r.hf,2)+' m';
-    el('np-hp').textContent=f(r.hp,2)+' m';
-    el('np-hvp').textContent=f(r.hvp,2)+' m';
-    el('np-a').textContent=f(r.a,2)+' m';
-    el('np-mg').textContent=isFinite(r.margin)?f(r.margin,2)+' m':'–';
+    el('np-hf').textContent=U('head',r.hf,2);
+    el('np-hp').textContent=U('head',r.hp,2);
+    el('np-hvp').textContent=U('head',r.hvp,2);
+    el('np-a').textContent=U('head',r.a,2);
+    el('np-mg').textContent=isFinite(r.margin)?U('head',r.margin,2):'–';
+    var st=[];
+    if(isW){st.push(['Water properties at '+N(t)+' °C (IAPWS-IF97, Kell, Vogel)','','density '+N(o.rho,1)+' kg/m³, vapour pressure '+N(o.pv,3)+' kPa abs, viscosity '+N(o.mu*1000,3)+' mPa·s']);}
+    var ptxt={kpa:N(p)+' kPa abs',bara:N(p)+' bar abs × 100',barg:N(p)+' bar g × 100 + 101.325',psia:N(p)+' psia × 6.894757'}[pu]||(N(p)+' ('+pu+')');
+    if(pu!=='kpa'){st.push(['Surface pressure in kPa abs',ptxt,N(pk,2)+' kPa abs']);}
+    st.push(['Flow in m³/s',{m3h:N(q)+' m³/h ÷ 3,600',ls:N(q)+' L/s ÷ 1,000',gpm:N(q)+' US gpm × 0.0000630902'}[qu],N(qs,5)+' m³/s']);
+    st.push(['Pipe area  A = π × d² ÷ 4','π × '+N(o.d,4)+'² ÷ 4',N(Math.PI*o.d*o.d/4,6)+' m²']);
+    st.push(['Velocity  v = Q ÷ A',N(qs,5)+' ÷ '+N(Math.PI*o.d*o.d/4,6),N(r.v,3)+' m/s']);
+    st.push(['Velocity head  v² ÷ 2g',N(r.v,3)+'² ÷ (2 × 9.80665)',N(r.vh,4)+' m']);
+    st.push(['Reynolds number  Re = ρ v d ÷ μ',N(o.rho,1)+' × '+N(r.v,3)+' × '+N(o.d,4)+' ÷ '+N(o.mu,6),N(r.re,0)+(r.re<2300?' (laminar: f = 64 ÷ Re)':' (turbulent: Colebrook-White)')]);
+    st.push(['Friction factor f (roughness '+N(o.e*1000,3)+' mm)','',N(r.f,4)]);
+    st.push(['Suction line loss  hf = (f L/d + ΣK) × v²/2g','('+N(r.f,4)+' × '+N(o.l)+' ÷ '+N(o.d,4)+' + '+N(o.k)+') × '+N(r.vh,4),N(r.hf,3)+' m']);
+    st.push(['Pressure head  hp = p ÷ (ρ g)',N(o.p,2)+' × 1,000 ÷ ('+N(o.rho,1)+' × 9.80665)',N(r.hp,3)+' m']);
+    st.push(['Vapour pressure head  hvp = pv ÷ (ρ g)',N(o.pv,3)+' × 1,000 ÷ ('+N(o.rho,1)+' × 9.80665)',N(r.hvp,3)+' m']);
+    st.push(['NPSH available = hp + z − hvp − hf',N(r.hp,3)+' + '+N(o.z,2)+' − '+N(r.hvp,3)+' − '+N(r.hf,3),N(r.a,2)+' m ('+N(r.a/0.3048,2)+' ft)']);
+    if(isFinite(r.margin)){st.push(['Margin and ratio against NPSH required',N(r.a,2)+' − '+N(o.r,2)+'  and  '+N(r.a,2)+' ÷ '+N(o.r,2),N(r.margin,2)+' m, ratio '+N(r.ratio,2)]);}
+    AVS.steps('avc-npsh',st);
     el('np-ra').textContent=isFinite(r.ratio)?f(r.ratio,2):'–';
     var m=[];
     if(r.a<=0){m.push('NPSH available is zero or negative: the liquid will flash before it reaches the impeller.');}
@@ -216,11 +516,75 @@ JS
     el('np-msg').textContent=m.join(' ');
   }
   document.querySelectorAll('#avc-npsh input,#avc-npsh select').forEach(function(e){e.addEventListener('input',calc);e.addEventListener('change',calc);});
+  AVS.init('avc-npsh',calc,true);
   calc();
 })();
 JS
 ,
     'pipe-pressure-drop-calculator' => <<<'JS'
+// Shared by every calculator (build_calc_js.py puts it in front of each page's script).
+// AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
+// units is true, a "Results in: SI / US customary" switch that re-runs calc.
+// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
+var AVS=(function(){
+  var US={
+    power:{k:1.341022,u:'hp',si:'kW'},head:{k:1/0.3048,u:'ft',si:'m'},len:{k:1/0.3048,u:'ft',si:'m'},
+    kpa:{k:0.1450377,u:'psi',si:'kPa'},bar:{k:14.50377,u:'psi',si:'bar'},vel:{k:1/0.3048,u:'ft/s',si:'m/s'},
+    m3h:{k:4.402868,u:'US gpm',si:'m³/h'},m3:{k:264.1721,u:'US gal',si:'m³'},kg:{k:2.204623,u:'lb',si:'kg'},
+    dens:{k:0.06242796,u:'lb/ft³',si:'kg/m³'}
+  };
+  var sys={};
+  function n(x,d){
+    if(!isFinite(x))return '–';
+    if(d===undefined&&x===Math.round(x)&&Math.abs(x)<1e9){d=0;}
+    if(d===undefined){var a=Math.abs(x);d=a>=1000?0:(a>=100?1:(a>=1?2:(a>=0.01?4:6)));}
+    return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function css(){
+    if(document.getElementById('avs-css'))return;
+    var s=document.createElement('style');s.id='avs-css';
+    s.textContent='.avs{margin:18px 0 0;background:#0F1113;border:1px solid #2F343A;border-radius:10px;padding:12px 14px}'
+      +'.avs summary{cursor:pointer;font-weight:700;color:#C8F04A;font-size:15px}'
+      +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
+      +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
+      +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
+      +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
+      +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
+    document.head.appendChild(s);
+  }
+  function init(id,calc,units){
+    var root=document.getElementById(id);if(!root)return;css();
+    sys[id]='si';
+    try{var saved=localStorage.getItem('avs-sys');if(saved==='us'||saved==='si')sys[id]=saved;}catch(e){}
+    if(units){
+      var bar=document.createElement('div');bar.className='avs-sys';bar.setAttribute('role','group');bar.setAttribute('aria-label','Units for the results');
+      bar.innerHTML='Results in: <button type="button" data-s="si">SI / metric</button><button type="button" data-s="us">US customary</button>';
+      var out=root.querySelector('.out');root.insertBefore(bar,out||null);
+      var mark=function(){bar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-s')===sys[id]?'true':'false');});};
+      bar.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){sys[id]=b.getAttribute('data-s');try{localStorage.setItem('avs-sys',sys[id]);}catch(e){}mark();calc();});});
+      mark();
+    }
+    var d=document.createElement('details');d.className='avs';d.open=true;
+    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
+  }
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+  function steps(id,rows){
+    var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
+    var ol=d.querySelector('ol'),em=d.querySelector('.empty');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    em.hidden=rows.length>0;
+  }
+  function u(id,kind,x,d){
+    var k=US[kind];
+    if(sys[id]==='us'&&k)return n(x*k.k,d)+' '+k.u;
+    return n(x,d)+(k?' '+k.si:'');
+  }
+  function us(id){return sys[id]==='us';}
+  return {init:init,steps:steps,u:u,n:n,us:us};
+})();
 (function(){
   // core-start
   var G=9.80665;
@@ -248,9 +612,9 @@ JS
   function el(id){return document.getElementById(id);}
   function v(id){var x=parseFloat(el(id).value);return isFinite(x)?x:NaN;}
   function f(x,d){return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});}
-  function kp(id,x){el(id).textContent=f(x,1)+' kPa';el(id+'-s').textContent=f(x/100,3)+' bar';}
+  function kp(id,x){if(AVS.us('avc-dp')){el(id).textContent=f(x*0.1450377,2)+' psi';el(id+'-s').textContent=f(x,1)+' kPa';}else{el(id).textContent=f(x,1)+' kPa';el(id+'-s').textContent=f(x/100,3)+' bar';}}
   var outs=['pd-v','pd-re','pd-f','pd-hl','pd-dpf','pd-100','pd-dps','pd-tot'];
-  function blank(msg){outs.forEach(function(i){el(i).textContent='–';});['pd-tot','pd-dpf','pd-dps','pd-re'].forEach(function(i){el(i+'-s').textContent='';});el('pd-msg').textContent=msg;}
+  function blank(msg){outs.forEach(function(i){el(i).textContent='–';});['pd-tot','pd-dpf','pd-dps','pd-re'].forEach(function(i){el(i+'-s').textContent='';});el('pd-msg').textContent=msg;AVS.steps('avc-dp',[]);}
   function calc(e){
     if(e&&e.target&&e.target.id==='pd-size'&&el('pd-size').value){el('pd-d').value=el('pd-size').value;}
     if(e&&e.target&&e.target.id==='pd-d'){el('pd-size').value='';}
@@ -265,14 +629,28 @@ JS
     var o={rho:v('pd-rho'),mu:v('pd-mu')/1000,q:qs,d:v('pd-d')/1000,l:v('pd-l'),e:v('pd-e')/1000,k:v('pd-k'),dz:v('pd-z')};
     if(!(o.rho>0&&o.mu>0&&o.q>0&&o.d>0&&o.l>=0&&o.e>=0&&o.k>=0&&isFinite(o.dz))){blank('Fill in every field with a positive number (the height change can be negative).');return;}
     var r=dp(o);
-    el('pd-v').textContent=f(r.v,2)+' m/s';
+    var U=function(k,x,d){return AVS.u('avc-dp',k,x,d);}, N=AVS.n;
+    el('pd-v').textContent=U('vel',r.v,2);
     el('pd-re').textContent=f(r.re,0); el('pd-re-s').textContent=r.re<2300?'laminar':(r.re<4000?'transition':'turbulent');
     el('pd-f').textContent=f(r.f,4);
-    el('pd-hl').textContent=f(r.hl,2)+' m';
+    el('pd-hl').textContent=U('head',r.hl,2);
     kp('pd-dpf',r.dpf);
-    el('pd-100').textContent=isFinite(r.per100)?f(r.per100,1)+' kPa':'–';
+    el('pd-100').textContent=isFinite(r.per100)?(AVS.us('avc-dp')?f(r.per100*0.1450377*0.3048,3)+' psi per 100 ft':f(r.per100,1)+' kPa'):'–';
     kp('pd-dps',r.dps);
     kp('pd-tot',r.total);
+    var A=Math.PI*o.d*o.d/4, vh=r.v*r.v/(2*9.80665), st=[];
+    if(isW){st.push(['Water properties at '+N(t)+' °C (Kell, Vogel)','','density '+N(o.rho,1)+' kg/m³, viscosity '+N(o.mu*1000,3)+' mPa·s']);}
+    st.push(['Flow in m³/s',{m3h:N(q)+' m³/h ÷ 3,600',ls:N(q)+' L/s ÷ 1,000',gpm:N(q)+' US gpm × 0.0000630902'}[qu],N(qs,5)+' m³/s']);
+    st.push(['Pipe area  A = π d² ÷ 4','π × '+N(o.d,4)+'² ÷ 4',N(A,6)+' m²']);
+    st.push(['Velocity  v = Q ÷ A',N(qs,5)+' ÷ '+N(A,6),N(r.v,3)+' m/s ('+N(r.v/0.3048,2)+' ft/s)']);
+    st.push(['Reynolds number  Re = ρ v d ÷ μ',N(o.rho,1)+' × '+N(r.v,3)+' × '+N(o.d,4)+' ÷ '+N(o.mu,6),N(r.re,0)+(r.re<2300?' (laminar: f = 64 ÷ Re)':' (turbulent: Colebrook-White)')]);
+    st.push(['Friction factor f, relative roughness e/d = '+N(o.e/o.d,6),'',N(r.f,4)]);
+    st.push(['Straight-pipe loss  f × L/d × v²/2g',N(r.f,4)+' × '+N(o.l)+' ÷ '+N(o.d,4)+' × '+N(vh,4),N(r.hpipe,3)+' m']);
+    st.push(['Fittings loss  ΣK × v²/2g',N(o.k)+' × '+N(vh,4),N(r.hfit,3)+' m']);
+    st.push(['Friction pressure drop  ΔP = ρ g hL',N(o.rho,1)+' × 9.80665 × '+N(r.hl,3)+' ÷ 1,000',N(r.dpf,2)+' kPa = '+N(r.dpf/100,4)+' bar = '+N(r.dpf*0.1450377,2)+' psi']);
+    st.push(['Elevation change  ρ g Δz',N(o.rho,1)+' × 9.80665 × '+N(o.dz,2)+' ÷ 1,000',N(r.dps,2)+' kPa']);
+    st.push(['Total pressure drop',N(r.dpf,2)+' + '+N(r.dps,2),N(r.total,2)+' kPa = '+N(r.total/100,4)+' bar = '+N(r.total*0.1450377,2)+' psi']);
+    AVS.steps('avc-dp',st);
     var m=[];
     if(r.v>3){m.push('Velocity is above 3 m/s: expect noise and erosion in most liquid services; check the line size.');}
     else if(r.v<0.5){m.push('Velocity is below 0.5 m/s: solids may settle, and the line may be larger than it needs to be.');}
@@ -281,11 +659,75 @@ JS
     el('pd-msg').textContent=m.join(' ');
   }
   document.querySelectorAll('#avc-dp input,#avc-dp select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  AVS.init('avc-dp',calc,true);
   calc();
 })();
 JS
 ,
     'pressure-head-converter' => <<<'JS'
+// Shared by every calculator (build_calc_js.py puts it in front of each page's script).
+// AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
+// units is true, a "Results in: SI / US customary" switch that re-runs calc.
+// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
+var AVS=(function(){
+  var US={
+    power:{k:1.341022,u:'hp',si:'kW'},head:{k:1/0.3048,u:'ft',si:'m'},len:{k:1/0.3048,u:'ft',si:'m'},
+    kpa:{k:0.1450377,u:'psi',si:'kPa'},bar:{k:14.50377,u:'psi',si:'bar'},vel:{k:1/0.3048,u:'ft/s',si:'m/s'},
+    m3h:{k:4.402868,u:'US gpm',si:'m³/h'},m3:{k:264.1721,u:'US gal',si:'m³'},kg:{k:2.204623,u:'lb',si:'kg'},
+    dens:{k:0.06242796,u:'lb/ft³',si:'kg/m³'}
+  };
+  var sys={};
+  function n(x,d){
+    if(!isFinite(x))return '–';
+    if(d===undefined&&x===Math.round(x)&&Math.abs(x)<1e9){d=0;}
+    if(d===undefined){var a=Math.abs(x);d=a>=1000?0:(a>=100?1:(a>=1?2:(a>=0.01?4:6)));}
+    return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function css(){
+    if(document.getElementById('avs-css'))return;
+    var s=document.createElement('style');s.id='avs-css';
+    s.textContent='.avs{margin:18px 0 0;background:#0F1113;border:1px solid #2F343A;border-radius:10px;padding:12px 14px}'
+      +'.avs summary{cursor:pointer;font-weight:700;color:#C8F04A;font-size:15px}'
+      +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
+      +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
+      +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
+      +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
+      +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
+    document.head.appendChild(s);
+  }
+  function init(id,calc,units){
+    var root=document.getElementById(id);if(!root)return;css();
+    sys[id]='si';
+    try{var saved=localStorage.getItem('avs-sys');if(saved==='us'||saved==='si')sys[id]=saved;}catch(e){}
+    if(units){
+      var bar=document.createElement('div');bar.className='avs-sys';bar.setAttribute('role','group');bar.setAttribute('aria-label','Units for the results');
+      bar.innerHTML='Results in: <button type="button" data-s="si">SI / metric</button><button type="button" data-s="us">US customary</button>';
+      var out=root.querySelector('.out');root.insertBefore(bar,out||null);
+      var mark=function(){bar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-s')===sys[id]?'true':'false');});};
+      bar.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){sys[id]=b.getAttribute('data-s');try{localStorage.setItem('avs-sys',sys[id]);}catch(e){}mark();calc();});});
+      mark();
+    }
+    var d=document.createElement('details');d.className='avs';d.open=true;
+    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
+  }
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+  function steps(id,rows){
+    var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
+    var ol=d.querySelector('ol'),em=d.querySelector('.empty');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    em.hidden=rows.length>0;
+  }
+  function u(id,kind,x,d){
+    var k=US[kind];
+    if(sys[id]==='us'&&k)return n(x*k.k,d)+' '+k.u;
+    return n(x,d)+(k?' '+k.si:'');
+  }
+  function us(id){return sys[id]==='us';}
+  return {init:init,steps:steps,u:u,n:n,us:us};
+})();
 (function(){
   // core-start
   var G=9.80665;
@@ -308,19 +750,90 @@ JS
     el('ph-rho').readOnly=liq!=='own';
     var v=parseFloat(el('ph-v').value), rho=parseFloat(el('ph-rho').value);
     var ids=['ph-bar','ph-kpa','ph-mpa','ph-psi','ph-kgf','ph-atm','ph-mmhg','ph-m','ph-ft'];
-    if(!(isFinite(v)&&rho>0)){ids.forEach(function(i){el(i).textContent='–';});el('ph-msg').textContent='Type a value and a density above zero.';return;}
+    if(!(isFinite(v)&&rho>0)){ids.forEach(function(i){el(i).textContent='–';});el('ph-msg').textContent='Type a value and a density above zero.';AVS.steps('avc-ph',[]);return;}
     var r=conv({v:v,u:el('ph-u').value,rho:rho});
     el('ph-bar').textContent=f(r.bar)+' bar'; el('ph-kpa').textContent=f(r.kpa)+' kPa'; el('ph-mpa').textContent=f(r.mpa)+' MPa';
     el('ph-psi').textContent=f(r.psi)+' psi'; el('ph-kgf').textContent=f(r.kgfcm2)+' kgf/cm²'; el('ph-atm').textContent=f(r.atm)+' atm';
     el('ph-mmhg').textContent=f(r.mmhg)+' mmHg'; el('ph-m').textContent=f(r.m)+' m'; el('ph-ft').textContent=f(r.ft)+' ft';
+    var N=AVS.n, uu=el('ph-u').value, F={bar:'× 100,000',kpa:'× 1,000',mpa:'× 1,000,000',psi:'× 6,894.757',kgfcm2:'× 98,066.5',atm:'× 101,325',mmhg:'× 133.3224'};
+    var st=[['Convert to pascals (Pa)',uu==='m'?N(v)+' m × '+N(rho,1)+' × 9.80665':(uu==='ft'?N(v)+' ft × 0.3048 × '+N(rho,1)+' × 9.80665':N(v)+' '+uu+' '+F[uu]),N(r.pa)+' Pa'],
+      ['Head of this liquid  h = P ÷ (ρ g)',N(r.pa)+' ÷ ('+N(rho,1)+' × 9.80665)',N(r.m,4)+' m'],
+      ['Head in feet  h ÷ 0.3048',N(r.m,4)+' ÷ 0.3048',N(r.ft,4)+' ft'],
+      ['Every other unit = Pa ÷ size of the unit','1 bar = 100,000 Pa · 1 psi = 6,894.757 Pa · 1 kgf/cm² = 98,066.5 Pa · 1 atm = 101,325 Pa · 1 mmHg = 133.322 Pa',''],
+      ['Specific gravity  ρ ÷ 999.97',N(rho,1)+' ÷ 999.97',N(r.sg,4)]];
+    AVS.steps('avc-ph',st);
     el('ph-msg').textContent='Head is in metres or feet of a liquid with density '+f(rho)+' kg/m³ (specific gravity '+r.sg.toFixed(3)+'). A gauge pressure gives a gauge head; add the atmosphere for absolute.';
   }
   document.querySelectorAll('#avc-ph input,#avc-ph select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  AVS.init('avc-ph',calc,false);
   calc();
 })();
 JS
 ,
     'pump-power-calculator' => <<<'JS'
+// Shared by every calculator (build_calc_js.py puts it in front of each page's script).
+// AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
+// units is true, a "Results in: SI / US customary" switch that re-runs calc.
+// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
+var AVS=(function(){
+  var US={
+    power:{k:1.341022,u:'hp',si:'kW'},head:{k:1/0.3048,u:'ft',si:'m'},len:{k:1/0.3048,u:'ft',si:'m'},
+    kpa:{k:0.1450377,u:'psi',si:'kPa'},bar:{k:14.50377,u:'psi',si:'bar'},vel:{k:1/0.3048,u:'ft/s',si:'m/s'},
+    m3h:{k:4.402868,u:'US gpm',si:'m³/h'},m3:{k:264.1721,u:'US gal',si:'m³'},kg:{k:2.204623,u:'lb',si:'kg'},
+    dens:{k:0.06242796,u:'lb/ft³',si:'kg/m³'}
+  };
+  var sys={};
+  function n(x,d){
+    if(!isFinite(x))return '–';
+    if(d===undefined&&x===Math.round(x)&&Math.abs(x)<1e9){d=0;}
+    if(d===undefined){var a=Math.abs(x);d=a>=1000?0:(a>=100?1:(a>=1?2:(a>=0.01?4:6)));}
+    return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function css(){
+    if(document.getElementById('avs-css'))return;
+    var s=document.createElement('style');s.id='avs-css';
+    s.textContent='.avs{margin:18px 0 0;background:#0F1113;border:1px solid #2F343A;border-radius:10px;padding:12px 14px}'
+      +'.avs summary{cursor:pointer;font-weight:700;color:#C8F04A;font-size:15px}'
+      +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
+      +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
+      +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
+      +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
+      +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
+    document.head.appendChild(s);
+  }
+  function init(id,calc,units){
+    var root=document.getElementById(id);if(!root)return;css();
+    sys[id]='si';
+    try{var saved=localStorage.getItem('avs-sys');if(saved==='us'||saved==='si')sys[id]=saved;}catch(e){}
+    if(units){
+      var bar=document.createElement('div');bar.className='avs-sys';bar.setAttribute('role','group');bar.setAttribute('aria-label','Units for the results');
+      bar.innerHTML='Results in: <button type="button" data-s="si">SI / metric</button><button type="button" data-s="us">US customary</button>';
+      var out=root.querySelector('.out');root.insertBefore(bar,out||null);
+      var mark=function(){bar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-s')===sys[id]?'true':'false');});};
+      bar.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){sys[id]=b.getAttribute('data-s');try{localStorage.setItem('avs-sys',sys[id]);}catch(e){}mark();calc();});});
+      mark();
+    }
+    var d=document.createElement('details');d.className='avs';d.open=true;
+    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
+  }
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+  function steps(id,rows){
+    var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
+    var ol=d.querySelector('ol'),em=d.querySelector('.empty');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    em.hidden=rows.length>0;
+  }
+  function u(id,kind,x,d){
+    var k=US[kind];
+    if(sys[id]==='us'&&k)return n(x*k.k,d)+' '+k.u;
+    return n(x,d)+(k?' '+k.si:'');
+  }
+  function us(id){return sys[id]==='us';}
+  return {init:init,steps:steps,u:u,n:n,us:us};
+})();
 (function(){
   var IEC=[0.37,0.55,0.75,1.1,1.5,2.2,3,4,5.5,7.5,11,15,18.5,22,30,37,45,55,75,90,110,132,160,200,250,315,355,400,450,500,560,630,710,800,900,1000];
   function v(id){var x=parseFloat(document.getElementById(id).value);return isFinite(x)?x:NaN;}
@@ -329,27 +842,104 @@ JS
     var q=v('pp-q'),h=v('pp-h'),rho=v('pp-rho'),ep=v('pp-ep')/100,em=v('pp-em')/100,hr=v('pp-hr'),c=v('pp-c');
     var qu=document.getElementById('pp-qu').value,hu=document.getElementById('pp-hu').value,mg=document.getElementById('pp-mg').value;
     var ids=['pp-ph','pp-ps','pp-pe','pp-m','pp-en','pp-co'];
-    if(!(q>0&&h>0&&rho>0&&ep>0&&ep<=1&&em>0&&em<=1)){ids.forEach(function(i){document.getElementById(i).textContent='–';});return;}
+    if(!(q>0&&h>0&&rho>0&&ep>0&&ep<=1&&em>0&&em<=1)){ids.forEach(function(i){document.getElementById(i).textContent='–';});AVS.steps('avc-pump',[]);return;}
     var qs=qu==='m3h'?q/3600:(qu==='ls'?q/1000:q*6.30902e-5);
     var hm=hu==='m'?h:h*0.3048;
     var ph=rho*9.80665*qs*hm/1000, ps=ph/ep, pe=ps/em;
     var m=mg==='api'?(ps<=22?0.25:(ps<=55?0.15:0.10)):parseFloat(mg)/100;
     var need=ps*(1+m), motor=null;
     for(var i=0;i<IEC.length;i++){if(IEC[i]>=need-1e-9){motor=IEC[i];break;}}
-    document.getElementById('pp-ph').textContent=f(ph,2)+' kW';
-    document.getElementById('pp-ps').textContent=f(ps,2)+' kW';
-    document.getElementById('pp-pe').textContent=f(pe,2)+' kW';
-    document.getElementById('pp-m').textContent=motor?(f(motor,motor<10?2:0).replace(/\.00$/,'')+' kW'):'over 1,000 kW';
+    var U=function(k,x,d){return AVS.u('avc-pump',k,x,d);}, N=AVS.n;
+    document.getElementById('pp-ph').textContent=U('power',ph,2);
+    document.getElementById('pp-ps').textContent=U('power',ps,2);
+    document.getElementById('pp-pe').textContent=U('power',pe,2);
+    var mtxt=motor?(f(motor,motor<10?2:0).replace(/\.00$/,'')+' kW'):'over 1,000 kW';
+    document.getElementById('pp-m').textContent=motor&&AVS.us('avc-pump')?mtxt+' ('+N(motor*1.341022,1)+' hp)':mtxt;
     var en=pe*(hr>0?hr:0);
     document.getElementById('pp-en').textContent=f(en,0)+' kWh';
     document.getElementById('pp-co').textContent=c>=0?f(en*c,0):'–';
+    var qtxt={m3h:N(q)+' m³/h ÷ 3,600',ls:N(q)+' L/s ÷ 1,000',gpm:N(q)+' US gpm × 0.0000630902'}[qu];
+    var st=[['Convert the flow to m³/s',qtxt,N(qs,5)+' m³/s']];
+    if(hu==='ft'){st.push(['Convert the head to metres',N(h)+' ft × 0.3048',N(hm,2)+' m']);}
+    st.push(['Hydraulic power  Ph = ρ × g × Q × H',N(rho,1)+' × 9.80665 × '+N(qs,5)+' × '+N(hm,2)+' ÷ 1,000',N(ph,2)+' kW'+(AVS.us('avc-pump')?' ('+N(ph*1.341022,2)+' hp)':'')]);
+    st.push(['Shaft power  Ps = Ph ÷ pump efficiency',N(ph,2)+' ÷ '+N(ep,2),N(ps,2)+' kW']);
+    st.push(['Electrical input  Pe = Ps ÷ motor efficiency',N(ps,2)+' ÷ '+N(em,2),N(pe,2)+' kW']);
+    st.push(['Motor margin'+(mg==='api'?' (API 610 style: '+(ps<=22?'25% up to 22 kW':(ps<=55?'15% from 22 to 55 kW':'10% above 55 kW'))+')':''),N(ps,2)+' × (1 + '+N(m,2)+')',N(need,2)+' kW → next IEC size: '+mtxt]);
+    if(hr>0){st.push(['Energy per year',N(pe,2)+' kW × '+N(hr,0)+' h',N(en,0)+' kWh']);}
+    if(hr>0&&c>=0){st.push(['Energy cost per year',N(en,0)+' kWh × '+N(c,3)+' per kWh',N(en*c,0)]);}
+    st.push(['1 kW = 1.341 hp · 1 m³/h = 4.403 US gpm · 1 m = 3.281 ft','','']);
+    AVS.steps('avc-pump',st);
   }
   document.querySelectorAll('#avc-pump input,#avc-pump select').forEach(function(e){e.addEventListener('input',calc);e.addEventListener('change',calc);});
+  AVS.init('avc-pump',calc,true);
   calc();
 })();
 JS
 ,
     'ro-recovery-calculator' => <<<'JS'
+// Shared by every calculator (build_calc_js.py puts it in front of each page's script).
+// AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
+// units is true, a "Results in: SI / US customary" switch that re-runs calc.
+// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
+var AVS=(function(){
+  var US={
+    power:{k:1.341022,u:'hp',si:'kW'},head:{k:1/0.3048,u:'ft',si:'m'},len:{k:1/0.3048,u:'ft',si:'m'},
+    kpa:{k:0.1450377,u:'psi',si:'kPa'},bar:{k:14.50377,u:'psi',si:'bar'},vel:{k:1/0.3048,u:'ft/s',si:'m/s'},
+    m3h:{k:4.402868,u:'US gpm',si:'m³/h'},m3:{k:264.1721,u:'US gal',si:'m³'},kg:{k:2.204623,u:'lb',si:'kg'},
+    dens:{k:0.06242796,u:'lb/ft³',si:'kg/m³'}
+  };
+  var sys={};
+  function n(x,d){
+    if(!isFinite(x))return '–';
+    if(d===undefined&&x===Math.round(x)&&Math.abs(x)<1e9){d=0;}
+    if(d===undefined){var a=Math.abs(x);d=a>=1000?0:(a>=100?1:(a>=1?2:(a>=0.01?4:6)));}
+    return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function css(){
+    if(document.getElementById('avs-css'))return;
+    var s=document.createElement('style');s.id='avs-css';
+    s.textContent='.avs{margin:18px 0 0;background:#0F1113;border:1px solid #2F343A;border-radius:10px;padding:12px 14px}'
+      +'.avs summary{cursor:pointer;font-weight:700;color:#C8F04A;font-size:15px}'
+      +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
+      +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
+      +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
+      +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
+      +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
+    document.head.appendChild(s);
+  }
+  function init(id,calc,units){
+    var root=document.getElementById(id);if(!root)return;css();
+    sys[id]='si';
+    try{var saved=localStorage.getItem('avs-sys');if(saved==='us'||saved==='si')sys[id]=saved;}catch(e){}
+    if(units){
+      var bar=document.createElement('div');bar.className='avs-sys';bar.setAttribute('role','group');bar.setAttribute('aria-label','Units for the results');
+      bar.innerHTML='Results in: <button type="button" data-s="si">SI / metric</button><button type="button" data-s="us">US customary</button>';
+      var out=root.querySelector('.out');root.insertBefore(bar,out||null);
+      var mark=function(){bar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-s')===sys[id]?'true':'false');});};
+      bar.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){sys[id]=b.getAttribute('data-s');try{localStorage.setItem('avs-sys',sys[id]);}catch(e){}mark();calc();});});
+      mark();
+    }
+    var d=document.createElement('details');d.className='avs';d.open=true;
+    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
+  }
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+  function steps(id,rows){
+    var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
+    var ol=d.querySelector('ol'),em=d.querySelector('.empty');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    em.hidden=rows.length>0;
+  }
+  function u(id,kind,x,d){
+    var k=US[kind];
+    if(sys[id]==='us'&&k)return n(x*k.k,d)+' '+k.u;
+    return n(x,d)+(k?' '+k.si:'');
+  }
+  function us(id){return sys[id]==='us';}
+  return {init:init,steps:steps,u:u,n:n,us:us};
+})();
 (function(){
   // core-start
   // o: qf (feed flow), r (recovery, 0–1), cf (feed TDS mg/L), sr (salt rejection, 0–1)
@@ -368,7 +958,7 @@ JS
   function calc(){
     var basis=el('ro-b').value, q=v('ro-q'), r=v('ro-r')/100, cf=v('ro-tds'), sr=v('ro-sr')/100;
     var unit=' '+el('ro-qu').options[el('ro-qu').selectedIndex].text;
-    if(!(q>0&&r>0&&r<1&&cf>0&&sr>0&&sr<1)){outs.forEach(function(i){el(i).textContent='–';});el('ro-msg').textContent='Fill in the flow, a recovery between 0 and 100%, the feed TDS and a rejection between 0 and 100%.';return;}
+    if(!(q>0&&r>0&&r<1&&cf>0&&sr>0&&sr<1)){outs.forEach(function(i){el(i).textContent='–';});el('ro-msg').textContent='Fill in the flow, a recovery between 0 and 100%, the feed TDS and a rejection between 0 and 100%.';AVS.steps('avc-ro',[]);return;}
     var qf=basis==='feed'?q:q/r, x=ro({qf:qf,r:r,cf:cf,sr:sr});
     el('ro-qf').textContent=f(qf,2)+unit;
     el('ro-qp').textContent=f(x.qp,2)+unit;
@@ -376,7 +966,17 @@ JS
     el('ro-cp').textContent=f(x.cp,x.cp<100?1:0)+' mg/L';
     el('ro-cc').textContent=f(x.cc,0)+' mg/L';
     el('ro-cfc').textContent=f(x.cfc,2)+'×';
-    el('ro-pi').textContent='about '+f(x.pic,1)+' bar';
+    el('ro-pi').textContent='about '+AVS.u('avc-ro','bar',x.pic,1);
+    var N=AVS.n, st=[];
+    if(basis!=='feed'){st.push(['Feed flow  Qf = Qp ÷ recovery',N(q)+unit+' ÷ '+N(r,3),N(qf,3)+unit]);}
+    st.push(['Permeate  Qp = Qf × recovery',N(qf,3)+' × '+N(r,3),N(x.qp,3)+unit]);
+    st.push(['Concentrate  Qc = Qf − Qp',N(qf,3)+' − '+N(x.qp,3),N(x.qc,3)+unit]);
+    st.push(['Average feed-side TDS  Cf × ln(1 ÷ (1 − R)) ÷ R',N(cf)+' × ln(1 ÷ '+N(1-r,3)+') ÷ '+N(r,3),N(x.avg,0)+' mg/L']);
+    st.push(['Permeate TDS  (1 − rejection) × average',N(1-sr,4)+' × '+N(x.avg,0),N(x.cp,1)+' mg/L']);
+    st.push(['Concentrate TDS by mass balance  (Qf Cf − Qp Cp) ÷ Qc','('+N(qf,3)+' × '+N(cf)+' − '+N(x.qp,3)+' × '+N(x.cp,1)+') ÷ '+N(x.qc,3),N(x.cc,0)+' mg/L']);
+    st.push(['Concentration factor  Cc ÷ Cf',N(x.cc,0)+' ÷ '+N(cf),N(x.cfc,2)+'×']);
+    st.push(['Osmotic pressure (rule of thumb ≈ 0.0007 bar per mg/L)','0.0007 × '+N(x.cc,0),N(x.pic,1)+' bar = '+N(x.pic*14.50377,0)+' psi']);
+    AVS.steps('avc-ro',st);
     var m=[];
     if(r>0.85){m.push('Recovery above about 85% usually needs a second pass on the concentrate or very careful scaling control.');}
     if(x.cfc>=4){m.push('The concentrate is four or more times the feed: check calcium carbonate, calcium sulfate and silica scaling with the membrane maker’s software.');}
@@ -384,11 +984,75 @@ JS
     el('ro-msg').textContent=m.join(' ');
   }
   document.querySelectorAll('#avc-ro input,#avc-ro select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  AVS.init('avc-ro',calc,true);
   calc();
 })();
 JS
 ,
     'tank-volume-calculator' => <<<'JS'
+// Shared by every calculator (build_calc_js.py puts it in front of each page's script).
+// AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
+// units is true, a "Results in: SI / US customary" switch that re-runs calc.
+// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
+var AVS=(function(){
+  var US={
+    power:{k:1.341022,u:'hp',si:'kW'},head:{k:1/0.3048,u:'ft',si:'m'},len:{k:1/0.3048,u:'ft',si:'m'},
+    kpa:{k:0.1450377,u:'psi',si:'kPa'},bar:{k:14.50377,u:'psi',si:'bar'},vel:{k:1/0.3048,u:'ft/s',si:'m/s'},
+    m3h:{k:4.402868,u:'US gpm',si:'m³/h'},m3:{k:264.1721,u:'US gal',si:'m³'},kg:{k:2.204623,u:'lb',si:'kg'},
+    dens:{k:0.06242796,u:'lb/ft³',si:'kg/m³'}
+  };
+  var sys={};
+  function n(x,d){
+    if(!isFinite(x))return '–';
+    if(d===undefined&&x===Math.round(x)&&Math.abs(x)<1e9){d=0;}
+    if(d===undefined){var a=Math.abs(x);d=a>=1000?0:(a>=100?1:(a>=1?2:(a>=0.01?4:6)));}
+    return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function css(){
+    if(document.getElementById('avs-css'))return;
+    var s=document.createElement('style');s.id='avs-css';
+    s.textContent='.avs{margin:18px 0 0;background:#0F1113;border:1px solid #2F343A;border-radius:10px;padding:12px 14px}'
+      +'.avs summary{cursor:pointer;font-weight:700;color:#C8F04A;font-size:15px}'
+      +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
+      +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
+      +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
+      +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
+      +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
+    document.head.appendChild(s);
+  }
+  function init(id,calc,units){
+    var root=document.getElementById(id);if(!root)return;css();
+    sys[id]='si';
+    try{var saved=localStorage.getItem('avs-sys');if(saved==='us'||saved==='si')sys[id]=saved;}catch(e){}
+    if(units){
+      var bar=document.createElement('div');bar.className='avs-sys';bar.setAttribute('role','group');bar.setAttribute('aria-label','Units for the results');
+      bar.innerHTML='Results in: <button type="button" data-s="si">SI / metric</button><button type="button" data-s="us">US customary</button>';
+      var out=root.querySelector('.out');root.insertBefore(bar,out||null);
+      var mark=function(){bar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-s')===sys[id]?'true':'false');});};
+      bar.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){sys[id]=b.getAttribute('data-s');try{localStorage.setItem('avs-sys',sys[id]);}catch(e){}mark();calc();});});
+      mark();
+    }
+    var d=document.createElement('details');d.className='avs';d.open=true;
+    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
+  }
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+  function steps(id,rows){
+    var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
+    var ol=d.querySelector('ol'),em=d.querySelector('.empty');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    em.hidden=rows.length>0;
+  }
+  function u(id,kind,x,d){
+    var k=US[kind];
+    if(sys[id]==='us'&&k)return n(x*k.k,d)+' '+k.u;
+    return n(x,d)+(k?' '+k.si:'');
+  }
+  function us(id){return sys[id]==='us';}
+  return {init:init,steps:steps,u:u,n:n,us:us};
+})();
 (function(){
   // core-start
   // o: shape (vcyl, hcyl, rect), d (diameter or width), l (length; height for vcyl), w (depth of rect), h (liquid level), all in metres
@@ -412,18 +1076,90 @@ JS
     el('tv-ll').textContent=s==='vcyl'?'Height':'Length';
     el('tv-fw').style.display=s==='rect'?'':'none';
     var o={shape:s,d:parseFloat(el('tv-d').value)*k,l:parseFloat(el('tv-l').value)*k,w:parseFloat(el('tv-w').value)*k,h:parseFloat(el('tv-h').value)*k};
-    if(!(o.d>0&&o.l>0&&(s!=='rect'||o.w>0)&&o.h>=0)){['tv-tot','tv-liq','tv-pct','tv-free'].forEach(function(i){el(i).textContent='–';});el('tv-msg').textContent='Fill in every size with a number above zero.';return;}
+    if(!(o.d>0&&o.l>0&&(s!=='rect'||o.w>0)&&o.h>=0)){['tv-tot','tv-liq','tv-pct','tv-free'].forEach(function(i){el(i).textContent='–';});el('tv-msg').textContent='Fill in every size with a number above zero.';AVS.steps('avc-tv',[]);return;}
     var r=tank(o);
     el('tv-tot').textContent=vol(r.total); el('tv-liq').textContent=vol(r.liquid);
     el('tv-pct').textContent=f(r.pct,1)+'%'; el('tv-free').textContent=vol(r.total-r.liquid);
+    var N=AVS.n, uu=el('tv-u').value, st=[];
+    if(uu!=='m'){st.push(['Sizes in metres (× '+N(k,4)+' per '+uu+')','',(s==='rect'?'width '+N(o.d,4)+' m, length '+N(o.l,4)+' m, depth '+N(o.w,4)+' m':'diameter '+N(o.d,4)+' m, '+(s==='vcyl'?'height ':'length ')+N(o.l,4)+' m')+', level '+N(o.h,4)+' m']);}
+    if(s==='vcyl'){var A=Math.PI*o.d*o.d/4;st.push(['Floor area  π d² ÷ 4','π × '+N(o.d,4)+'² ÷ 4',N(A,4)+' m²']);st.push(['Total volume  area × height',N(A,4)+' × '+N(o.l,4),N(r.total,4)+' m³']);st.push(['Liquid volume  area × level',N(A,4)+' × '+N(Math.min(o.h,o.l),4),N(r.liquid,4)+' m³']);}
+    else if(s==='hcyl'){var R=o.d/2;st.push(['Total volume  π r² × length','π × '+N(R,4)+'² × '+N(o.l,4),N(r.total,4)+' m³']);st.push(['Wetted end area  r² acos((r − h)/r) − (r − h) √(2rh − h²)','r = '+N(R,4)+' m, h = '+N(Math.min(o.h,o.d),4)+' m',N(r.liquid/o.l,4)+' m²']);st.push(['Liquid volume  wetted area × length',N(r.liquid/o.l,4)+' × '+N(o.l,4),N(r.liquid,4)+' m³']);}
+    else{st.push(['Total volume  width × length × depth',N(o.d,4)+' × '+N(o.l,4)+' × '+N(o.w,4),N(r.total,4)+' m³']);st.push(['Liquid volume  width × length × level',N(o.d,4)+' × '+N(o.l,4)+' × '+N(Math.min(o.h,o.w),4),N(r.liquid,4)+' m³']);}
+    st.push(['Fill level  liquid ÷ total',N(r.liquid,4)+' ÷ '+N(r.total,4),N(r.pct,1)+'%']);
+    st.push(['Units  1 m³ = 1,000 L = 264.172 US gal = 219.969 imperial gal','',N(r.liquid*1000,0)+' L = '+N(r.liquid*264.172052,0)+' US gal = '+N(r.liquid*219.969,0)+' imp gal']);
+    AVS.steps('avc-tv',st);
     el('tv-msg').textContent=r.over?'The level is above the top of the tank, so the tank is counted as full.':'Flat ends assumed. Dished or cone heads add volume; see the notes below.';
   }
   document.querySelectorAll('#avc-tv input,#avc-tv select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  AVS.init('avc-tv',calc,false);
   calc();
 })();
 JS
 ,
     'valve-cv-calculator' => <<<'JS'
+// Shared by every calculator (build_calc_js.py puts it in front of each page's script).
+// AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
+// units is true, a "Results in: SI / US customary" switch that re-runs calc.
+// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
+var AVS=(function(){
+  var US={
+    power:{k:1.341022,u:'hp',si:'kW'},head:{k:1/0.3048,u:'ft',si:'m'},len:{k:1/0.3048,u:'ft',si:'m'},
+    kpa:{k:0.1450377,u:'psi',si:'kPa'},bar:{k:14.50377,u:'psi',si:'bar'},vel:{k:1/0.3048,u:'ft/s',si:'m/s'},
+    m3h:{k:4.402868,u:'US gpm',si:'m³/h'},m3:{k:264.1721,u:'US gal',si:'m³'},kg:{k:2.204623,u:'lb',si:'kg'},
+    dens:{k:0.06242796,u:'lb/ft³',si:'kg/m³'}
+  };
+  var sys={};
+  function n(x,d){
+    if(!isFinite(x))return '–';
+    if(d===undefined&&x===Math.round(x)&&Math.abs(x)<1e9){d=0;}
+    if(d===undefined){var a=Math.abs(x);d=a>=1000?0:(a>=100?1:(a>=1?2:(a>=0.01?4:6)));}
+    return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function css(){
+    if(document.getElementById('avs-css'))return;
+    var s=document.createElement('style');s.id='avs-css';
+    s.textContent='.avs{margin:18px 0 0;background:#0F1113;border:1px solid #2F343A;border-radius:10px;padding:12px 14px}'
+      +'.avs summary{cursor:pointer;font-weight:700;color:#C8F04A;font-size:15px}'
+      +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
+      +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
+      +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
+      +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
+      +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
+    document.head.appendChild(s);
+  }
+  function init(id,calc,units){
+    var root=document.getElementById(id);if(!root)return;css();
+    sys[id]='si';
+    try{var saved=localStorage.getItem('avs-sys');if(saved==='us'||saved==='si')sys[id]=saved;}catch(e){}
+    if(units){
+      var bar=document.createElement('div');bar.className='avs-sys';bar.setAttribute('role','group');bar.setAttribute('aria-label','Units for the results');
+      bar.innerHTML='Results in: <button type="button" data-s="si">SI / metric</button><button type="button" data-s="us">US customary</button>';
+      var out=root.querySelector('.out');root.insertBefore(bar,out||null);
+      var mark=function(){bar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-s')===sys[id]?'true':'false');});};
+      bar.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){sys[id]=b.getAttribute('data-s');try{localStorage.setItem('avs-sys',sys[id]);}catch(e){}mark();calc();});});
+      mark();
+    }
+    var d=document.createElement('details');d.className='avs';d.open=true;
+    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
+  }
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+  function steps(id,rows){
+    var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
+    var ol=d.querySelector('ol'),em=d.querySelector('.empty');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    em.hidden=rows.length>0;
+  }
+  function u(id,kind,x,d){
+    var k=US[kind];
+    if(sys[id]==='us'&&k)return n(x*k.k,d)+' '+k.u;
+    return n(x,d)+(k?' '+k.si:'');
+  }
+  function us(id){return sys[id]==='us';}
+  return {init:init,steps:steps,u:u,n:n,us:us};
+})();
 (function(){
   // core-start
   // Water at t °C: vapour pressure (bar abs, IAPWS-IF97 region 4) and density (kg/m³, Kell 1975, 0–150 °C).
@@ -450,7 +1186,7 @@ JS
   function v(id){var x=parseFloat(el(id).value);return isFinite(x)?x:NaN;}
   function f(x,d){return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});}
   var outs=['cv-cv','cv-kv','cv-dp','cv-max','cv-st','cv-use'];
-  function blank(msg){outs.forEach(function(i){el(i).textContent='–';});el('cv-msg').textContent=msg;}
+  function blank(msg){outs.forEach(function(i){el(i).textContent='–';});el('cv-msg').textContent=msg;AVS.steps('avc-cv',[]);}
   function bara(x,u){return u==='barg'?x+1.01325:(u==='bara'?x:(u==='kpa'?x/100:(u==='psig'?x*0.0689476+1.01325:x*0.0689476)));}
   function calc(){
     var isW=el('cv-liq').value==='water', t=v('cv-t');
@@ -469,8 +1205,22 @@ JS
     var r=size(o);
     el('cv-cv').textContent=f(r.cv,1);
     el('cv-kv').textContent=f(r.kv,1);
-    el('cv-dp').textContent=f(r.dp,2)+' bar';
-    el('cv-max').textContent=f(r.dpmax,2)+' bar';
+    var U=function(k,x,d){return AVS.u('avc-cv',k,x,d);}, N=AVS.n;
+    el('cv-dp').textContent=U('bar',r.dp,2);
+    el('cv-max').textContent=U('bar',r.dpmax,2);
+    var st=[];
+    if(isW){st.push(['Water properties at '+N(t)+' °C','','density '+N(o.rho,1)+' kg/m³, vapour pressure '+N(o.pv,4)+' bar abs, critical pressure 220.64 bar abs']);}
+    if(qu!=='m3h'){st.push(['Flow in m³/h',qu==='ls'?N(q)+' L/s × 3.6':N(q)+' US gpm × 0.2271247',N(qm,3)+' m³/h']);}
+    if(u!=='bara'){st.push(['Pressures in bar abs ('+u+')','','P1 = '+N(o.p1,4)+', P2 = '+N(o.p2,4)+' bar abs']);}
+    st.push(['Pressure drop  ΔP = P1 − P2',N(o.p1,4)+' − '+N(o.p2,4),N(r.dp,3)+' bar']);
+    st.push(['Specific gravity  SG = ρ ÷ 999.1',N(o.rho,1)+' ÷ 999.1',N(r.sg,4)]);
+    st.push(['Liquid critical pressure ratio  FF = 0.96 − 0.28 √(pv ÷ pc)','0.96 − 0.28 × √('+N(o.pv,4)+' ÷ '+N(o.pc,2)+')',N(r.ff,4)]);
+    st.push(['Choked pressure drop  ΔPmax = FL² (P1 − FF pv)',N(o.fl,2)+'² × ('+N(o.p1,4)+' − '+N(r.ff,4)+' × '+N(o.pv,4)+')',N(r.dpmax,3)+' bar']);
+    st.push(['Sizing pressure drop = smaller of ΔP and ΔPmax','',N(Math.min(r.dp,r.dpmax),3)+' bar'+(r.choked?' (choked)':'')]);
+    st.push(['Kv = Q √(SG ÷ ΔP)  (IEC 60534-2-1, Fp = 1)',N(qm,3)+' × √('+N(r.sg,4)+' ÷ '+N(Math.min(r.dp,r.dpmax),3)+')',N(r.kv,2)]);
+    st.push(['Cv = 1.156 × Kv','1.156 × '+N(r.kv,2),N(r.cv,2)]);
+    if(isFinite(r.use)){st.push(['Share of the rated Cv',N(r.cv,2)+' ÷ '+N(o.rated,1),N(r.use*100,0)+'%']);}
+    AVS.steps('avc-cv',st);
     el('cv-st').textContent=r.flashing?'Flashing':(r.choked?'Choked':'Not choked');
     el('cv-use').textContent=isFinite(r.use)?f(r.use*100,0)+'%':'–';
     var m=[];
@@ -485,6 +1235,7 @@ JS
     el('cv-msg').textContent=m.join(' ');
   }
   document.querySelectorAll('#avc-cv input,#avc-cv select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  AVS.init('avc-cv',calc,true);
   calc();
 })();
 JS
