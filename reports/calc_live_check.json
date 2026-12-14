@@ -1,0 +1,140 @@
+{
+ "at": "2026-12-14T21:36:09Z",
+ "pages": {
+  "pump-power-calculator": {
+   "status": 200,
+   "steps": 9,
+   "with_basis": 9,
+   "other_refs": 0,
+   "related": true,
+   "scroll_w": 390,
+   "cost_usd": "$16,704 (≈ ₹15.4 lakh)",
+   "hint": "≈ ₹9.22 per kWh · 1 USD = ₹92.19, live ECB reference rate (2026-12-14)",
+   "price_inr": "9.22",
+   "cost_inr": "₹15.4 lakh (≈ $16,706)",
+   "errors": [],
+   "ok": true
+  },
+  "npsh-calculator": {
+   "status": 200,
+   "steps": 12,
+   "with_basis": 12,
+   "other_refs": 0,
+   "related": true,
+   "scroll_w": 390,
+   "errors": [],
+   "ok": true
+  },
+  "pipe-pressure-drop-calculator": {
+   "status": 200,
+   "steps": 11,
+   "with_basis": 11,
+   "other_refs": 0,
+   "related": true,
+   "scroll_w": 390,
+   "errors": [],
+   "ok": true
+  },
+  "valve-cv-calculator": {
+   "status": 200,
+   "steps": 10,
+   "with_basis": 10,
+   "other_refs": 0,
+   "related": true,
+   "scroll_w": 390,
+   "errors": [],
+   "ok": true
+  },
+  "pump-affinity-laws-calculator": {
+   "status": 200,
+   "steps": 5,
+   "with_basis": 5,
+   "other_refs": 0,
+   "related": true,
+   "scroll_w": 390,
+   "errors": [],
+   "ok": true
+  },
+  "ro-recovery-calculator": {
+   "status": 200,
+   "steps": 7,
+   "with_basis": 7,
+   "other_refs": 0,
+   "related": true,
+   "scroll_w": 390,
+   "errors": [],
+   "ok": true
+  },
+  "hydrogen-storage-calculator": {
+   "status": 200,
+   "steps": 9,
+   "with_basis": 9,
+   "other_refs": 0,
+   "related": true,
+   "scroll_w": 390,
+   "errors": [],
+   "ok": true
+  },
+  "hydrogen-unit-converter": {
+   "status": 200,
+   "steps": 9,
+   "with_basis": 9,
+   "other_refs": 0,
+   "related": true,
+   "scroll_w": 390,
+   "errors": [],
+   "ok": true
+  },
+  "pressure-head-converter": {
+   "status": 200,
+   "steps": 5,
+   "with_basis": 5,
+   "other_refs": 0,
+   "related": true,
+   "scroll_w": 390,
+   "errors": [],
+   "ok": true
+  },
+  "tank-volume-calculator": {
+   "status": 200,
+   "steps": 5,
+   "with_basis": 5,
+   "other_refs": 0,
+   "related": true,
+   "scroll_w": 390,
+   "errors": [],
+   "ok": true
+  },
+  "lcoh-calculator": {
+   "status": 200,
+   "steps": 0,
+   "with_basis": 0,
+   "other_refs": 4,
+   "related": true,
+   "scroll_w": 390,
+   "errors": [],
+   "ok": true
+  },
+  "water-consumption-treatment-calculator": {
+   "status": 200,
+   "steps": 0,
+   "with_basis": 0,
+   "other_refs": 5,
+   "related": true,
+   "scroll_w": 390,
+   "errors": [],
+   "ok": true
+  },
+  "electrolyzer-calculator": {
+   "status": 200,
+   "steps": 0,
+   "with_basis": 0,
+   "other_refs": 6,
+   "related": true,
+   "scroll_w": 390,
+   "errors": [],
+   "ok": true
+  }
+ },
+ "failed": []
+}
