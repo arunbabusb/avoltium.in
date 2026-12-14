@@ -1,5 +1,19 @@
 // slug: valve-cv-calculator
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Water properties at", "Water density from Kell (1975); vapour pressure from IAPWS-IF97; critical pressure 22.064 MPa (IAPWS)."],
+    ["Flow in m³/h", "Unit factors from NIST SP 811: 1 L/s = 3.6 m³/h, 1 US gpm = 0.2271247 m³/h."],
+    ["Pressures in bar abs", "Unit factors from NIST SP 811; gauge pressure + 1.01325 bar = absolute."],
+    ["Pressure drop", "Differential pressure across the valve, ΔP = P1 − P2 (IEC 60534-2-1)."],
+    ["Specific gravity", "Relative density ρ1 ÷ ρ0, with ρ0 the density of water at 15 °C (IEC 60534-2-1)."],
+    ["Liquid critical pressure ratio", "FF = 0.96 − 0.28 √(pv ÷ pc), IEC 60534-2-1."],
+    ["Choked pressure drop", "Choked-flow limit ΔPmax = FL² (P1 − FF pv), IEC 60534-2-1. FL comes from the valve data sheet."],
+    ["Sizing pressure drop", "Beyond ΔPmax the flow is choked: more pressure drop gives no more flow (IEC 60534-2-1)."],
+    ["Kv = Q", "Turbulent, non-choked liquid flow, IEC 60534-2-1 (also ANSI/ISA-75.01.01): N1 = 1 for m³/h and bar, Fp = 1 for a valve the same size as the pipe."],
+    ["Cv = 1.156", "Cv = 1.156 × Kv (IEC 60534-1)."],
+    ["Share of the rated Cv", "Required Cv ÷ the valve’s rated Cv at full travel, from its data sheet."]
+  ];
   // core-start
   // Water at t °C: vapour pressure (bar abs, IAPWS-IF97 region 4) and density (kg/m³, Kell 1975, 0–150 °C).
   function water(t){
@@ -59,7 +73,7 @@
     st.push(['Kv = Q √(SG ÷ ΔP)  (IEC 60534-2-1, Fp = 1)',N(qm,3)+' × √('+N(r.sg,4)+' ÷ '+N(Math.min(r.dp,r.dpmax),3)+')',N(r.kv,2)]);
     st.push(['Cv = 1.156 × Kv','1.156 × '+N(r.kv,2),N(r.cv,2)]);
     if(isFinite(r.use)){st.push(['Share of the rated Cv',N(r.cv,2)+' ÷ '+N(o.rated,1),N(r.use*100,0)+'%']);}
-    AVS.steps('avc-cv',st);
+    AVS.steps('avc-cv',st,BASIS);
     el('cv-st').textContent=r.flashing?'Flashing':(r.choked?'Choked':'Not choked');
     el('cv-use').textContent=isFinite(r.use)?f(r.use*100,0)+'%':'–';
     var m=[];

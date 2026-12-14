@@ -33,7 +33,7 @@
 <div class="f"><label for="pp-em">Motor efficiency (%)</label><input id="pp-em" type="number" inputmode="decimal" min="1" max="100" step="any" value="93"></div>
 <div class="f"><label for="pp-mg">Motor margin</label><select id="pp-mg"><option value="api">API 610 style (25% / 15% / 10%)</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="0">None</option></select><p class="hint">API 610 style: 25% up to 22 kW, 15% from 22 to 55 kW, 10% above 55 kW of shaft power.</p></div>
 <div class="f"><label for="pp-hr">Operating hours per year</label><input id="pp-hr" type="number" inputmode="decimal" min="0" max="8784" step="any" value="8000"></div>
-<div class="f"><label for="pp-c">Electricity price (per kWh)</label><input id="pp-c" type="number" inputmode="decimal" min="0" step="any" value="0.10"><p class="hint">Any currency; the cost result uses the same one.</p></div>
+<div class="f"><label for="pp-c">Electricity price per kWh</label><div class="row"><input id="pp-c" type="number" inputmode="decimal" min="0" step="any" value="0.10"><select id="pp-cur" class="u" aria-label="Currency"><option value="usd">US$</option><option value="inr">₹</option></select></div><p class="hint" id="pp-chint">US dollars or rupees; the cost shows both.</p></div>
 </div>
 <div class="out" aria-live="polite">
 <div class="r"><span>HYDRAULIC POWER</span><b id="pp-ph">–</b></div>

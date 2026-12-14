@@ -1,5 +1,19 @@
 // slug: tank-volume-calculator
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Sizes in metres", "1 ft = 0.3048 m and 1 in = 25.4 mm, both exact (NIST SP 811)."],
+    ["Floor area", "Area of a circle, π d² ÷ 4."],
+    ["Total volume  area", "Cylinder volume = floor area × height (flat bottom)."],
+    ["Liquid volume  area", "In a flat-bottomed vertical tank the volume grows in step with the level."],
+    ["Total volume  π", "Cylinder volume π r² × length, with flat ends. Dished heads add volume."],
+    ["Wetted end area", "Area of a circular segment of height h (standard geometry)."],
+    ["Liquid volume  wetted", "Segment area × length, for flat ends."],
+    ["Total volume  width", "Box volume = width × length × depth."],
+    ["Liquid volume  width", "Box volume up to the liquid level."],
+    ["Fill level", "Liquid volume ÷ total volume."],
+    ["Units", "1 US gallon = 3.785411784 L and 1 imperial gallon = 4.54609 L, both exact (NIST SP 811)."]
+  ];
   // core-start
   // o: shape (vcyl, hcyl, rect), d (diameter or width), l (length; height for vcyl), w (depth of rect), h (liquid level), all in metres
   function seg(r,h){h=Math.max(0,Math.min(2*r,h));return r*r*Math.acos((r-h)/r)-(r-h)*Math.sqrt(2*r*h-h*h);}
@@ -33,7 +47,7 @@
     else{st.push(['Total volume  width × length × depth',N(o.d,4)+' × '+N(o.l,4)+' × '+N(o.w,4),N(r.total,4)+' m³']);st.push(['Liquid volume  width × length × level',N(o.d,4)+' × '+N(o.l,4)+' × '+N(Math.min(o.h,o.w),4),N(r.liquid,4)+' m³']);}
     st.push(['Fill level  liquid ÷ total',N(r.liquid,4)+' ÷ '+N(r.total,4),N(r.pct,1)+'%']);
     st.push(['Units  1 m³ = 1,000 L = 264.172 US gal = 219.969 imperial gal','',N(r.liquid*1000,0)+' L = '+N(r.liquid*264.172052,0)+' US gal = '+N(r.liquid*219.969,0)+' imp gal']);
-    AVS.steps('avc-tv',st);
+    AVS.steps('avc-tv',st,BASIS);
     el('tv-msg').textContent=r.over?'The level is above the top of the tank, so the tank is counted as full.':'Flat ends assumed. Dished or cone heads add volume; see the notes below.';
   }
   document.querySelectorAll('#avc-tv input,#avc-tv select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});

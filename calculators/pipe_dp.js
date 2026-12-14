@@ -1,5 +1,19 @@
 // slug: pipe-pressure-drop-calculator
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Water properties at", "Water density from Kell (1975), J. Chem. Eng. Data 20, 97; viscosity from a Vogel-type correlation."],
+    ["Flow in m³/s", "Unit factors from NIST SP 811: 1 m³/h = 1/3,600 m³/s, 1 L/s = 0.001 m³/s, and 1 US gpm = 6.30902 × 10⁻⁵ m³/s (the US gallon is exactly 3.785411784 L)."],
+    ["Pipe area", "Area of a circle, A = π d² ÷ 4, using the inside diameter. Steel pipe sizes follow ASME B36.10M."],
+    ["Velocity", "Continuity for a full pipe: Q = v × A."],
+    ["Reynolds number", "Reynolds number Re = ρvd ÷ μ. The flow is treated as laminar below about 2,300."],
+    ["Friction factor", "Turbulent flow: Colebrook equation (C. F. Colebrook, J. Inst. Civil Eng. 11, 133, 1939), solved by iteration. Laminar flow: f = 64 ÷ Re (Hagen–Poiseuille)."],
+    ["Straight-pipe loss", "Darcy–Weisbach equation: hf = f × (L ÷ d) × v² ÷ 2g; g = 9.80665 m/s², standard gravity (NIST SP 811)."],
+    ["Fittings loss", "Resistance-coefficient (K) method. K values differ between sources; Crane Technical Paper 410 is the common reference."],
+    ["Friction pressure drop", "Head to pressure: ΔP = ρ g hL. 1 bar = 100 kPa and 1 kPa = 0.1450377 psi (NIST SP 811)."],
+    ["Elevation change", "Hydrostatic pressure ρ g Δz for the height of the outlet above the inlet (negative when the line runs downhill)."],
+    ["Total pressure drop", "Friction loss plus elevation change, for steady flow with the same pipe size at both ends."]
+  ];
   // core-start
   var G=9.80665;
   // Water at t °C: density (kg/m³, Kell 1975, 0–150 °C) and viscosity (Pa·s, Vogel form).
@@ -64,7 +78,7 @@
     st.push(['Friction pressure drop  ΔP = ρ g hL',N(o.rho,1)+' × 9.80665 × '+N(r.hl,3)+' ÷ 1,000',N(r.dpf,2)+' kPa = '+N(r.dpf/100,4)+' bar = '+N(r.dpf*0.1450377,2)+' psi']);
     st.push(['Elevation change  ρ g Δz',N(o.rho,1)+' × 9.80665 × '+N(o.dz,2)+' ÷ 1,000',N(r.dps,2)+' kPa']);
     st.push(['Total pressure drop',N(r.dpf,2)+' + '+N(r.dps,2),N(r.total,2)+' kPa = '+N(r.total/100,4)+' bar = '+N(r.total*0.1450377,2)+' psi']);
-    AVS.steps('avc-dp',st);
+    AVS.steps('avc-dp',st,BASIS);
     var m=[];
     if(r.v>3){m.push('Velocity is above 3 m/s: expect noise and erosion in most liquid services; check the line size.');}
     else if(r.v<0.5){m.push('Velocity is below 0.5 m/s: solids may settle, and the line may be larger than it needs to be.');}

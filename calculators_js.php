@@ -11,7 +11,9 @@ add_action('wp_footer', function () {
 // Shared by every calculator (build_calc_js.py puts it in front of each page's script).
 // AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
 // units is true, a "Results in: SI / US customary" switch that re-runs calc.
-// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.steps(rootId, rows, basis): rows of [what, working, result]; [] clears the panel.
+//   basis (optional): [[labelPrefix, text], ...]. Each step whose label starts with a
+//   prefix gets a "Basis" line naming the standard or source behind that step.
 // AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
 var AVS=(function(){
   var US={
@@ -35,6 +37,7 @@ var AVS=(function(){
       +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
       +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
       +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs li .ref{display:block;font-size:12.5px;line-height:1.5;color:#9CA3AA;margin:4px 0 0}.avs li .ref i{font-style:normal;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#C8F04A;margin:0 3px 0 0}.avs .basis-note{font-size:12.5px;color:#9CA3AA;margin:4px 0 0}'
       +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
       +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
       +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
@@ -53,14 +56,19 @@ var AVS=(function(){
       mark();
     }
     var d=document.createElement('details');d.className='avs';d.open=true;
-    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    d.innerHTML='<summary>Step-by-step working, with the standard behind each step</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
     var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
   }
   function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
-  function steps(id,rows){
+  function ref(label,basis){
+    if(!basis)return '';
+    for(var i=0;i<basis.length;i++){if(String(label).indexOf(basis[i][0])===0)return '<span class="ref"><i>Basis</i> '+esc(basis[i][1])+'</span>';}
+    return '';
+  }
+  function steps(id,rows,basis){
     var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
     var ol=d.querySelector('ol'),em=d.querySelector('.empty');
-    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+ref(r[0],basis)+'</li>';}).join('');
     em.hidden=rows.length>0;
   }
   function u(id,kind,x,d){
@@ -72,6 +80,14 @@ var AVS=(function(){
   return {init:init,steps:steps,u:u,n:n,us:us};
 })();
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Ratio", "Speed ratio N2 ÷ N1, or impeller diameter ratio D2 ÷ D1 for a trim."],
+    ["Flow", "Affinity law Q ∝ N (I. J. Karassik et al., Pump Handbook, 4th ed.). For an impeller trim it holds only for small trims."],
+    ["Head", "Affinity law H ∝ N² (Karassik, Pump Handbook)."],
+    ["Power  P2", "Affinity law P ∝ N³, at constant pump efficiency (Karassik, Pump Handbook)."],
+    ["Power change", "True on a system curve with no static head. Static head reduces the real saving from slowing the pump."]
+  ];
   // core-start
   // o: x1, x2 (speed or impeller diameter), q1, h1, p1
   function affinity(o){
@@ -100,7 +116,7 @@ var AVS=(function(){
       ['Flow  Q2 = Q1 × r',N(o.q1)+qu+' × '+N(r.r,4),N(r.q,2)+qu],
       ['Head  H2 = H1 × r²',N(o.h1)+' m × '+N(r.r,4)+'²',N(r.h,2)+' m ('+N(r.h/0.3048,1)+' ft)']];
     if(isFinite(r.p)){st.push(['Power  P2 = P1 × r³',N(o.p1)+' kW × '+N(r.r,4)+'³',N(r.p,2)+' kW ('+N(r.p*1.341022,2)+' hp)']);st.push(['Power change  1 − r³','1 − '+N(r.r*r.r*r.r,4),N(r.save*100,1)+'%']);}
-    AVS.steps('avc-af',st);
+    AVS.steps('avc-af',st,BASIS);
     el('af-s').textContent=isFinite(r.save)?(r.save>=0?f(r.save*100,0)+'% less':f(-r.save*100,0)+'% more'):'–';
     var m=[];
     if(!sp&&(r.r<0.85||r.r>1)){m.push(r.r>1?'A bigger impeller than the original is outside what the affinity laws can predict; use the vendor’s curve.':'Trims of more than about 10 to 15% change the pump’s efficiency; the results become rough.');}
@@ -118,7 +134,9 @@ JS
 // Shared by every calculator (build_calc_js.py puts it in front of each page's script).
 // AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
 // units is true, a "Results in: SI / US customary" switch that re-runs calc.
-// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.steps(rootId, rows, basis): rows of [what, working, result]; [] clears the panel.
+//   basis (optional): [[labelPrefix, text], ...]. Each step whose label starts with a
+//   prefix gets a "Basis" line naming the standard or source behind that step.
 // AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
 var AVS=(function(){
   var US={
@@ -142,6 +160,7 @@ var AVS=(function(){
       +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
       +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
       +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs li .ref{display:block;font-size:12.5px;line-height:1.5;color:#9CA3AA;margin:4px 0 0}.avs li .ref i{font-style:normal;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#C8F04A;margin:0 3px 0 0}.avs .basis-note{font-size:12.5px;color:#9CA3AA;margin:4px 0 0}'
       +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
       +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
       +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
@@ -160,14 +179,19 @@ var AVS=(function(){
       mark();
     }
     var d=document.createElement('details');d.className='avs';d.open=true;
-    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    d.innerHTML='<summary>Step-by-step working, with the standard behind each step</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
     var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
   }
   function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
-  function steps(id,rows){
+  function ref(label,basis){
+    if(!basis)return '';
+    for(var i=0;i<basis.length;i++){if(String(label).indexOf(basis[i][0])===0)return '<span class="ref"><i>Basis</i> '+esc(basis[i][1])+'</span>';}
+    return '';
+  }
+  function steps(id,rows,basis){
     var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
     var ol=d.querySelector('ol'),em=d.querySelector('.empty');
-    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+ref(r[0],basis)+'</li>';}).join('');
     em.hidden=rows.length>0;
   }
   function u(id,kind,x,d){
@@ -179,6 +203,18 @@ var AVS=(function(){
   return {init:init,steps:steps,u:u,n:n,us:us};
 })();
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Pressure in MPa abs", "Unit factors from NIST SP 811; gauge pressure + 0.101325 MPa = absolute."],
+    ["Temperature in kelvin", "T (K) = t (°C) + 273.15, by definition."],
+    ["Compressibility Z", "E. W. Lemmon, M. L. Huber and J. W. Leachman, J. Res. NIST 113, 341 (2008): hydrogen gas density equation, valid 220 to 1,000 K and up to 70 MPa."],
+    ["Density", "Real-gas law ρ = pM ÷ (ZRT), with M = 2.01588 g/mol (IUPAC) and R = 8.314462618 J/(mol·K) (CODATA, exact)."],
+    ["Stored mass", "Mass = gas density × internal (water) volume of the vessels."],
+    ["Usable mass", "Gas left at the minimum outlet pressure cannot be delivered."],
+    ["Energy", "Lower heating value 120.0 MJ/kg = 33.33 kWh/kg (US DOE Hydrogen Program)."],
+    ["Normal volume", "Ideal-gas molar volume 0.022414 m³/mol at 0 °C and 1 atm (CODATA)."],
+    ["Ideal-gas estimate", "At high pressure hydrogen’s Z is above 1, so the ideal-gas law overstates the stored mass."]
+  ];
   // core-start
   // Hydrogen compressibility: Lemmon, Huber and Leachman (2008), J. Res. NIST 113, 341.
   // Stated range 220–1000 K, up to 70 MPa.
@@ -222,7 +258,7 @@ var AVS=(function(){
     st.push(['Energy  usable mass × 33.33 kWh/kg (LHV)',N(r.usable,2)+' × 33.33',N(r.kwh,1)+' kWh']);
     st.push(['Normal volume  moles × 0.022414 Nm³/mol',N(r.m,2)+' ÷ 0.00201588 × 0.022414',N(r.nm3,1)+' Nm³']);
     st.push(['Ideal-gas estimate overstates the mass by','',N((r.ideal/r.m-1)*100,1)+'%']);
-    AVS.steps('avc-h2',st);
+    AVS.steps('avc-h2',st,BASIS);
     el('h2-e').textContent=f(r.kwh,r.kwh<100?1:0)+' kWh';
     el('h2-nm').textContent=f(r.nm3,r.nm3<100?1:0)+' Nm³';
     el('h2-id').textContent='+'+f((r.ideal/r.m-1)*100,0)+'%';
@@ -241,7 +277,9 @@ JS
 // Shared by every calculator (build_calc_js.py puts it in front of each page's script).
 // AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
 // units is true, a "Results in: SI / US customary" switch that re-runs calc.
-// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.steps(rootId, rows, basis): rows of [what, working, result]; [] clears the panel.
+//   basis (optional): [[labelPrefix, text], ...]. Each step whose label starts with a
+//   prefix gets a "Basis" line naming the standard or source behind that step.
 // AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
 var AVS=(function(){
   var US={
@@ -265,6 +303,7 @@ var AVS=(function(){
       +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
       +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
       +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs li .ref{display:block;font-size:12.5px;line-height:1.5;color:#9CA3AA;margin:4px 0 0}.avs li .ref i{font-style:normal;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#C8F04A;margin:0 3px 0 0}.avs .basis-note{font-size:12.5px;color:#9CA3AA;margin:4px 0 0}'
       +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
       +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
       +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
@@ -283,14 +322,19 @@ var AVS=(function(){
       mark();
     }
     var d=document.createElement('details');d.className='avs';d.open=true;
-    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    d.innerHTML='<summary>Step-by-step working, with the standard behind each step</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
     var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
   }
   function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
-  function steps(id,rows){
+  function ref(label,basis){
+    if(!basis)return '';
+    for(var i=0;i<basis.length;i++){if(String(label).indexOf(basis[i][0])===0)return '<span class="ref"><i>Basis</i> '+esc(basis[i][1])+'</span>';}
+    return '';
+  }
+  function steps(id,rows,basis){
     var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
     var ol=d.querySelector('ol'),em=d.querySelector('.empty');
-    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+ref(r[0],basis)+'</li>';}).join('');
     em.hidden=rows.length>0;
   }
   function u(id,kind,x,d){
@@ -302,6 +346,18 @@ var AVS=(function(){
   return {init:init,steps:steps,u:u,n:n,us:us};
 })();
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Convert what you typed", "Unit factors from NIST SP 811; gas volumes through real-gas density (Lemmon, Huber and Leachman, J. Res. NIST 113, 341, 2008)."],
+    ["Tonnes", "1 tonne = 1,000 kg."],
+    ["Normal cubic metres", "Real-gas density at 0 °C and 1.01325 bar (Lemmon et al. 2008)."],
+    ["Standard cubic feet", "Real-gas density at 60 °F and 14.696 psia (Lemmon et al. 2008); 1 ft³ = 0.028316847 m³."],
+    ["Energy (LHV)", "Lower heating value 120.0 MJ/kg = 33.33 kWh/kg (US DOE Hydrogen Program; H2 Tools Hydrogen Data Book)."],
+    ["Energy (HHV)", "Higher heating value 141.9 MJ/kg = 39.41 kWh/kg (same sources)."],
+    ["Water used", "Stoichiometry of 2H₂O → 2H₂ + O₂ with IUPAC standard atomic weights. Real plants use a little more."],
+    ["Oxygen made", "Same stoichiometry: 7.94 kg of oxygen per kg of hydrogen."],
+    ["Electricity", "Your system figure in kWh/kg. US DOE’s 2022 status for PEM and alkaline systems is 55 kWh/kg."]
+  ];
   // core-start
   // Real-gas density from the same NIST equation as the storage calculator:
   // Lemmon, Huber and Leachman (2008), J. Res. NIST 113, 341.
@@ -354,7 +410,7 @@ var AVS=(function(){
       ['Water used  kg × 8.937 (18.015 ÷ 2.016)',N(r.kg,4)+' × 8.937',N(r.water,2)+' kg'],
       ['Oxygen made  kg × 7.937 (15.999 ÷ 2.016)',N(r.kg,4)+' × 7.937',N(r.o2,2)+' kg']];
     if(isFinite(r.elec)){st.push(['Electricity  kg × '+N(sec,1)+' kWh/kg ÷ 1,000',N(r.kg,4)+' × '+N(sec,1)+' ÷ 1,000',N(r.elec,4)+' MWh']);}
-    AVS.steps('avc-hu',st);
+    AVS.steps('avc-hu',st,BASIS);
     el('hu-msg').textContent='Gas volumes use real-gas density: '+f(r.rhoN,5)+' kg/Nm³ at 0 °C and 1.01325 bar, and '+f(1/r.kgScf,1)+' scf per kg at 60 °F and 14.696 psia.';
   }
   document.querySelectorAll('#avc-hu input,#avc-hu select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
@@ -367,7 +423,9 @@ JS
 // Shared by every calculator (build_calc_js.py puts it in front of each page's script).
 // AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
 // units is true, a "Results in: SI / US customary" switch that re-runs calc.
-// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.steps(rootId, rows, basis): rows of [what, working, result]; [] clears the panel.
+//   basis (optional): [[labelPrefix, text], ...]. Each step whose label starts with a
+//   prefix gets a "Basis" line naming the standard or source behind that step.
 // AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
 var AVS=(function(){
   var US={
@@ -391,6 +449,7 @@ var AVS=(function(){
       +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
       +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
       +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs li .ref{display:block;font-size:12.5px;line-height:1.5;color:#9CA3AA;margin:4px 0 0}.avs li .ref i{font-style:normal;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#C8F04A;margin:0 3px 0 0}.avs .basis-note{font-size:12.5px;color:#9CA3AA;margin:4px 0 0}'
       +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
       +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
       +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
@@ -409,14 +468,19 @@ var AVS=(function(){
       mark();
     }
     var d=document.createElement('details');d.className='avs';d.open=true;
-    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    d.innerHTML='<summary>Step-by-step working, with the standard behind each step</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
     var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
   }
   function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
-  function steps(id,rows){
+  function ref(label,basis){
+    if(!basis)return '';
+    for(var i=0;i<basis.length;i++){if(String(label).indexOf(basis[i][0])===0)return '<span class="ref"><i>Basis</i> '+esc(basis[i][1])+'</span>';}
+    return '';
+  }
+  function steps(id,rows,basis){
     var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
     var ol=d.querySelector('ol'),em=d.querySelector('.empty');
-    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+ref(r[0],basis)+'</li>';}).join('');
     em.hidden=rows.length>0;
   }
   function u(id,kind,x,d){
@@ -428,6 +492,22 @@ var AVS=(function(){
   return {init:init,steps:steps,u:u,n:n,us:us};
 })();
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Water properties at", "Water vapour pressure from the IAPWS-IF97 saturation equation (region 4); density from Kell (1975), J. Chem. Eng. Data 20, 97; viscosity from a Vogel-type correlation."],
+    ["Surface pressure in kPa abs", "Unit factors from NIST SP 811: 1 bar = 100 kPa, 1 psi = 6.894757 kPa; gauge pressure + 101.325 kPa = absolute."],
+    ["Flow in m³/s", "Unit factors from NIST SP 811: 1 m³/h = 1/3,600 m³/s, 1 L/s = 0.001 m³/s, and 1 US gpm = 6.30902 × 10⁻⁵ m³/s (the US gallon is exactly 3.785411784 L)."],
+    ["Pipe area", "Area of a circle, A = π d² ÷ 4, using the inside diameter."],
+    ["Velocity  v", "Continuity for a full pipe: Q = v × A."],
+    ["Velocity head", "Velocity head v² ÷ 2g from the Bernoulli equation; g = 9.80665 m/s², standard gravity (NIST SP 811)."],
+    ["Reynolds number", "Reynolds number Re = ρvd ÷ μ. The flow is treated as laminar below about 2,300."],
+    ["Friction factor", "Turbulent flow: Colebrook equation (C. F. Colebrook, J. Inst. Civil Eng. 11, 133, 1939), solved by iteration. Laminar flow: f = 64 ÷ Re (Hagen–Poiseuille)."],
+    ["Suction line loss", "Darcy–Weisbach equation for the pipe plus resistance coefficients (K) for fittings; typical K values are in Crane Technical Paper 410."],
+    ["Pressure head", "Pressure as head: h = p ÷ (ρ g), using absolute pressure."],
+    ["Vapour pressure head", "Vapour pressure (IAPWS-IF97 for water, or your value) as head: h = pv ÷ (ρ g)."],
+    ["NPSH available", "NPSHA = absolute pressure head + static height − vapour pressure head − suction losses, referred to the pump datum, as defined in ANSI/HI 9.6.1."],
+    ["Margin and ratio", "Compare NPSHA with the pump’s NPSH3 from its test curve. ANSI/HI 9.6.1 gives the minimum NPSHA ÷ NPSH3 ratio for each kind of service."]
+  ];
   // core-start
   var G=9.80665;
   // Water at temperature t (°C): saturation pressure (kPa abs, IAPWS-IF97 region 4),
@@ -501,7 +581,7 @@ var AVS=(function(){
     st.push(['Vapour pressure head  hvp = pv ÷ (ρ g)',N(o.pv,3)+' × 1,000 ÷ ('+N(o.rho,1)+' × 9.80665)',N(r.hvp,3)+' m']);
     st.push(['NPSH available = hp + z − hvp − hf',N(r.hp,3)+' + '+N(o.z,2)+' − '+N(r.hvp,3)+' − '+N(r.hf,3),N(r.a,2)+' m ('+N(r.a/0.3048,2)+' ft)']);
     if(isFinite(r.margin)){st.push(['Margin and ratio against NPSH required',N(r.a,2)+' − '+N(o.r,2)+'  and  '+N(r.a,2)+' ÷ '+N(o.r,2),N(r.margin,2)+' m, ratio '+N(r.ratio,2)]);}
-    AVS.steps('avc-npsh',st);
+    AVS.steps('avc-npsh',st,BASIS);
     el('np-ra').textContent=isFinite(r.ratio)?f(r.ratio,2):'–';
     var m=[];
     if(r.a<=0){m.push('NPSH available is zero or negative: the liquid will flash before it reaches the impeller.');}
@@ -525,7 +605,9 @@ JS
 // Shared by every calculator (build_calc_js.py puts it in front of each page's script).
 // AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
 // units is true, a "Results in: SI / US customary" switch that re-runs calc.
-// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.steps(rootId, rows, basis): rows of [what, working, result]; [] clears the panel.
+//   basis (optional): [[labelPrefix, text], ...]. Each step whose label starts with a
+//   prefix gets a "Basis" line naming the standard or source behind that step.
 // AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
 var AVS=(function(){
   var US={
@@ -549,6 +631,7 @@ var AVS=(function(){
       +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
       +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
       +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs li .ref{display:block;font-size:12.5px;line-height:1.5;color:#9CA3AA;margin:4px 0 0}.avs li .ref i{font-style:normal;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#C8F04A;margin:0 3px 0 0}.avs .basis-note{font-size:12.5px;color:#9CA3AA;margin:4px 0 0}'
       +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
       +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
       +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
@@ -567,14 +650,19 @@ var AVS=(function(){
       mark();
     }
     var d=document.createElement('details');d.className='avs';d.open=true;
-    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    d.innerHTML='<summary>Step-by-step working, with the standard behind each step</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
     var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
   }
   function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
-  function steps(id,rows){
+  function ref(label,basis){
+    if(!basis)return '';
+    for(var i=0;i<basis.length;i++){if(String(label).indexOf(basis[i][0])===0)return '<span class="ref"><i>Basis</i> '+esc(basis[i][1])+'</span>';}
+    return '';
+  }
+  function steps(id,rows,basis){
     var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
     var ol=d.querySelector('ol'),em=d.querySelector('.empty');
-    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+ref(r[0],basis)+'</li>';}).join('');
     em.hidden=rows.length>0;
   }
   function u(id,kind,x,d){
@@ -586,6 +674,20 @@ var AVS=(function(){
   return {init:init,steps:steps,u:u,n:n,us:us};
 })();
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Water properties at", "Water density from Kell (1975), J. Chem. Eng. Data 20, 97; viscosity from a Vogel-type correlation."],
+    ["Flow in m³/s", "Unit factors from NIST SP 811: 1 m³/h = 1/3,600 m³/s, 1 L/s = 0.001 m³/s, and 1 US gpm = 6.30902 × 10⁻⁵ m³/s (the US gallon is exactly 3.785411784 L)."],
+    ["Pipe area", "Area of a circle, A = π d² ÷ 4, using the inside diameter. Steel pipe sizes follow ASME B36.10M."],
+    ["Velocity", "Continuity for a full pipe: Q = v × A."],
+    ["Reynolds number", "Reynolds number Re = ρvd ÷ μ. The flow is treated as laminar below about 2,300."],
+    ["Friction factor", "Turbulent flow: Colebrook equation (C. F. Colebrook, J. Inst. Civil Eng. 11, 133, 1939), solved by iteration. Laminar flow: f = 64 ÷ Re (Hagen–Poiseuille)."],
+    ["Straight-pipe loss", "Darcy–Weisbach equation: hf = f × (L ÷ d) × v² ÷ 2g; g = 9.80665 m/s², standard gravity (NIST SP 811)."],
+    ["Fittings loss", "Resistance-coefficient (K) method. K values differ between sources; Crane Technical Paper 410 is the common reference."],
+    ["Friction pressure drop", "Head to pressure: ΔP = ρ g hL. 1 bar = 100 kPa and 1 kPa = 0.1450377 psi (NIST SP 811)."],
+    ["Elevation change", "Hydrostatic pressure ρ g Δz for the height of the outlet above the inlet (negative when the line runs downhill)."],
+    ["Total pressure drop", "Friction loss plus elevation change, for steady flow with the same pipe size at both ends."]
+  ];
   // core-start
   var G=9.80665;
   // Water at t °C: density (kg/m³, Kell 1975, 0–150 °C) and viscosity (Pa·s, Vogel form).
@@ -650,7 +752,7 @@ var AVS=(function(){
     st.push(['Friction pressure drop  ΔP = ρ g hL',N(o.rho,1)+' × 9.80665 × '+N(r.hl,3)+' ÷ 1,000',N(r.dpf,2)+' kPa = '+N(r.dpf/100,4)+' bar = '+N(r.dpf*0.1450377,2)+' psi']);
     st.push(['Elevation change  ρ g Δz',N(o.rho,1)+' × 9.80665 × '+N(o.dz,2)+' ÷ 1,000',N(r.dps,2)+' kPa']);
     st.push(['Total pressure drop',N(r.dpf,2)+' + '+N(r.dps,2),N(r.total,2)+' kPa = '+N(r.total/100,4)+' bar = '+N(r.total*0.1450377,2)+' psi']);
-    AVS.steps('avc-dp',st);
+    AVS.steps('avc-dp',st,BASIS);
     var m=[];
     if(r.v>3){m.push('Velocity is above 3 m/s: expect noise and erosion in most liquid services; check the line size.');}
     else if(r.v<0.5){m.push('Velocity is below 0.5 m/s: solids may settle, and the line may be larger than it needs to be.');}
@@ -668,7 +770,9 @@ JS
 // Shared by every calculator (build_calc_js.py puts it in front of each page's script).
 // AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
 // units is true, a "Results in: SI / US customary" switch that re-runs calc.
-// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.steps(rootId, rows, basis): rows of [what, working, result]; [] clears the panel.
+//   basis (optional): [[labelPrefix, text], ...]. Each step whose label starts with a
+//   prefix gets a "Basis" line naming the standard or source behind that step.
 // AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
 var AVS=(function(){
   var US={
@@ -692,6 +796,7 @@ var AVS=(function(){
       +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
       +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
       +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs li .ref{display:block;font-size:12.5px;line-height:1.5;color:#9CA3AA;margin:4px 0 0}.avs li .ref i{font-style:normal;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#C8F04A;margin:0 3px 0 0}.avs .basis-note{font-size:12.5px;color:#9CA3AA;margin:4px 0 0}'
       +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
       +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
       +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
@@ -710,14 +815,19 @@ var AVS=(function(){
       mark();
     }
     var d=document.createElement('details');d.className='avs';d.open=true;
-    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    d.innerHTML='<summary>Step-by-step working, with the standard behind each step</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
     var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
   }
   function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
-  function steps(id,rows){
+  function ref(label,basis){
+    if(!basis)return '';
+    for(var i=0;i<basis.length;i++){if(String(label).indexOf(basis[i][0])===0)return '<span class="ref"><i>Basis</i> '+esc(basis[i][1])+'</span>';}
+    return '';
+  }
+  function steps(id,rows,basis){
     var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
     var ol=d.querySelector('ol'),em=d.querySelector('.empty');
-    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+ref(r[0],basis)+'</li>';}).join('');
     em.hidden=rows.length>0;
   }
   function u(id,kind,x,d){
@@ -729,6 +839,14 @@ var AVS=(function(){
   return {init:init,steps:steps,u:u,n:n,us:us};
 })();
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Convert to pascals", "Unit factors from NIST SP 811: 1 bar = 100,000 Pa, 1 psi = 6,894.757 Pa, 1 kgf/cm² = 98,066.5 Pa, 1 atm = 101,325 Pa, 1 mmHg = 133.3224 Pa. Head to pressure: p = ρ g h."],
+    ["Head of this liquid", "Hydrostatics: h = p ÷ (ρ g), g = 9.80665 m/s², standard gravity (NIST SP 811)."],
+    ["Head in feet", "1 ft = 0.3048 m exactly (NIST SP 811)."],
+    ["Every other unit", "Same NIST SP 811 factors."],
+    ["Specific gravity", "Relative to pure water at about 4 °C, 999.97 kg/m³."]
+  ];
   // core-start
   var G=9.80665;
   var PA={bar:1e5,kpa:1e3,mpa:1e6,psi:6894.757293,kgfcm2:98066.5,atm:101325,mmhg:133.322387};
@@ -761,7 +879,7 @@ var AVS=(function(){
       ['Head in feet  h ÷ 0.3048',N(r.m,4)+' ÷ 0.3048',N(r.ft,4)+' ft'],
       ['Every other unit = Pa ÷ size of the unit','1 bar = 100,000 Pa · 1 psi = 6,894.757 Pa · 1 kgf/cm² = 98,066.5 Pa · 1 atm = 101,325 Pa · 1 mmHg = 133.322 Pa',''],
       ['Specific gravity  ρ ÷ 999.97',N(rho,1)+' ÷ 999.97',N(r.sg,4)]];
-    AVS.steps('avc-ph',st);
+    AVS.steps('avc-ph',st,BASIS);
     el('ph-msg').textContent='Head is in metres or feet of a liquid with density '+f(rho)+' kg/m³ (specific gravity '+r.sg.toFixed(3)+'). A gauge pressure gives a gauge head; add the atmosphere for absolute.';
   }
   document.querySelectorAll('#avc-ph input,#avc-ph select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
@@ -774,7 +892,9 @@ JS
 // Shared by every calculator (build_calc_js.py puts it in front of each page's script).
 // AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
 // units is true, a "Results in: SI / US customary" switch that re-runs calc.
-// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.steps(rootId, rows, basis): rows of [what, working, result]; [] clears the panel.
+//   basis (optional): [[labelPrefix, text], ...]. Each step whose label starts with a
+//   prefix gets a "Basis" line naming the standard or source behind that step.
 // AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
 var AVS=(function(){
   var US={
@@ -798,6 +918,7 @@ var AVS=(function(){
       +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
       +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
       +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs li .ref{display:block;font-size:12.5px;line-height:1.5;color:#9CA3AA;margin:4px 0 0}.avs li .ref i{font-style:normal;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#C8F04A;margin:0 3px 0 0}.avs .basis-note{font-size:12.5px;color:#9CA3AA;margin:4px 0 0}'
       +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
       +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
       +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
@@ -816,14 +937,19 @@ var AVS=(function(){
       mark();
     }
     var d=document.createElement('details');d.className='avs';d.open=true;
-    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    d.innerHTML='<summary>Step-by-step working, with the standard behind each step</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
     var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
   }
   function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
-  function steps(id,rows){
+  function ref(label,basis){
+    if(!basis)return '';
+    for(var i=0;i<basis.length;i++){if(String(label).indexOf(basis[i][0])===0)return '<span class="ref"><i>Basis</i> '+esc(basis[i][1])+'</span>';}
+    return '';
+  }
+  function steps(id,rows,basis){
     var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
     var ol=d.querySelector('ol'),em=d.querySelector('.empty');
-    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+ref(r[0],basis)+'</li>';}).join('');
     em.hidden=rows.length>0;
   }
   function u(id,kind,x,d){
@@ -835,13 +961,39 @@ var AVS=(function(){
   return {init:init,steps:steps,u:u,n:n,us:us};
 })();
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Convert the flow", "Unit factors from NIST SP 811: 1 m³/h = 1/3,600 m³/s, 1 L/s = 0.001 m³/s, and 1 US gpm = 6.30902 × 10⁻⁵ m³/s (the US gallon is exactly 3.785411784 L)."],
+    ["Convert the head", "1 ft = 0.3048 m exactly (NIST SP 811)."],
+    ["Hydraulic power", "Pump power output Pu = ρ g Q H, as defined in ISO 9906 (pump acceptance tests); g = 9.80665 m/s², standard gravity (NIST SP 811)."],
+    ["Shaft power", "Pump efficiency = power output ÷ shaft power (ISO 9906). Take it from the pump curve at the duty point."],
+    ["Electrical input", "Motor efficiency at the running load; IEC 60034-30-1 sets the IE1 to IE4 efficiency classes."],
+    ["Motor margin", "API 610 (ISO 13709) asks for a motor rated at least 125% of pump power up to 22 kW, 115% from 22 to 55 kW and 110% above 55 kW. Motor sizes from the IEC 60072-1 output series."],
+    ["Energy per year", "Energy (kWh) = electrical input (kW) × running hours."],
+    ["Energy cost per year", "Energy × tariff. Dollars and rupees convert at the European Central Bank reference rate (live, via Frankfurter), or a fixed rate if it cannot load."],
+    ["Currency conversion", "European Central Bank reference rate, fetched live through Frankfurter; a fixed early-December-2026 rate is used if it cannot load."],
+    ["1 kW = 1.341 hp", "Unit factors from NIST SP 811 (1 hp = 745.7 W, 1 ft = 0.3048 m, 1 US gallon = 3.785411784 L)."]
+  ];
   var IEC=[0.37,0.55,0.75,1.1,1.5,2.2,3,4,5.5,7.5,11,15,18.5,22,30,37,45,55,75,90,110,132,160,200,250,315,355,400,450,500,560,630,710,800,900,1000];
   function v(id){var x=parseFloat(document.getElementById(id).value);return isFinite(x)?x:NaN;}
   function f(x,d){return x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});}
+  // Money: the tariff is in US$ or rupees; the other currency is shown in brackets at the
+  // ECB reference rate (Frankfurter), or a fixed rate if it cannot load.
+  var FX={rate:93.0,live:false,date:'early December 2026'}, lastCur='usd';
+  function cur(){var e=document.getElementById('pp-cur');return e?e.value:'usd';}
+  function inr(x){var a=Math.abs(x);
+    if(a>=1e7)return '₹'+(x/1e7).toLocaleString('en-IN',{maximumFractionDigits:2})+' crore';
+    if(a>=1e5)return '₹'+(x/1e5).toLocaleString('en-IN',{maximumFractionDigits:2})+' lakh';
+    return '₹'+x.toLocaleString('en-IN',{minimumFractionDigits:a<100?2:0,maximumFractionDigits:a<100?2:0});}
+  function usd(x){var a=Math.abs(x);return '$'+x.toLocaleString('en-US',{minimumFractionDigits:a<100?2:0,maximumFractionDigits:a<100?(a<1?4:2):0});}
+  function money(x,c){return c==='inr'?inr(x)+' (≈ '+usd(x/FX.rate)+')':usd(x)+' (≈ '+inr(x*FX.rate)+')';}
+  function rateText(){return '1 USD = ₹'+FX.rate.toFixed(2)+(FX.live?', live ECB reference rate ('+FX.date+')':', fixed rate from '+FX.date+' (live rate unavailable)');}
   function calc(){
     var q=v('pp-q'),h=v('pp-h'),rho=v('pp-rho'),ep=v('pp-ep')/100,em=v('pp-em')/100,hr=v('pp-hr'),c=v('pp-c');
     var qu=document.getElementById('pp-qu').value,hu=document.getElementById('pp-hu').value,mg=document.getElementById('pp-mg').value;
     var ids=['pp-ph','pp-ps','pp-pe','pp-m','pp-en','pp-co'];
+    var cu=cur(), hintEl=document.getElementById('pp-chint');
+    if(hintEl){hintEl.textContent=(c>=0?'≈ '+(cu==='inr'?usd(c/FX.rate):inr(c*FX.rate))+' per kWh · ':'')+rateText();}
     if(!(q>0&&h>0&&rho>0&&ep>0&&ep<=1&&em>0&&em<=1)){ids.forEach(function(i){document.getElementById(i).textContent='–';});AVS.steps('avc-pump',[]);return;}
     var qs=qu==='m3h'?q/3600:(qu==='ls'?q/1000:q*6.30902e-5);
     var hm=hu==='m'?h:h*0.3048;
@@ -857,7 +1009,7 @@ var AVS=(function(){
     document.getElementById('pp-m').textContent=motor&&AVS.us('avc-pump')?mtxt+' ('+N(motor*1.341022,1)+' hp)':mtxt;
     var en=pe*(hr>0?hr:0);
     document.getElementById('pp-en').textContent=f(en,0)+' kWh';
-    document.getElementById('pp-co').textContent=c>=0?f(en*c,0):'–';
+    document.getElementById('pp-co').textContent=c>=0?money(en*c,cu):'–';
     var qtxt={m3h:N(q)+' m³/h ÷ 3,600',ls:N(q)+' L/s ÷ 1,000',gpm:N(q)+' US gpm × 0.0000630902'}[qu];
     var st=[['Convert the flow to m³/s',qtxt,N(qs,5)+' m³/s']];
     if(hu==='ft'){st.push(['Convert the head to metres',N(h)+' ft × 0.3048',N(hm,2)+' m']);}
@@ -866,10 +1018,23 @@ var AVS=(function(){
     st.push(['Electrical input  Pe = Ps ÷ motor efficiency',N(ps,2)+' ÷ '+N(em,2),N(pe,2)+' kW']);
     st.push(['Motor margin'+(mg==='api'?' (API 610 style: '+(ps<=22?'25% up to 22 kW':(ps<=55?'15% from 22 to 55 kW':'10% above 55 kW'))+')':''),N(ps,2)+' × (1 + '+N(m,2)+')',N(need,2)+' kW → next IEC size: '+mtxt]);
     if(hr>0){st.push(['Energy per year',N(pe,2)+' kW × '+N(hr,0)+' h',N(en,0)+' kWh']);}
-    if(hr>0&&c>=0){st.push(['Energy cost per year',N(en,0)+' kWh × '+N(c,3)+' per kWh',N(en*c,0)]);}
+    if(hr>0&&c>=0){
+      st.push(['Energy cost per year',N(en,0)+' kWh × '+(cu==='inr'?'₹'+N(c,2):'$'+N(c,3))+' per kWh',(cu==='inr'?inr(en*c):usd(en*c))]);
+      st.push(['Currency conversion',cu==='inr'?inr(en*c)+' ÷ '+FX.rate.toFixed(2):usd(en*c)+' × '+FX.rate.toFixed(2),cu==='inr'?usd(en*c/FX.rate):inr(en*c*FX.rate)]);
+    }
     st.push(['1 kW = 1.341 hp · 1 m³/h = 4.403 US gpm · 1 m = 3.281 ft','','']);
-    AVS.steps('avc-pump',st);
+    AVS.steps('avc-pump',st,BASIS);
   }
+  var curEl=document.getElementById('pp-cur'), cEl=document.getElementById('pp-c');
+  if(curEl){curEl.addEventListener('change',function(){
+    var x=parseFloat(cEl.value), now=curEl.value;
+    if(isFinite(x)){if(now!==lastCur){cEl.value=(now==='inr'?(x*FX.rate).toFixed(2):(x/FX.rate).toFixed(4));}}
+    lastCur=now;
+  });}
+  if(window.fetch){fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR').then(function(r){return r.json();}).then(function(j){
+    var v=j&&j.rates?j.rates.INR:null;
+    if(typeof v==='number'&&v>50&&v<200){FX.rate=v;FX.live=true;FX.date=j.date||'today';calc();}
+  }).catch(function(){});}
   document.querySelectorAll('#avc-pump input,#avc-pump select').forEach(function(e){e.addEventListener('input',calc);e.addEventListener('change',calc);});
   AVS.init('avc-pump',calc,true);
   calc();
@@ -880,7 +1045,9 @@ JS
 // Shared by every calculator (build_calc_js.py puts it in front of each page's script).
 // AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
 // units is true, a "Results in: SI / US customary" switch that re-runs calc.
-// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.steps(rootId, rows, basis): rows of [what, working, result]; [] clears the panel.
+//   basis (optional): [[labelPrefix, text], ...]. Each step whose label starts with a
+//   prefix gets a "Basis" line naming the standard or source behind that step.
 // AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
 var AVS=(function(){
   var US={
@@ -904,6 +1071,7 @@ var AVS=(function(){
       +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
       +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
       +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs li .ref{display:block;font-size:12.5px;line-height:1.5;color:#9CA3AA;margin:4px 0 0}.avs li .ref i{font-style:normal;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#C8F04A;margin:0 3px 0 0}.avs .basis-note{font-size:12.5px;color:#9CA3AA;margin:4px 0 0}'
       +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
       +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
       +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
@@ -922,14 +1090,19 @@ var AVS=(function(){
       mark();
     }
     var d=document.createElement('details');d.className='avs';d.open=true;
-    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    d.innerHTML='<summary>Step-by-step working, with the standard behind each step</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
     var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
   }
   function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
-  function steps(id,rows){
+  function ref(label,basis){
+    if(!basis)return '';
+    for(var i=0;i<basis.length;i++){if(String(label).indexOf(basis[i][0])===0)return '<span class="ref"><i>Basis</i> '+esc(basis[i][1])+'</span>';}
+    return '';
+  }
+  function steps(id,rows,basis){
     var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
     var ol=d.querySelector('ol'),em=d.querySelector('.empty');
-    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+ref(r[0],basis)+'</li>';}).join('');
     em.hidden=rows.length>0;
   }
   function u(id,kind,x,d){
@@ -941,6 +1114,17 @@ var AVS=(function(){
   return {init:init,steps:steps,u:u,n:n,us:us};
 })();
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Feed flow", "Recovery = permeate flow ÷ feed flow (FilmTec Reverse Osmosis Technical Manual, system design)."],
+    ["Permeate TDS", "Salt passage = 1 − rejection, applied to the average feed-side TDS."],
+    ["Permeate", "Recovery = permeate flow ÷ feed flow (FilmTec Technical Manual)."],
+    ["Concentrate TDS", "Salt mass balance: Qf Cf = Qp Cp + Qc Cc."],
+    ["Concentrate", "Flow balance: feed = permeate + concentrate."],
+    ["Average feed-side TDS", "Log-mean concentration factor ln(1 ÷ (1 − R)) ÷ R, the average the membranes see from inlet to outlet (FilmTec Technical Manual)."],
+    ["Concentration factor", "Concentrate TDS ÷ feed TDS; it drives scaling risk."],
+    ["Osmotic pressure", "Rule of thumb for brackish water: about 1 psi per 100 mg/L of TDS (0.0007 bar per mg/L). Seawater and other ion mixes differ."]
+  ];
   // core-start
   // o: qf (feed flow), r (recovery, 0–1), cf (feed TDS mg/L), sr (salt rejection, 0–1)
   // Permeate TDS uses the average feed-side concentration, cf × ln(1/(1−r)) / r.
@@ -976,7 +1160,7 @@ var AVS=(function(){
     st.push(['Concentrate TDS by mass balance  (Qf Cf − Qp Cp) ÷ Qc','('+N(qf,3)+' × '+N(cf)+' − '+N(x.qp,3)+' × '+N(x.cp,1)+') ÷ '+N(x.qc,3),N(x.cc,0)+' mg/L']);
     st.push(['Concentration factor  Cc ÷ Cf',N(x.cc,0)+' ÷ '+N(cf),N(x.cfc,2)+'×']);
     st.push(['Osmotic pressure (rule of thumb ≈ 0.0007 bar per mg/L)','0.0007 × '+N(x.cc,0),N(x.pic,1)+' bar = '+N(x.pic*14.50377,0)+' psi']);
-    AVS.steps('avc-ro',st);
+    AVS.steps('avc-ro',st,BASIS);
     var m=[];
     if(r>0.85){m.push('Recovery above about 85% usually needs a second pass on the concentrate or very careful scaling control.');}
     if(x.cfc>=4){m.push('The concentrate is four or more times the feed: check calcium carbonate, calcium sulfate and silica scaling with the membrane maker’s software.');}
@@ -993,7 +1177,9 @@ JS
 // Shared by every calculator (build_calc_js.py puts it in front of each page's script).
 // AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
 // units is true, a "Results in: SI / US customary" switch that re-runs calc.
-// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.steps(rootId, rows, basis): rows of [what, working, result]; [] clears the panel.
+//   basis (optional): [[labelPrefix, text], ...]. Each step whose label starts with a
+//   prefix gets a "Basis" line naming the standard or source behind that step.
 // AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
 var AVS=(function(){
   var US={
@@ -1017,6 +1203,7 @@ var AVS=(function(){
       +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
       +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
       +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs li .ref{display:block;font-size:12.5px;line-height:1.5;color:#9CA3AA;margin:4px 0 0}.avs li .ref i{font-style:normal;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#C8F04A;margin:0 3px 0 0}.avs .basis-note{font-size:12.5px;color:#9CA3AA;margin:4px 0 0}'
       +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
       +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
       +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
@@ -1035,14 +1222,19 @@ var AVS=(function(){
       mark();
     }
     var d=document.createElement('details');d.className='avs';d.open=true;
-    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    d.innerHTML='<summary>Step-by-step working, with the standard behind each step</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
     var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
   }
   function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
-  function steps(id,rows){
+  function ref(label,basis){
+    if(!basis)return '';
+    for(var i=0;i<basis.length;i++){if(String(label).indexOf(basis[i][0])===0)return '<span class="ref"><i>Basis</i> '+esc(basis[i][1])+'</span>';}
+    return '';
+  }
+  function steps(id,rows,basis){
     var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
     var ol=d.querySelector('ol'),em=d.querySelector('.empty');
-    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+ref(r[0],basis)+'</li>';}).join('');
     em.hidden=rows.length>0;
   }
   function u(id,kind,x,d){
@@ -1054,6 +1246,20 @@ var AVS=(function(){
   return {init:init,steps:steps,u:u,n:n,us:us};
 })();
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Sizes in metres", "1 ft = 0.3048 m and 1 in = 25.4 mm, both exact (NIST SP 811)."],
+    ["Floor area", "Area of a circle, π d² ÷ 4."],
+    ["Total volume  area", "Cylinder volume = floor area × height (flat bottom)."],
+    ["Liquid volume  area", "In a flat-bottomed vertical tank the volume grows in step with the level."],
+    ["Total volume  π", "Cylinder volume π r² × length, with flat ends. Dished heads add volume."],
+    ["Wetted end area", "Area of a circular segment of height h (standard geometry)."],
+    ["Liquid volume  wetted", "Segment area × length, for flat ends."],
+    ["Total volume  width", "Box volume = width × length × depth."],
+    ["Liquid volume  width", "Box volume up to the liquid level."],
+    ["Fill level", "Liquid volume ÷ total volume."],
+    ["Units", "1 US gallon = 3.785411784 L and 1 imperial gallon = 4.54609 L, both exact (NIST SP 811)."]
+  ];
   // core-start
   // o: shape (vcyl, hcyl, rect), d (diameter or width), l (length; height for vcyl), w (depth of rect), h (liquid level), all in metres
   function seg(r,h){h=Math.max(0,Math.min(2*r,h));return r*r*Math.acos((r-h)/r)-(r-h)*Math.sqrt(2*r*h-h*h);}
@@ -1087,7 +1293,7 @@ var AVS=(function(){
     else{st.push(['Total volume  width × length × depth',N(o.d,4)+' × '+N(o.l,4)+' × '+N(o.w,4),N(r.total,4)+' m³']);st.push(['Liquid volume  width × length × level',N(o.d,4)+' × '+N(o.l,4)+' × '+N(Math.min(o.h,o.w),4),N(r.liquid,4)+' m³']);}
     st.push(['Fill level  liquid ÷ total',N(r.liquid,4)+' ÷ '+N(r.total,4),N(r.pct,1)+'%']);
     st.push(['Units  1 m³ = 1,000 L = 264.172 US gal = 219.969 imperial gal','',N(r.liquid*1000,0)+' L = '+N(r.liquid*264.172052,0)+' US gal = '+N(r.liquid*219.969,0)+' imp gal']);
-    AVS.steps('avc-tv',st);
+    AVS.steps('avc-tv',st,BASIS);
     el('tv-msg').textContent=r.over?'The level is above the top of the tank, so the tank is counted as full.':'Flat ends assumed. Dished or cone heads add volume; see the notes below.';
   }
   document.querySelectorAll('#avc-tv input,#avc-tv select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});
@@ -1100,7 +1306,9 @@ JS
 // Shared by every calculator (build_calc_js.py puts it in front of each page's script).
 // AVS.init(rootId, calc, units): adds a "Step-by-step working" panel and, when
 // units is true, a "Results in: SI / US customary" switch that re-runs calc.
-// AVS.steps(rootId, rows): rows of [what, working, result]; [] clears the panel.
+// AVS.steps(rootId, rows, basis): rows of [what, working, result]; [] clears the panel.
+//   basis (optional): [[labelPrefix, text], ...]. Each step whose label starts with a
+//   prefix gets a "Basis" line naming the standard or source behind that step.
 // AVS.u(rootId, kind, siValue, decimals): a value in the units the reader chose.
 var AVS=(function(){
   var US={
@@ -1124,6 +1332,7 @@ var AVS=(function(){
       +'.avs ol{margin:10px 0 0;padding-left:22px}.avs li{margin:0 0 9px;color:#F5F3EE;font-size:14.5px;line-height:1.45}'
       +'.avs li b{color:#F5F3EE}.avs li code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#B9BEC4;background:#15171A;border-radius:6px;padding:4px 8px;margin:3px 0;overflow-x:auto;white-space:pre-wrap}'
       +'.avs li .eq{color:#C8F04A;font-weight:700}.avs .empty{color:#B9BEC4;font-size:14px;margin:8px 0 0}'
+      +'.avs li .ref{display:block;font-size:12.5px;line-height:1.5;color:#9CA3AA;margin:4px 0 0}.avs li .ref i{font-style:normal;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#C8F04A;margin:0 3px 0 0}.avs .basis-note{font-size:12.5px;color:#9CA3AA;margin:4px 0 0}'
       +'.avs-sys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:13px;color:#B9BEC4}'
       +'.avs-sys button{background:#1B1E22;color:#F5F3EE;border:1px solid #4A5058;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}'
       +'.avs-sys button[aria-pressed=true]{background:#C8F04A;color:#15171A;border-color:#C8F04A;font-weight:700}';
@@ -1142,14 +1351,19 @@ var AVS=(function(){
       mark();
     }
     var d=document.createElement('details');d.className='avs';d.open=true;
-    d.innerHTML='<summary>Step-by-step working</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
+    d.innerHTML='<summary>Step-by-step working, with the standard behind each step</summary><ol></ol><p class="empty" hidden>Fill in the fields above to see each step.</p>';
     var note=root.querySelector('.note');root.insertBefore(d,note?note.nextSibling:null);
   }
   function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
-  function steps(id,rows){
+  function ref(label,basis){
+    if(!basis)return '';
+    for(var i=0;i<basis.length;i++){if(String(label).indexOf(basis[i][0])===0)return '<span class="ref"><i>Basis</i> '+esc(basis[i][1])+'</span>';}
+    return '';
+  }
+  function steps(id,rows,basis){
     var root=document.getElementById(id);if(!root)return;var d=root.querySelector('.avs');if(!d)return;
     var ol=d.querySelector('ol'),em=d.querySelector('.empty');
-    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+'</li>';}).join('');
+    ol.innerHTML=rows.map(function(r){return '<li><b>'+esc(r[0])+'</b>'+(r[1]?'<code>'+esc(r[1])+'</code>':'')+(r[2]?'<span class="eq">'+(r[1]?'':' ')+'= '+esc(r[2])+'</span>':'')+ref(r[0],basis)+'</li>';}).join('');
     em.hidden=rows.length>0;
   }
   function u(id,kind,x,d){
@@ -1161,6 +1375,20 @@ var AVS=(function(){
   return {init:init,steps:steps,u:u,n:n,us:us};
 })();
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Water properties at", "Water density from Kell (1975); vapour pressure from IAPWS-IF97; critical pressure 22.064 MPa (IAPWS)."],
+    ["Flow in m³/h", "Unit factors from NIST SP 811: 1 L/s = 3.6 m³/h, 1 US gpm = 0.2271247 m³/h."],
+    ["Pressures in bar abs", "Unit factors from NIST SP 811; gauge pressure + 1.01325 bar = absolute."],
+    ["Pressure drop", "Differential pressure across the valve, ΔP = P1 − P2 (IEC 60534-2-1)."],
+    ["Specific gravity", "Relative density ρ1 ÷ ρ0, with ρ0 the density of water at 15 °C (IEC 60534-2-1)."],
+    ["Liquid critical pressure ratio", "FF = 0.96 − 0.28 √(pv ÷ pc), IEC 60534-2-1."],
+    ["Choked pressure drop", "Choked-flow limit ΔPmax = FL² (P1 − FF pv), IEC 60534-2-1. FL comes from the valve data sheet."],
+    ["Sizing pressure drop", "Beyond ΔPmax the flow is choked: more pressure drop gives no more flow (IEC 60534-2-1)."],
+    ["Kv = Q", "Turbulent, non-choked liquid flow, IEC 60534-2-1 (also ANSI/ISA-75.01.01): N1 = 1 for m³/h and bar, Fp = 1 for a valve the same size as the pipe."],
+    ["Cv = 1.156", "Cv = 1.156 × Kv (IEC 60534-1)."],
+    ["Share of the rated Cv", "Required Cv ÷ the valve’s rated Cv at full travel, from its data sheet."]
+  ];
   // core-start
   // Water at t °C: vapour pressure (bar abs, IAPWS-IF97 region 4) and density (kg/m³, Kell 1975, 0–150 °C).
   function water(t){
@@ -1220,7 +1448,7 @@ var AVS=(function(){
     st.push(['Kv = Q √(SG ÷ ΔP)  (IEC 60534-2-1, Fp = 1)',N(qm,3)+' × √('+N(r.sg,4)+' ÷ '+N(Math.min(r.dp,r.dpmax),3)+')',N(r.kv,2)]);
     st.push(['Cv = 1.156 × Kv','1.156 × '+N(r.kv,2),N(r.cv,2)]);
     if(isFinite(r.use)){st.push(['Share of the rated Cv',N(r.cv,2)+' ÷ '+N(o.rated,1),N(r.use*100,0)+'%']);}
-    AVS.steps('avc-cv',st);
+    AVS.steps('avc-cv',st,BASIS);
     el('cv-st').textContent=r.flashing?'Flashing':(r.choked?'Choked':'Not choked');
     el('cv-use').textContent=isFinite(r.use)?f(r.use*100,0)+'%':'–';
     var m=[];

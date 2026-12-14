@@ -1,5 +1,13 @@
 // slug: pump-affinity-laws-calculator
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Ratio", "Speed ratio N2 ÷ N1, or impeller diameter ratio D2 ÷ D1 for a trim."],
+    ["Flow", "Affinity law Q ∝ N (I. J. Karassik et al., Pump Handbook, 4th ed.). For an impeller trim it holds only for small trims."],
+    ["Head", "Affinity law H ∝ N² (Karassik, Pump Handbook)."],
+    ["Power  P2", "Affinity law P ∝ N³, at constant pump efficiency (Karassik, Pump Handbook)."],
+    ["Power change", "True on a system curve with no static head. Static head reduces the real saving from slowing the pump."]
+  ];
   // core-start
   // o: x1, x2 (speed or impeller diameter), q1, h1, p1
   function affinity(o){
@@ -28,7 +36,7 @@
       ['Flow  Q2 = Q1 × r',N(o.q1)+qu+' × '+N(r.r,4),N(r.q,2)+qu],
       ['Head  H2 = H1 × r²',N(o.h1)+' m × '+N(r.r,4)+'²',N(r.h,2)+' m ('+N(r.h/0.3048,1)+' ft)']];
     if(isFinite(r.p)){st.push(['Power  P2 = P1 × r³',N(o.p1)+' kW × '+N(r.r,4)+'³',N(r.p,2)+' kW ('+N(r.p*1.341022,2)+' hp)']);st.push(['Power change  1 − r³','1 − '+N(r.r*r.r*r.r,4),N(r.save*100,1)+'%']);}
-    AVS.steps('avc-af',st);
+    AVS.steps('avc-af',st,BASIS);
     el('af-s').textContent=isFinite(r.save)?(r.save>=0?f(r.save*100,0)+'% less':f(-r.save*100,0)+'% more'):'–';
     var m=[];
     if(!sp&&(r.r<0.85||r.r>1)){m.push(r.r>1?'A bigger impeller than the original is outside what the affinity laws can predict; use the vendor’s curve.':'Trims of more than about 10 to 15% change the pump’s efficiency; the results become rough.');}

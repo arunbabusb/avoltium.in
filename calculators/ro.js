@@ -1,5 +1,16 @@
 // slug: ro-recovery-calculator
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Feed flow", "Recovery = permeate flow ÷ feed flow (FilmTec Reverse Osmosis Technical Manual, system design)."],
+    ["Permeate TDS", "Salt passage = 1 − rejection, applied to the average feed-side TDS."],
+    ["Permeate", "Recovery = permeate flow ÷ feed flow (FilmTec Technical Manual)."],
+    ["Concentrate TDS", "Salt mass balance: Qf Cf = Qp Cp + Qc Cc."],
+    ["Concentrate", "Flow balance: feed = permeate + concentrate."],
+    ["Average feed-side TDS", "Log-mean concentration factor ln(1 ÷ (1 − R)) ÷ R, the average the membranes see from inlet to outlet (FilmTec Technical Manual)."],
+    ["Concentration factor", "Concentrate TDS ÷ feed TDS; it drives scaling risk."],
+    ["Osmotic pressure", "Rule of thumb for brackish water: about 1 psi per 100 mg/L of TDS (0.0007 bar per mg/L). Seawater and other ion mixes differ."]
+  ];
   // core-start
   // o: qf (feed flow), r (recovery, 0–1), cf (feed TDS mg/L), sr (salt rejection, 0–1)
   // Permeate TDS uses the average feed-side concentration, cf × ln(1/(1−r)) / r.
@@ -35,7 +46,7 @@
     st.push(['Concentrate TDS by mass balance  (Qf Cf − Qp Cp) ÷ Qc','('+N(qf,3)+' × '+N(cf)+' − '+N(x.qp,3)+' × '+N(x.cp,1)+') ÷ '+N(x.qc,3),N(x.cc,0)+' mg/L']);
     st.push(['Concentration factor  Cc ÷ Cf',N(x.cc,0)+' ÷ '+N(cf),N(x.cfc,2)+'×']);
     st.push(['Osmotic pressure (rule of thumb ≈ 0.0007 bar per mg/L)','0.0007 × '+N(x.cc,0),N(x.pic,1)+' bar = '+N(x.pic*14.50377,0)+' psi']);
-    AVS.steps('avc-ro',st);
+    AVS.steps('avc-ro',st,BASIS);
     var m=[];
     if(r>0.85){m.push('Recovery above about 85% usually needs a second pass on the concentrate or very careful scaling control.');}
     if(x.cfc>=4){m.push('The concentrate is four or more times the feed: check calcium carbonate, calcium sulfate and silica scaling with the membrane maker’s software.');}

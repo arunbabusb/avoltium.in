@@ -1,5 +1,17 @@
 // slug: hydrogen-unit-converter
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Convert what you typed", "Unit factors from NIST SP 811; gas volumes through real-gas density (Lemmon, Huber and Leachman, J. Res. NIST 113, 341, 2008)."],
+    ["Tonnes", "1 tonne = 1,000 kg."],
+    ["Normal cubic metres", "Real-gas density at 0 °C and 1.01325 bar (Lemmon et al. 2008)."],
+    ["Standard cubic feet", "Real-gas density at 60 °F and 14.696 psia (Lemmon et al. 2008); 1 ft³ = 0.028316847 m³."],
+    ["Energy (LHV)", "Lower heating value 120.0 MJ/kg = 33.33 kWh/kg (US DOE Hydrogen Program; H2 Tools Hydrogen Data Book)."],
+    ["Energy (HHV)", "Higher heating value 141.9 MJ/kg = 39.41 kWh/kg (same sources)."],
+    ["Water used", "Stoichiometry of 2H₂O → 2H₂ + O₂ with IUPAC standard atomic weights. Real plants use a little more."],
+    ["Oxygen made", "Same stoichiometry: 7.94 kg of oxygen per kg of hydrogen."],
+    ["Electricity", "Your system figure in kWh/kg. US DOE’s 2022 status for PEM and alkaline systems is 55 kWh/kg."]
+  ];
   // core-start
   // Real-gas density from the same NIST equation as the storage calculator:
   // Lemmon, Huber and Leachman (2008), J. Res. NIST 113, 341.
@@ -52,7 +64,7 @@
       ['Water used  kg × 8.937 (18.015 ÷ 2.016)',N(r.kg,4)+' × 8.937',N(r.water,2)+' kg'],
       ['Oxygen made  kg × 7.937 (15.999 ÷ 2.016)',N(r.kg,4)+' × 7.937',N(r.o2,2)+' kg']];
     if(isFinite(r.elec)){st.push(['Electricity  kg × '+N(sec,1)+' kWh/kg ÷ 1,000',N(r.kg,4)+' × '+N(sec,1)+' ÷ 1,000',N(r.elec,4)+' MWh']);}
-    AVS.steps('avc-hu',st);
+    AVS.steps('avc-hu',st,BASIS);
     el('hu-msg').textContent='Gas volumes use real-gas density: '+f(r.rhoN,5)+' kg/Nm³ at 0 °C and 1.01325 bar, and '+f(1/r.kgScf,1)+' scf per kg at 60 °F and 14.696 psia.';
   }
   document.querySelectorAll('#avc-hu input,#avc-hu select').forEach(function(x){x.addEventListener('input',calc);x.addEventListener('change',calc);});

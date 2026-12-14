@@ -1,5 +1,17 @@
 // slug: hydrogen-storage-calculator
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Pressure in MPa abs", "Unit factors from NIST SP 811; gauge pressure + 0.101325 MPa = absolute."],
+    ["Temperature in kelvin", "T (K) = t (°C) + 273.15, by definition."],
+    ["Compressibility Z", "E. W. Lemmon, M. L. Huber and J. W. Leachman, J. Res. NIST 113, 341 (2008): hydrogen gas density equation, valid 220 to 1,000 K and up to 70 MPa."],
+    ["Density", "Real-gas law ρ = pM ÷ (ZRT), with M = 2.01588 g/mol (IUPAC) and R = 8.314462618 J/(mol·K) (CODATA, exact)."],
+    ["Stored mass", "Mass = gas density × internal (water) volume of the vessels."],
+    ["Usable mass", "Gas left at the minimum outlet pressure cannot be delivered."],
+    ["Energy", "Lower heating value 120.0 MJ/kg = 33.33 kWh/kg (US DOE Hydrogen Program)."],
+    ["Normal volume", "Ideal-gas molar volume 0.022414 m³/mol at 0 °C and 1 atm (CODATA)."],
+    ["Ideal-gas estimate", "At high pressure hydrogen’s Z is above 1, so the ideal-gas law overstates the stored mass."]
+  ];
   // core-start
   // Hydrogen compressibility: Lemmon, Huber and Leachman (2008), J. Res. NIST 113, 341.
   // Stated range 220–1000 K, up to 70 MPa.
@@ -43,7 +55,7 @@
     st.push(['Energy  usable mass × 33.33 kWh/kg (LHV)',N(r.usable,2)+' × 33.33',N(r.kwh,1)+' kWh']);
     st.push(['Normal volume  moles × 0.022414 Nm³/mol',N(r.m,2)+' ÷ 0.00201588 × 0.022414',N(r.nm3,1)+' Nm³']);
     st.push(['Ideal-gas estimate overstates the mass by','',N((r.ideal/r.m-1)*100,1)+'%']);
-    AVS.steps('avc-h2',st);
+    AVS.steps('avc-h2',st,BASIS);
     el('h2-e').textContent=f(r.kwh,r.kwh<100?1:0)+' kWh';
     el('h2-nm').textContent=f(r.nm3,r.nm3<100?1:0)+' Nm³';
     el('h2-id').textContent='+'+f((r.ideal/r.m-1)*100,0)+'%';

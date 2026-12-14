@@ -1,5 +1,21 @@
 // slug: npsh-calculator
 (function(){
+  // Standard or source behind each step, shown as a "Basis" line (label prefix, text).
+  var BASIS=[
+    ["Water properties at", "Water vapour pressure from the IAPWS-IF97 saturation equation (region 4); density from Kell (1975), J. Chem. Eng. Data 20, 97; viscosity from a Vogel-type correlation."],
+    ["Surface pressure in kPa abs", "Unit factors from NIST SP 811: 1 bar = 100 kPa, 1 psi = 6.894757 kPa; gauge pressure + 101.325 kPa = absolute."],
+    ["Flow in m³/s", "Unit factors from NIST SP 811: 1 m³/h = 1/3,600 m³/s, 1 L/s = 0.001 m³/s, and 1 US gpm = 6.30902 × 10⁻⁵ m³/s (the US gallon is exactly 3.785411784 L)."],
+    ["Pipe area", "Area of a circle, A = π d² ÷ 4, using the inside diameter."],
+    ["Velocity  v", "Continuity for a full pipe: Q = v × A."],
+    ["Velocity head", "Velocity head v² ÷ 2g from the Bernoulli equation; g = 9.80665 m/s², standard gravity (NIST SP 811)."],
+    ["Reynolds number", "Reynolds number Re = ρvd ÷ μ. The flow is treated as laminar below about 2,300."],
+    ["Friction factor", "Turbulent flow: Colebrook equation (C. F. Colebrook, J. Inst. Civil Eng. 11, 133, 1939), solved by iteration. Laminar flow: f = 64 ÷ Re (Hagen–Poiseuille)."],
+    ["Suction line loss", "Darcy–Weisbach equation for the pipe plus resistance coefficients (K) for fittings; typical K values are in Crane Technical Paper 410."],
+    ["Pressure head", "Pressure as head: h = p ÷ (ρ g), using absolute pressure."],
+    ["Vapour pressure head", "Vapour pressure (IAPWS-IF97 for water, or your value) as head: h = pv ÷ (ρ g)."],
+    ["NPSH available", "NPSHA = absolute pressure head + static height − vapour pressure head − suction losses, referred to the pump datum, as defined in ANSI/HI 9.6.1."],
+    ["Margin and ratio", "Compare NPSHA with the pump’s NPSH3 from its test curve. ANSI/HI 9.6.1 gives the minimum NPSHA ÷ NPSH3 ratio for each kind of service."]
+  ];
   // core-start
   var G=9.80665;
   // Water at temperature t (°C): saturation pressure (kPa abs, IAPWS-IF97 region 4),
@@ -73,7 +89,7 @@
     st.push(['Vapour pressure head  hvp = pv ÷ (ρ g)',N(o.pv,3)+' × 1,000 ÷ ('+N(o.rho,1)+' × 9.80665)',N(r.hvp,3)+' m']);
     st.push(['NPSH available = hp + z − hvp − hf',N(r.hp,3)+' + '+N(o.z,2)+' − '+N(r.hvp,3)+' − '+N(r.hf,3),N(r.a,2)+' m ('+N(r.a/0.3048,2)+' ft)']);
     if(isFinite(r.margin)){st.push(['Margin and ratio against NPSH required',N(r.a,2)+' − '+N(o.r,2)+'  and  '+N(r.a,2)+' ÷ '+N(o.r,2),N(r.margin,2)+' m, ratio '+N(r.ratio,2)]);}
-    AVS.steps('avc-npsh',st);
+    AVS.steps('avc-npsh',st,BASIS);
     el('np-ra').textContent=isFinite(r.ratio)?f(r.ratio,2):'–';
     var m=[];
     if(r.a<=0){m.push('NPSH available is zero or negative: the liquid will flash before it reaches the impeller.');}

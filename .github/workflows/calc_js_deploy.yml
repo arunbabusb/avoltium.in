@@ -1,0 +1,50 @@
+name: Calculator scripts (deploy and check)
+
+# Arun, 15 Dec 2026: "Fix all the calculators at once". On a push that changes
+# calculators_js.php (built by build_calc_js.py from calculators/*.js), install it
+# into its live Code Snippet (old code backed up to backups/, put back if the
+# snippet goes inactive), purge the cache, check the homepage, then open every
+# calculator page like a phone and check it (reports/calc_live_check.json).
+on:
+  push:
+    branches: [main]
+    paths: ['calculators_js.php', 'deploy_calc_js.py', 'check_calc_live.py', '.github/workflows/calc_js_deploy.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: avoltium-calc-js
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --quiet -r requirements.txt
+      - name: Deploy calculator scripts
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+        run: python deploy_calc_js.py
+      - name: Install browser
+        run: pip install --quiet playwright==1.48.0 && python -m playwright install --with-deps chromium
+      - name: Check every calculator page
+        run: sleep 20 && python check_calc_live.py
+      - name: Commit backup and report
+        if: ${{ always() }}
+        run: |
+          if [ -z "$(git status --porcelain backups/ reports/)" ]; then echo "No change"; exit 0; fi
+          git config user.name "avoltium-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add backups/ reports/
+          git commit -m "chore: calculator scripts deploy backup and live check [skip ci]"
+          for i in 1 2 3; do git pull --rebase --autostash origin main && git push origin HEAD:main && exit 0; sleep 5; done
