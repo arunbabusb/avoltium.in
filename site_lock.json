@@ -6,7 +6,7 @@
   "menus": {
     "44 main menu": {
       "News": ["Policy & Markets", "Deals & Investment"],
-      "Technical Guides": ["Electrolyser Technology", "Balance of Plant", "Hydrogen Economics", "Pumps", "Valves", "Water Treatment", "Testing & Quality"],
+      "Technical Guides": ["Electrolyser Technology", "Balance of Plant", "Hydrogen Economics", "Pumps", "Valves", "Water Treatment", "Testing & Quality", "Tools & Standards"],
       "Learn": ["Fundamentals", "Learning Paths"],
       "AI for Engineering": ["Paid AI Work for Engineers"],
       "Calculators": ["LCOH Calculator", "Electrolyzer Calculator", "Water Consumption & Treatment", "Pump Power Calculator", "NPSH Calculator", "Pipe Pressure Drop Calculator", "Control Valve Cv Calculator", "Pump Affinity Laws Calculator", "RO Recovery Calculator", "Hydrogen Storage Calculator"],

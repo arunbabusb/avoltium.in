@@ -10,6 +10,10 @@ on:
         description: 'Apply (false = plan only). The old menu is saved as an artifact first.'
         type: boolean
         default: false
+      unlock:
+        description: 'Menus are locked (site_lock.json). Tick only when Arun asked for this menu change.'
+        type: boolean
+        default: false
       item:
         description: 'Which item to add'
         type: choice
@@ -31,6 +35,7 @@ jobs:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USERNAME: ${{ secrets.WP_USERNAME }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          SITE_UNLOCK: ${{ inputs.unlock && 'yes' || '' }}
         run: |
           ARGS=()
           [ "${{ inputs.execute }}" = "true" ] && ARGS+=(--execute)
@@ -41,7 +46,7 @@ jobs:
       - name: Site still loads
         if: always()
         run: |
-          for u in "${{ secrets.WP_URL }}/" "${{ secrets.WP_URL }}/learning-paths/" "${{ secrets.WP_URL }}/category/technical-guides/tools-standards/"; do
+          for u in "${{ secrets.WP_URL }}/" "${{ secrets.WP_URL }}/learning-paths/" "${{ secrets.WP_URL }}/category/technical-insights/tools-standards/"; do
             curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" --max-time 60 "$u" | sed 's/^/site check: /'
           done
       - name: Which home page is live
