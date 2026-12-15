@@ -18,6 +18,7 @@ on:
           - learning-paths
           - ai-for-engineers-learning-path
           - mechanical-engineering-learning-path
+          - ai-agent-skills-for-mechanical-engineers
       publish:
         description: 'Publish the approved draft and check the site'
         type: boolean
