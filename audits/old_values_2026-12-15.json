@@ -1,0 +1,27 @@
+{
+ "media_captions": {
+  "2742": {
+   "old_alt": "",
+   "old_caption": "leaked AI prompt JSON (model sana, seed 703265): 'Editorial documentary photography of Andhra Pradesh Set to Become a Major Green Hydrogen Hub in India, ...'"
+  },
+  "2708": {
+   "old_alt": "",
+   "old_caption": "leaked AI prompt JSON (model sana, seed 788886): 'Editorial documentary photography of L&T and Torrent Power promote green hydrogen projects in India, ...'"
+  },
+  "2689": {
+   "old_alt": "",
+   "old_caption": "leaked AI prompt JSON (model sana, seed 321659): 'Editorial documentary photography of L&T, Torrent Power partner to develop green hydrogen projects in India, ...'"
+  },
+  "2682": {
+   "old_alt": "",
+   "old_caption": "leaked AI prompt JSON (model sana, seed 686056): 'Editorial documentary photography of L&T, Torrent Power partner to develop green hydrogen projects in India, ...'"
+  }
+ },
+ "media_alt": {
+  "2687": "industry, lost places, factory, production, assembly line, work, industrial plant, factory building, abandoned, building",
+  "2638": "plant, night view, nature, industrial, pipe, refinery, building"
+ },
+ "featured_media": {
+  "2216": 2215
+ }
+}
