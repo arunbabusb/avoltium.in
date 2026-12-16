@@ -34,13 +34,23 @@ def lh(url, preset, n=3):
     return f"scores {sc} median {st.median(sc)} FCP {st.median(fcp)/1000:.2f}s LCP {st.median(lcp)/1000:.2f}s CLS {max(cls):.3f}"
 
 install(live=False); R.purge()
+# does each full stylesheet still load and apply with the fix?
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    br = p.chromium.launch(); ctx = br.new_context(viewport={'width': 1366, 'height': 900})
+    pg = ctx.new_page(); raw = []
+    pg.on('response', lambda r: raw.append(r.text()) if r.request.resource_type == 'document' else None)
+    pg.goto(R.SITE + '/about/?avfix=1&r=' + str(int(time.time() * 1000)), wait_until='load'); pg.wait_for_timeout(3000)
+    h = raw[0] if raw else ''; k = h.find('td-theme-css')
+    print('RAW TAG AROUND td-theme-css:', h[max(0, k - 200):k + 400].replace('\n', ' ')[:900])
+    print('LINKS AFTER LOAD', json.dumps(pg.evaluate("() => [...document.querySelectorAll('link[rel=stylesheet]')].map(l => [l.id, l.media, !!l.sheet, l.href.slice(-40)])"))[:1500])
+    br.close()
 # finished look: same on every page? (R.compare uses ?avfix=0 vs ?avfix=1 with a fresh token)
 bad = R.compare('crit')
 if bad:
     print('LOOK DIFFERS on', bad, '- switching the fix off'); off(); sys.exit(1)
 print('LOOK SAME on all pages')
-# paint check while loading: first screen at first paint vs finished, phone, with the fix
-from playwright.sync_api import sync_playwright
+# layout shift with the fix, phone
 with sync_playwright() as p:
     br = p.chromium.launch(); ctx = br.new_context(**p.devices['Pixel 7'])
     for path in R.PAGES[:6]:

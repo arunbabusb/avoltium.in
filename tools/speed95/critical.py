@@ -35,22 +35,20 @@ with sync_playwright() as p:
                 for sid, hd in sheets.items():
                     lid = href2id.get(hd.get('sourceURL', ''))
                     if not lid: continue
-                    if lid not in sheets_by_id:
-                        sheets_by_id[lid] = {'url': hd['sourceURL'], 'text': cdp.send('CSS.getStyleSheetText', {'styleSheetId': sid})['text'], 'ranges': set()}
-                    elif sheets_by_id[lid]['url'] != hd['sourceURL']:
-                        print('WARNING', lid, 'has two URLs', sheets_by_id[lid]['url'][-40:], hd['sourceURL'][-40:])
+                    key = (lid, hd['sourceURL'])
+                    if key not in sheets_by_id:
+                        sheets_by_id[key] = {'url': hd['sourceURL'], 'text': cdp.send('CSS.getStyleSheetText', {'styleSheetId': sid})['text'], 'ranges': set()}
                     for r in res:
                         if r['styleSheetId'] == sid and r['used']:
-                            sheets_by_id[lid]['ranges'].add((int(r['startOffset']), int(r['endOffset'])))
+                            sheets_by_id[key]['ranges'].add((int(r['startOffset']), int(r['endOffset'])))
                 pg.close()
         ctx.close()
     br.close()
 out = {}
-for lid, s in sheets_by_id.items():
-    css = subprocess.run(['node', 'tools/speed95/extract.js'], input=json.dumps({'css': s['text'], 'ranges': sorted(s['ranges']), 'url': s['url']}),
-                         capture_output=True, text=True, check=True)
-    print('   ', css.stderr.strip()); css = css.stdout
-    out[lid] = css
-    print(f'CRIT {lid}: full {len(s["text"])} chars, used rules {len(s["ranges"])}, kept {len(css)} chars  ({s["url"][-60:]})')
+for lid in sorted({k[0] for k in sheets_by_id}):
+    vs = [dict(css=v['text'], ranges=sorted(v['ranges']), url=v['url']) for k, v in sheets_by_id.items() if k[0] == lid]
+    r = subprocess.run(['node', 'tools/speed95/extract.js'], input=json.dumps(vs), capture_output=True, text=True, check=True)
+    out[lid] = r.stdout
+    print(f'CRIT {lid}: {len(vs)} versions, kept {len(r.stdout)} chars |', r.stderr.strip().replace(chr(10), ' | '))
 json.dump(out, open('out/critical.json', 'w'))
 print('CRITICAL TOTAL', sum(len(v) for v in out.values()), 'chars over', len(out), 'stylesheets')
