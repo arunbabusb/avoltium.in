@@ -72,7 +72,7 @@ def compare(key):
         for phone in (False, True):
             ctx = br.new_context(**(dict(p.devices['Pixel 7']) if phone else {'viewport': {'width': 1366, 'height': 900}}), reduced_motion='reduce')
             for path in PAGES:
-                u0 = SITE + path + '?avfix=0'; u1 = SITE + path + '?avfix=1'
+                rnd = str(int(time.time() * 1000)); u0 = SITE + path + '?avfix=0&r=' + rnd; u1 = SITE + path + '?avfix=1&r=' + rnd
                 A = [load(ctx, u0) for _ in range(2)]; B = [load(ctx, u1) for _ in range(2)]
                 best = min(diff(a[0], b[0]) for a in A for b in B); noise = diff(A[0][0], A[1][0])
                 ok = B[0][1]['status'] == 200 and (best == 0 or (best > 0 and noise > 0 and best <= noise * 1.2))
@@ -103,6 +103,18 @@ def probe():
         pg = ctx.new_page(); pg.goto(SITE + PAGES[1], wait_until='domcontentloaded')
         bad = pg.evaluate("""() => [...document.querySelectorAll('script:not([src])')].filter(s=>!s.type||/javascript|litespeed/.test(s.type)).map((s,i)=>{try{new Function(s.textContent);return null}catch(e){const t=s.textContent; const m=/line (\\d+)/.exec(e.stack||''); return {i, id:s.id, type:s.type, err:e.message, len:t.length, head:t.trim().slice(0,300), around: (function(){ for (let k=0;k<t.length;k+=200){ try{ new Function(t.slice(0,k+200)); }catch(x){ if(!/Unexpected end|missing|Unterminated|Invalid or unexpected/.test(x.message)) return t.slice(Math.max(0,k-150),k+250);} } return ''; })()}}}).filter(Boolean)""")
         print('UNPARSABLE INLINE SCRIPTS', json.dumps(bad)[:3000])
+        h = pg.evaluate("""() => { const out = []; document.querySelectorAll('*').forEach(e => { for (const a of e.attributes) { if (/^on/i.test(a.name)) { try { new Function(a.value); } catch (x) { out.push({tag: e.tagName, attr: a.name, val: a.value.slice(0, 200), err: x.message}); } } } }); return out; }""")
+        print('BAD HANDLER ATTRIBUTES', json.dumps(h)[:2000])
+        srcs = pg.evaluate("() => [...document.querySelectorAll('script[src],script[data-src]')].map(s => s.src || s.getAttribute('data-src')).filter(u => u && u.includes('avoltium.in'))")
+        for u in srcs:
+            try:
+                t = requests.get(u, timeout=30, headers=H).text
+                r = pg.evaluate("(t) => { try { new Function(t); return null; } catch (e) { return e.message; } }", t)
+                if r: print('BAD EXTERNAL SCRIPT', u[:120], r)
+            except Exception as e:
+                print('fetch fail', u[:80], e)
+        rs = pg.evaluate("() => [...document.querySelectorAll('script')].map(s => (s.type||'') + ' ' + (s.id||'') + ' ' + ((s.src||s.getAttribute('data-src')||'').slice(0,60)) + ' ' + s.textContent.trim().slice(0,60)).filter(x => /litespeed|data:/.test(x)).slice(0,10)")
+        print('LS SCRIPTS', json.dumps(rs))
         br.close()
 
 if __name__ == '__main__':
