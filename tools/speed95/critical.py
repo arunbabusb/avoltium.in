@@ -22,7 +22,7 @@ with sync_playwright() as p:
                 cdp.on('CSS.styleSheetAdded', lambda e: sheets.__setitem__(e['header']['styleSheetId'], e['header']))
                 sep = '&' if '?' in path else '?'
                 pg.goto(SITE + path + sep + 'avfix=0', wait_until='load', timeout=120000)   # first load fills the page cache
-                cdp.send('DOM.enable'); cdp.send('CSS.enable'); cdp.send('CSS.startRuleUsageTracking')
+                cdp.send('DOM.enable'); cdp.send('CSS.enable'); cdp.send('CSS.startRuleUsageTracking'); sheets.clear()
                 pg.goto(SITE + path + sep + 'avfix=0', wait_until='load', timeout=120000); pg.wait_for_timeout(2500)
                 if vname == 'phone' and path == '/' and not menu and not extra:
                     extra = pg.evaluate("() => [...new Set([...document.querySelectorAll('a[href*=\"/category/\"]')].map(a => new URL(a.href).pathname))].slice(0, 2)")
@@ -38,7 +38,9 @@ with sync_playwright() as p:
                     if not lid or '/litespeed/' not in hd.get('sourceURL', ''): continue
                     key = (lid, hd['sourceURL'])
                     if key not in sheets_by_id:
-                        sheets_by_id[key] = {'url': hd['sourceURL'], 'text': cdp.send('CSS.getStyleSheetText', {'styleSheetId': sid})['text'], 'ranges': set()}
+                        try: txt = cdp.send('CSS.getStyleSheetText', {'styleSheetId': sid})['text']
+                        except Exception: continue
+                        sheets_by_id[key] = {'url': hd['sourceURL'], 'text': txt, 'ranges': set()}
                     for r in res:
                         if r['styleSheetId'] == sid and r['used']:
                             sheets_by_id[key]['ranges'].add((int(r['startOffset']), int(r['endOffset'])))
