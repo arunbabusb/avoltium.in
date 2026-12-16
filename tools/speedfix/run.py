@@ -100,8 +100,8 @@ def probe():
             if errs: print(path, json.dumps(errs)[:1500])
             pg.close()
         # find inline scripts that fail to parse
-        pg = ctx.new_page(); pg.goto(SITE + PAGES[1], wait_until='load')
-        bad = pg.evaluate("""() => [...document.querySelectorAll('script:not([src])')].filter(s=>!s.type||/javascript|module/.test(s.type)).map((s,i)=>{try{new Function(s.textContent);return null}catch(e){return {i, id:s.id, type:s.type, err:e.message, head:s.textContent.trim().slice(0,240)}}}).filter(Boolean)""")
+        pg = ctx.new_page(); pg.goto(SITE + PAGES[1], wait_until='domcontentloaded')
+        bad = pg.evaluate("""() => [...document.querySelectorAll('script:not([src])')].filter(s=>!s.type||/javascript|litespeed/.test(s.type)).map((s,i)=>{try{new Function(s.textContent);return null}catch(e){const t=s.textContent; const m=/line (\\d+)/.exec(e.stack||''); return {i, id:s.id, type:s.type, err:e.message, len:t.length, head:t.trim().slice(0,300), around: (function(){ for (let k=0;k<t.length;k+=200){ try{ new Function(t.slice(0,k+200)); }catch(x){ if(!/Unexpected end|missing|Unterminated|Invalid or unexpected/.test(x.message)) return t.slice(Math.max(0,k-150),k+250);} } return ''; })()}}}).filter(Boolean)""")
         print('UNPARSABLE INLINE SCRIPTS', json.dumps(bad)[:3000])
         br.close()
 
