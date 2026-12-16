@@ -22,4 +22,7 @@ jobs:
         run: bash tools/css_streamline/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: css-streamline-${{ github.run_id }}, path: out/, retention-days: 7}
+        with:
+          name: css-streamline-${{ github.run_id }}
+          path: out/
+          retention-days: 7
