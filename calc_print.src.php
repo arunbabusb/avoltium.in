@@ -35,6 +35,7 @@ ins.adsbygoogle,.adsbygoogle,.google-auto-placed,.adsbygoogle-noablate,iframe[id
 html.avp-printing{background:#fff!important}
 html.avp-printing body{background:#fff!important;margin:0!important;padding:0!important}
 html.avp-printing #avp-sheet{display:block!important}
+html.avp-printing #avp-sheet{width:auto!important;max-width:none!important;margin:0!important;float:none!important}
 html.avp-printing #avp-sheet,html.avp-printing #avp-sheet *{visibility:visible!important}
 #avp-sheet{padding:14mm;-webkit-box-decoration-break:clone;box-decoration-break:clone;font-family:Arial,Helvetica,sans-serif;color:#000;font-size:10.5pt;line-height:1.4;background:#fff}
 #avp-sheet *{color:#000!important;background:transparent;box-shadow:none!important}
