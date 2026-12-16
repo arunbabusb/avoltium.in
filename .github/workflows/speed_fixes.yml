@@ -1,0 +1,25 @@
+name: Speed fixes (branch only, one per run)
+on:
+  push:
+    branches: [claude/speed-fixes]
+    paths: [tools/speedfix/**, .github/workflows/speed_fixes.yml]
+permissions:
+  contents: read
+concurrency:
+  group: speed-fixes
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet requests pillow playwright && python -m playwright install --with-deps chromium
+      - env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+        run: bash tools/speedfix/run.sh
