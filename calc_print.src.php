@@ -43,7 +43,7 @@ html.avp-printing #avp-sheet{display:block!important}
 #avp-sheet h2{margin:12pt 0 4pt;font:700 11pt Arial,Helvetica,sans-serif;break-after:avoid;page-break-after:avoid}
 #avp-sheet table{width:100%;border-collapse:collapse;margin:0 0 4pt}
 #avp-sheet th{background:#D9D9D9!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;border:.75pt solid #000;padding:3pt 5pt;text-align:left;font-weight:700}
-#avp-sheet td{border:.75pt solid #000;padding:3pt 5pt;vertical-align:top}
+#avp-sheet td{border:.75pt solid #000;padding:3pt 5pt;vertical-align:top;white-space:pre-line}
 #avp-sheet tr{break-inside:avoid;page-break-inside:avoid}
 #avp-sheet ol,#avp-sheet ul{margin:0 0 4pt;padding-left:16pt}
 #avp-sheet li{margin:0 0 2pt}
