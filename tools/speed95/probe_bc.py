@@ -1,23 +1,33 @@
-"""Read-only: how the article's featured image and the cookie box are put on the page."""
-import re, json
+"""Read-only: featured image sizes and formats, how the cookie box is shown, LiteSpeed image settings."""
+import re, json, base64, os, requests
 from playwright.sync_api import sync_playwright
-SITE = 'https://www.avoltium.in'
-with sync_playwright() as p:
-    br = p.chromium.launch(); ctx = br.new_context(**p.devices['Pixel 7'])
-    pg = ctx.new_page(); html = []
-    pg.on('response', lambda r: html.append(r.text()) if r.request.resource_type == 'document' and r.status == 200 else None)
-    pg.goto(SITE + '/2026/12/11/ai-engineering-basics-lesson-1-what-an-ai-engineer-does/?avfix=0', wait_until='load'); pg.wait_for_timeout(2000)
-    raw = html[0] if html else ''
-    for m in re.finditer(r'<img\b[^>]*entry-thumb[^>]*>', raw): print('RAW FEATURED IMG', m.group(0)[:700]); break
-    print('PRELOADS', re.findall(r'<link[^>]+rel=["\']preload["\'][^>]*>', raw)[:6])
-    print('LIVE FEATURED', pg.evaluate("() => { const i = document.querySelector('img.entry-thumb'); if (!i) return null; const r = i.getBoundingClientRect(); return {src: i.currentSrc, w: i.naturalWidth, h: i.naturalHeight, box: [r.width, r.height, r.top], loading: i.loading, fp: i.getAttribute('fetchpriority'), parent: i.parentElement.className} }"))
-    pg.close()
-    pg = ctx.new_page(); html = []; scripts = []
-    pg.on('response', lambda r: html.append(r.text()) if r.request.resource_type == 'document' and r.status == 200 else None)
-    pg.goto(SITE + '/pump-power-calculator/?avfix=0', wait_until='load'); pg.wait_for_timeout(3000)
-    raw = html[0] if html else ''
-    i = raw.find('cookieadmin'); print('cookie in raw html at', i, 'law container in raw', 'cookieadmin_law_container' in raw)
-    print('COOKIE SCRIPTS', [m.group(0)[:300] for m in re.finditer(r'<script\b[^>]*cookieadmin[^>]*>', raw)][:5])
-    k = raw.find('cookieadmin_law_container'); print('RAW AROUND BANNER', raw[max(0, k-300):k+500] if k >= 0 else '')
-    print('BANNER LIVE', pg.evaluate("() => { const e = document.querySelector('.cookieadmin_law_container'); if (!e) return null; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return {display: s.display, vis: s.visibility, box: [r.width, r.height, r.top], cls: e.className} }"))
-    br.close()
+SITE = 'https://www.avoltium.in'; H = {'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 7) Chrome/131 Mobile'}
+html = requests.get(SITE + '/2026/12/11/ai-engineering-basics-lesson-1-what-an-ai-engineer-does/', headers=H, timeout=60).text
+m = re.search(r'<img\b[^>]*class="[^"]*entry-thumb[^>]*>', html, re.S)
+tag = m.group(0) if m else ''
+print('FEATURED TAG', re.sub(r'\s+', ' ', tag)[:1500])
+for u in re.findall(r'(https://www\.avoltium\.in/wp-content/uploads/[^\s"\',]+\.(?:png|jpe?g|webp))', tag)[:8]:
+    r = requests.head(u, headers=H, timeout=30); rw = requests.head(u + '.webp', headers=H, timeout=30)
+    print('  IMG', u[-70:], r.status_code, r.headers.get('content-length'), r.headers.get('content-type'), '| .webp copy', rw.status_code, rw.headers.get('content-length'))
+# cookie box
+cs = re.search(r'<link[^>]+id=["\']cookieadmin-style-css["\'][^>]*href=["\']([^"\']+)', html)
+if cs:
+    css = requests.get(cs.group(1), headers=H, timeout=30).text
+    print('COOKIE CSS rules for container:', [x[:200] for x in re.findall(r'[^}]*cookieadmin_law_container[^{]*\{[^}]*\}', css)][:8])
+js_extra = re.search(r'id="cookieadmin_js-js-extra" src="data:text/javascript;base64,([^"]+)"', html)
+if js_extra:
+    t = base64.b64decode(js_extra.group(1)).decode('utf-8', 'replace')
+    print('COOKIE POLICY keys', re.findall(r'"(cookieadmin_[a-z_]+)":', t)[:60])
+    n = re.search(r'"cookieadmin_notice":"(.{0,300})', t); print('NOTICE TEXT start', n.group(1)[:300] if n else None)
+jsu = re.search(r'id="cookieadmin_js-js" src="([^"]+)"', html)
+if jsu:
+    js = requests.get(jsu.group(1), headers=H, timeout=30).text
+    for kw in ['cookieadmin_law_container', 'cookieadmin_notice', 'document.cookie', 'show(', 'display', 'DOMContentLoaded', 'jQuery', 'cookieadmin_consent']:
+        i = js.find(kw); print('JS', kw, i, js[max(0, i - 150):i + 200].replace('\n', ' ') if i >= 0 else '')
+# LiteSpeed image settings (read-only)
+if os.environ.get('WP_USERNAME'):
+    r = requests.get(SITE + '/wp-json/av/v1/tweaks', auth=(os.environ['WP_USERNAME'], os.environ['WP_APP_PASSWORD']), timeout=60, headers={'User-Agent': 'avoltium-deploy/1.0'})
+    try:
+        d = r.json(); ls = d.get('litespeed') or d
+        print('LS IMAGE SETTINGS', json.dumps({k: v for k, v in (ls.items() if isinstance(ls, dict) else []) if re.search(r'img|media|webp|lazy|avif|vpi|lcp|preload', k)})[:2500])
+    except Exception as e: print('tweaks read failed', r.status_code, e)
