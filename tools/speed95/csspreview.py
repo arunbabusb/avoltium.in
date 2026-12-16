@@ -46,8 +46,9 @@ with sync_playwright() as p:
     print('LINKS AFTER LOAD', json.dumps(pg.evaluate("() => [...document.querySelectorAll('link[rel=stylesheet]')].map(l => [l.id, l.media, !!l.sheet, l.href.slice(-40)])"))[:1500])
     br.close()
 # finished look: same on every page? (R.compare uses ?avfix=0 vs ?avfix=1 with a fresh token)
-if mode == 'diag':
-    subprocess.run([sys.executable, 'tools/speed95/diag_look.py']); off(); sys.exit(0)
+if mode in ('diag', 'preview', 'live'):
+    subprocess.run([sys.executable, 'tools/speed95/diag_look.py'])
+if mode == 'diag': off(); sys.exit(0)
 bad = R.compare('crit')
 if bad:
     print('re-checking', bad, 'once with fresh loads')

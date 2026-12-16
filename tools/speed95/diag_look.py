@@ -14,9 +14,10 @@ def snap(ctx, url):
     d = pg.evaluate(JS); d['_height'] = pg.evaluate('document.documentElement.scrollHeight'); pg.close(); return d
 with sync_playwright() as p:
     br = p.chromium.launch(); ctx = br.new_context(viewport={'width': 1366, 'height': 900}, reduced_motion='reduce')
-    for path in ['/2026/12/11/ai-engineering-basics-lesson-1-what-an-ai-engineer-does/', '/consulting/']:
-        t = str(int(time.time() * 1000))
-        a = snap(ctx, R.SITE + path + '?avfix=0&r=' + t); b = snap(ctx, R.SITE + path + '?avfix=1&r=' + t)
+    for path in ['/2026/12/11/ai-engineering-basics-lesson-1-what-an-ai-engineer-does/', '/pump-power-calculator/', '/about/']:
+        t = str(int(time.time() * 1000)); u0 = R.SITE + path + '?avfix=0&r=' + t; u1 = R.SITE + path + '?avfix=1&r=' + t
+        snap(ctx, u0); snap(ctx, u1)   # warm the page cache, as visitors get it
+        a = snap(ctx, u0); b = snap(ctx, u1)
         print('DIAG', path, 'height without', a['_height'], 'with', b['_height'])
         n = 0
         for k in a:
