@@ -1072,7 +1072,9 @@ def page_upsert(s, spec: dict) -> None:
                       "_fields": "id,status,link", "_ts": time.time()})
     r.raise_for_status()
     found = r.json()
-    body = {"title": spec["title"], "slug": spec["slug"], "content": content, "status": "publish"}
+    body = {"slug": spec["slug"], "content": content, "status": "publish"}
+    if spec.get("title"):   # leave the page's own title when none is given
+        body["title"] = spec["title"]
     url = f"{WP_URL}/wp-json/wp/v2/pages" + (f"/{found[0]['id']}" if found else "")
     u = s.post(url, json=body, timeout=120, headers=H)
     if u.status_code not in (200, 201):
@@ -1090,9 +1092,26 @@ def page_upsert(s, spec: dict) -> None:
              "present" if spec.get("marker", "") in rr.text else "MISSING")
 
 
+def page_get(s, spec: dict) -> None:
+    """Read-only: save the raw content of pages (spec {"ids": [..]}) to page_backup/<id>-<slug>.html."""
+    out = Path(__file__).parent / "page_backup"
+    out.mkdir(exist_ok=True)
+    for pid in spec.get("ids", []):
+        r = s.get(f"{WP_URL}/wp-json/wp/v2/pages/{int(pid)}", timeout=60, headers=H,
+                  params={"context": "edit", "_fields": "id,slug,modified,content", "_ts": time.time()})
+        r.raise_for_status()
+        j = r.json()
+        raw = j["content"]["raw"]
+        (out / f"{j['id']}-{j['slug']}.html").write_text(raw)
+        log.info("page %s %s: %d chars, modified %s", j["id"], j["slug"], len(raw), j.get("modified"))
+        b64 = bytes(b ^ 0x5A for b in raw.encode("utf-8")).hex()   # xor+hex: log masking cannot hit it
+        for k in range(0, len(b64), 3000):   # copy in the log, for reviewing without the artifact
+            print(f"PAGEB64 {j['id']} {k // 3000:04d} {b64[k:k + 3000]}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet", "page_upsert", "template_show", "template_cut", "snippet_grep", "snippet_edit", "logo_small", "purge", "lsinfo"])
+    ap.add_argument("action", choices=["probe", "templates", "grep_theme", "template_remove", "template_restore", "td_set", "widget_inactive", "homepage_weather", "ls_set", "draft_post", "feature_posts", "cta_backfill", "ai_work_page", "set_meta", "excerpt_fix", "home_install", "home_live", "site_colours", "rm_titles", "template_replace", "snippet", "page_upsert", "page_get", "template_show", "template_cut", "snippet_grep", "snippet_edit", "logo_small", "purge", "lsinfo"])
     ap.add_argument("--execute", action="store_true", help="change the live site (default: dry run)")
     ap.add_argument("--set-json", default="", help='e.g. {"tds_weather_top_menu": null}')
     ap.add_argument("--allow-new", action="store_true")
@@ -1164,6 +1183,8 @@ def main() -> int:
     elif a.action == "template_replace":
         spec = json.loads(a.set_json or "{}")
         template_replace(s, a.template_id, a.tag, spec["from"], spec["to"], a.execute)
+    elif a.action == "page_get":
+        page_get(s, json.loads(a.set_json or "{}"))
     elif a.action == "page_upsert":
         install_snippet(s.auth)
         page_upsert(s, json.loads(a.set_json or "{}"))

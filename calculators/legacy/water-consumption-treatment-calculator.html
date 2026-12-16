@@ -1,0 +1,271 @@
+<!-- wp:html -->
+<div id="avt-water">
+<style>
+#avt-water{--bg:#17191c;--pn:#212428;--pn2:#1b1d20;--ln:#2e3237;--ln2:#3a3f45;--l:#C8F04A;--ld:#2d3a14;--t:#fafafa;--m:#9ca3af;--d:#6b7280;--amb:#f2b84b;--cor:#f07a5a;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:1040px;margin:2rem auto;padding:2.25rem;background:var(--bg);border:1px solid var(--ln);border-radius:16px;color:var(--t);line-height:1.5;box-sizing:border-box}
+#avt-water *{box-sizing:border-box}
+#avt-water .k{color:var(--l);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;margin:0 0 8px}
+#avt-water h2.h{font-size:28px;font-weight:800;margin:0 0 8px;color:var(--t);letter-spacing:-.01em;line-height:1.2}
+#avt-water p.sub{font-size:15px;color:var(--m);margin:0 0 22px;max-width:760px}
+#avt-water .fx{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;font-size:12.5px;color:var(--d);margin:0 0 22px;padding:9px 12px;background:var(--pn2);border:1px solid var(--ln);border-radius:8px}
+#avt-water .fx b{color:var(--l);font-weight:700}
+#avt-water .dot{width:7px;height:7px;border-radius:50%;background:var(--d);flex:none}
+#avt-water .dot.live{background:var(--l)}
+#avt-water #avt-w-fx{flex:1;min-width:0}
+#avt-water .cols{display:grid;grid-template-columns:1fr 1.15fr;gap:20px;align-items:start}
+#avt-water .card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:22px;margin:0 0 18px}
+#avt-water h3.st{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--m);margin:0 0 16px;padding:0 0 10px;border-bottom:1px solid var(--ln)}
+#avt-water .f{margin:0 0 16px}
+#avt-water .f:last-child{margin-bottom:0}
+#avt-water label{display:block;font-size:12.5px;font-weight:600;color:#d4d6d9;margin:0 0 6px}
+#avt-water .two{display:flex;gap:8px}
+#avt-water .two input{flex:1;min-width:0}
+#avt-water .two select{flex:0 0 120px}
+#avt-water input[type=number],#avt-water select{width:100%;padding:11px 13px;background:var(--bg);border:1px solid var(--ln2);border-radius:8px;color:var(--t);font:inherit;font-size:15px;outline:none}
+#avt-water select{cursor:pointer}
+#avt-water input[type=number]:focus,#avt-water select:focus{border-color:var(--l)}
+#avt-water input[type=number]:disabled{opacity:.45}
+#avt-water .rv{float:right;color:var(--l);font-weight:800}
+#avt-water input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:var(--ln2);outline:none;margin:10px 0 0;padding:0;border:none}
+#avt-water input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:var(--l);cursor:pointer;border:3px solid var(--bg)}
+#avt-water input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--l);cursor:pointer;border:3px solid var(--bg)}
+#avt-water input[type=range]:focus-visible{outline:2px solid var(--l);outline-offset:4px}
+#avt-water .hint{display:block;font-size:12px;color:var(--d);margin:5px 0 0}
+#avt-water .hint b{color:var(--m);font-weight:600}
+#avt-water .err{display:none;margin:0 0 14px;padding:11px 14px;background:#3a1f19;border:1px solid #6b3426;border-radius:8px;color:#f4b9a8;font-size:13.5px}
+#avt-water .hero{background:var(--pn);border:1px solid var(--l);border-radius:14px;padding:22px;margin:0 0 14px}
+#avt-water .hero .lb{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--m);margin:0 0 6px}
+#avt-water .hero .v{font-size:40px;font-weight:900;color:var(--l);line-height:1.05;letter-spacing:-.02em}
+#avt-water .hero .v small{font-size:17px;color:var(--m);font-weight:600}
+#avt-water .hero .s2{font-size:15px;color:var(--t);font-weight:600;margin:8px 0 0}
+#avt-water .hero .s2 span{color:var(--m);font-weight:500}
+#avt-water .split{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:16px 0 8px;background:var(--ln)}
+#avt-water .split span{display:block;height:100%}
+#avt-water .leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:#d4d6d9}
+#avt-water .leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 6px 0 0;vertical-align:-1px}
+#avt-water .rb{background:var(--pn2);border:1px solid var(--ln);border-left:3px solid var(--ln2);border-radius:8px;padding:13px 15px;margin:0 0 10px}
+#avt-water .rb.a{border-left-color:var(--l)}
+#avt-water .rb.b{border-left-color:var(--amb)}
+#avt-water .rb.c{border-left-color:var(--cor)}
+#avt-water .rb .lb{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--m);margin:0 0 3px}
+#avt-water .rb .v{font-size:22px;font-weight:800;color:var(--t);line-height:1.25}
+#avt-water .rb .v small{font-size:13px;color:var(--m);font-weight:500}
+#avt-water .math{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6;color:var(--d);margin:7px 0 0;padding:7px 0 0;border-top:1px dashed var(--ln2);overflow-x:auto}
+#avt-water .math strong{color:#d4d6d9}
+#avt-water .note{background:var(--pn2);border:1px solid var(--ln);border-radius:10px;padding:16px 18px;margin:6px 0 0;font-size:13px;color:var(--m)}
+#avt-water .note h4{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#d4d6d9;margin:0 0 8px}
+#avt-water .note ul{margin:0;padding:0 0 0 18px}
+#avt-water .note li{margin:0 0 6px}
+#avt-water .note .upd{margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--l);background:var(--bg);border-radius:4px;color:#d4d6d9}
+#avt-water .foot{font-size:12px;color:var(--d);margin:16px 0 0}
+#avt-water .ref{font-size:12px;color:var(--d);margin:8px 0 0;line-height:1.55}
+#avt-water .ref b{color:var(--l);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:10.5px;margin:0 6px 0 0}
+#avt-water .ref a,#avt-water .note a{color:var(--l);text-decoration:none;border-bottom:1px solid rgba(200,240,74,.35)}
+#avt-water .note ol{margin:6px 0 0;padding:0 0 0 20px}
+#avt-water .note h4.r2{margin:16px 0 8px}
+@media(max-width:820px){#avt-water{padding:20px 16px;margin:1rem auto}#avt-water .cols{grid-template-columns:1fr}#avt-water h2.h{font-size:23px}#avt-water .hero .v{font-size:34px}#avt-water .card{padding:18px 16px}#avt-water .two select{flex:0 0 108px}}
+
+/* Same look as the other Avoltium calculators (.avc), 16 Dec 2026 */
+#avt-water{--bg:#15171A;--pn:#1B1E22;--pn2:#0F1113;--ln:#2F343A;--ln2:#4A5058;--l:#C8F04A;--t:#F5F3EE;--m:#B9BEC4;--d:#9CA3AA;max-width:980px;margin:8px auto 28px;padding:28px 24px;border:0;border-radius:14px}
+#avt-water .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:400;letter-spacing:.08em;margin:0 0 6px}
+#avt-water h2.h{font-size:26px;font-weight:700;letter-spacing:0;margin:0 0 6px}
+#avt-water label{font-size:13px;color:var(--t)}
+#avt-water input[type=number],#avt-water select{min-height:44px;background:#0F1113;border-color:#4A5058;border-radius:6px;font-size:16px}
+#avt-water input[type=number]:focus,#avt-water select:focus{outline:2px solid var(--l);outline-offset:1px}
+#avt-water .card{border-radius:10px}
+@media(max-width:640px){#avt-water{padding:20px 16px;margin:8px auto 24px}}
+</style>
+
+<p class="k">CALCULATOR · WATER</p>
+<h2 class="h">Electrolyser Water Consumption &amp; Treatment Calculator</h2>
+<p class="sub">Process (ultra-pure) water, cooling-tower makeup, RO feed and wastewater for a green hydrogen plant, from first principles. Results update as you type. Water cost in US dollars, with the rupee equivalent in brackets.</p>
+
+<div class="fx" aria-live="polite"><span class="dot" id="avt-w-dot"></span><span id="avt-w-fx">Loading exchange rate&hellip;</span></div>
+
+<div class="cols">
+<div>
+<div class="card">
+<h3 class="st">1. Plant</h3>
+<div class="f"><label for="avt-w-h2">Hydrogen production</label>
+<div class="two"><input type="number" id="avt-w-h2" value="1000" min="0" step="any"><select id="avt-w-unit" aria-label="Production unit"><option value="kgh">kg/h</option><option value="tpd">t/day</option><option value="nm3h">Nm&sup3;/h</option></select></div></div>
+<div class="f"><label for="avt-w-tech">Electrolyser technology</label>
+<select id="avt-w-tech"><option value="pem">PEM</option><option value="alk">Alkaline</option><option value="aem">AEM</option><option value="mf">Membrane-free</option><option value="soec">SOEC (steam feed)</option></select></div>
+<div class="f"><label for="avt-w-spec">Specific energy, system (kWh/kg H&#8322;) <span class="rv" id="avt-w-specv">50.0</span></label>
+<input type="range" id="avt-w-spec" min="35" max="65" step="0.5" value="50">
+<span class="hint">Energy above 39.4 kWh/kg (hydrogen's higher heating value) becomes heat the cooling system must reject.</span></div>
+<div class="f"><label for="avt-w-hrs">Operating hours per year</label><input type="number" id="avt-w-hrs" value="8000" min="1" max="8760" step="1"></div>
+</div>
+
+<div class="card">
+<h3 class="st">2. Cooling</h3>
+<div class="f"><label for="avt-w-cool">Cooling system</label>
+<select id="avt-w-cool"><option value="open">Open wet cooling tower</option><option value="hybrid">Hybrid (wet/dry) cooler</option><option value="dry">Closed-loop dry cooler (no evaporation)</option></select></div>
+<div class="f"><label for="avt-w-share">Share of heat removed by evaporation (%)</label><input type="number" id="avt-w-share" value="80" min="0" max="100" step="1"><span class="hint">Typical: 75&ndash;90% for open towers (higher in hot, dry weather), 20&ndash;50% for hybrids.</span></div>
+<div class="f"><label for="avt-w-coc">Cycles of concentration</label><input type="number" id="avt-w-coc" value="4" min="1.1" step="0.1"><span class="hint">Higher cycles mean less blowdown but need better water chemistry. 3&ndash;6 is common.</span></div>
+</div>
+
+<div class="card">
+<h3 class="st">3. Water source and cost</h3>
+<div class="f"><label for="avt-w-src">Raw water source</label>
+<select id="avt-w-src"><option value="0.75">Municipal, low TDS (RO 75%)</option><option value="0.60">Brackish groundwater (RO 60%)</option><option value="0.40">Seawater (SWRO 40%)</option></select></div>
+<div class="f"><label for="avt-w-price">Raw water cost ($/m&sup3;) &mdash; optional</label><input type="number" id="avt-w-price" value="0.50" min="0" step="0.05"><span class="hint" id="avt-w-pricehint"></span></div>
+</div>
+</div>
+
+<div aria-live="polite">
+<div class="err" id="avt-w-err" role="alert"></div>
+<div class="hero">
+<p class="lb">Total raw water intake</p>
+<div class="v" id="avt-w-total">&mdash;</div>
+<p class="s2" id="avt-w-total2"></p>
+<div class="split"><span id="avt-w-p1" style="background:#C8F04A"></span><span id="avt-w-p2" style="background:#f2b84b"></span></div>
+<div class="leg"><span><i style="background:#C8F04A"></i>RO feed for process water <em id="avt-w-l1" style="font-style:normal;color:#9ca3af"></em></span><span><i style="background:#f2b84b"></i>Cooling makeup <em id="avt-w-l2" style="font-style:normal;color:#9ca3af"></em></span></div>
+</div>
+
+<div class="rb a"><p class="lb">Process water (UPW) to the stack</p><div class="v" id="avt-w-upw"></div><div class="math" id="avt-w-mupw"></div><p class="ref"><b>Basis</b> Stoichiometry 2H&#8322;O &rarr; 2H&#8322; + O&#8322;: 18.015 &divide; 2.016 = 8.94 kg water per kg H&#8322;, from IUPAC atomic weights <a href="#avt-w-r2">[2]</a>, plus a 1% vapour-loss allowance (engineering judgement).</p></div>
+<div class="rb b"><p class="lb">Cooling-tower makeup</p><div class="v" id="avt-w-mk"></div><div class="math" id="avt-w-mmk"></div><p class="ref"><b>Basis</b> Waste heat above HHV 39.4 kWh/kg <a href="#avt-w-r1">[1]</a>. Evaporation from latent heat, 2,430 kJ/kg at 30&nbsp;&deg;C (IAPWS steam tables) <a href="#avt-w-r3">[3]</a>. Makeup = evaporation + blowdown + drift; blowdown = evaporation &divide; (cycles &minus; 1) <a href="#avt-w-r4">[4]</a> <a href="#avt-w-r5">[5]</a>.</p></div>
+<div class="rb a"><p class="lb">RO feed for process water</p><div class="v" id="avt-w-ro"></div><div class="math" id="avt-w-mro"></div><p class="ref"><b>Basis</b> Recovery = permeate &divide; feed. The defaults sit inside the FilmTec design limits of about 90% for brackish water and 50% for seawater <a href="#avt-w-r6">[6]</a>.</p></div>
+<div class="rb c"><p class="lb">Wastewater (RO reject + blowdown)</p><div class="v" id="avt-w-ww"></div><div class="math" id="avt-w-mww"></div><p class="ref"><b>Basis</b> Mass balance: RO reject = feed &minus; permeate, plus cooling-tower blowdown <a href="#avt-w-r4">[4]</a>.</p></div>
+<div class="rb"><p class="lb">Water cost</p><div class="v" id="avt-w-cost"></div><div class="math" id="avt-w-mcost"></div><p class="ref"><b>Basis</b> Annual raw-water volume &times; tariff. Indian water tariffs are often quoted per kL (1 kL = 1 m&sup3;).</p></div>
+</div>
+</div>
+
+<div class="note">
+<h4>Engineering basis</h4>
+<ul>
+<li><strong>Process water:</strong> 9.0 L per kg H&#8322; &mdash; the stoichiometric 8.94 kg (18.015 &divide; 2.016 g/mol) plus about 1% vapour loss with the product gases.</li>
+<li><strong>Waste heat:</strong> specific energy minus 39.4 kWh/kg, hydrogen's higher heating value (the thermoneutral point for liquid-water feed). Below 39.4 the stack absorbs heat rather than rejecting it, as SOEC usually does.</li>
+<li><strong>Evaporation:</strong> waste heat &times; evaporative share &divide; latent heat of water at cooling-tower temperature (about 2,430 kJ/kg at 30&nbsp;&deg;C). Even if all heat left by evaporation, a tower cannot evaporate more than about 1.5 L per kWh.</li>
+<li><strong>Blowdown:</strong> evaporation &divide; (cycles of concentration &minus; 1). Drift from modern towers is negligible and ignored.</li>
+<li><strong>Treatment routing:</strong> only process water goes through RO (and polishing); cooling makeup is taken as pretreated raw water. Nm&sup3; at 0&nbsp;&deg;C and 1 atm (0.08988 kg/Nm&sup3;) <a href="#avt-w-r1">[1]</a>.</li>
+</ul>
+<h4 class="r2">Standards and references</h4>
+<ol>
+<li id="avt-w-r1">National Academies (2004), <a href="https://www.nationalacademies.org/read/10922/chapter/21" target="_blank" rel="noopener noreferrer"><em>The Hydrogen Economy</em>, Appendix H</a> &mdash; 1 kg H&#8322; = 39.4 kWh (HHV), 33.3 kWh (LHV); 1 kg = 11.13 Nm&sup3; at 0&nbsp;&deg;C and 1 atm.</li>
+<li id="avt-w-r2">IUPAC Commission on Isotopic Abundances and Atomic Weights, <a href="https://www.ciaaw.org/" target="_blank" rel="noopener noreferrer">standard atomic weights</a> &mdash; molar masses of H&#8322; and H&#8322;O.</li>
+<li id="avt-w-r3">NIST IR 5078, <a href="https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir5078.pdf" target="_blank" rel="noopener noreferrer">Thermodynamic Properties of Water</a> &mdash; tables from the IAPWS-95 formulation (latent heat of vaporization).</li>
+<li id="avt-w-r4">US DOE Federal Energy Management Program, <a href="https://www.energy.gov/node/849241" target="_blank" rel="noopener noreferrer">Best Management Practice #10: Cooling Tower Management</a> &mdash; makeup = evaporation + blowdown + drift; cycles of concentration.</li>
+<li id="avt-w-r5">US EPA, <a href="https://www.epa.gov/system/files/documents/2023-05/ws-commercial-watersense-at-work_Section_6.3_Cooling_Towers.pdf" target="_blank" rel="noopener noreferrer">WaterSense at Work, Section 6.3: Cooling Towers</a> &mdash; cooling-tower water balance.</li>
+<li id="avt-w-r6">Dow/DuPont, <em>FilmTec Reverse Osmosis Membranes Technical Manual</em>, System Design chapter &mdash; recovery limits of about 90% (brackish) and 50% (seawater).</li>
+</ol>
+<p class="upd"><strong>Updated December 2026.</strong> Earlier versions used the lower heating value (33.3 kWh/kg) for waste heat and a fixed 1.8 L/kWh evaporation rate, ignored blowdown, and routed cooling makeup through the RO. Together these overstated open-tower evaporation by roughly 2.4&times; and inflated RO size and brine. The basis above corrects all four.</p>
+</div>
+
+<p class="foot">Indicative pre-feasibility estimate, not a design. Site climate, water chemistry and the polishing train change the numbers. Sizing a real plant? <a href="https://www.avoltium.in/consulting/" style="color:#C8F04A">Talk to Avoltium</a>.</p>
+
+<script>
+(function(){
+var FALLBACK_RATE=93.0, FALLBACK_DATE='early December 2026';
+var rate=FALLBACK_RATE, tracked=false;
+var HHV=39.4, HFG=2430, KG_PER_NM3=0.08988, UPW_L_PER_KG=9.0;
+var SHARE_DEFAULT={open:80,hybrid:40,dry:0};
+function $(id){return document.getElementById(id);}
+function num(id){var v=parseFloat($(id).value);return isNaN(v)?0:v;}
+function fmt(x,dp){return x.toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp});}
+function lph(x){return fmt(x,0)+' <small>L/h</small>';}
+function kld(x){var d=x*24/1000;return fmt(d,d<10?2:(d<100?1:0));}
+function usd(x,dp){var d=(dp===undefined)?(Math.abs(x)<10?2:0):dp;return '$'+fmt(x,d);}
+function inr(x,dp){
+ var r=x*rate,a=Math.abs(r);
+ if(a>=1e7)return '&#8377;'+(r/1e7).toLocaleString('en-IN',{maximumFractionDigits:2})+' crore';
+ if(a>=1e5)return '&#8377;'+(r/1e5).toLocaleString('en-IN',{maximumFractionDigits:2})+' lakh';
+ var d=(dp===undefined)?(a<100?2:0):dp;
+ return '&#8377;'+r.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+function priceHint(){var p=parseFloat($('avt-w-price').value);$('avt-w-pricehint').innerHTML=isNaN(p)?'':'&asymp; <b>'+inr(p,2)+'</b> per kL (1 m&sup3; = 1 kL)';}
+function setFx(live,dateTxt){
+ $('avt-w-dot').className='dot'+(live?' live':'');
+ $('avt-w-fx').innerHTML='Rupee figures at <b>1 USD = &#8377;'+rate.toFixed(2)+'</b> &middot; '+(live?'live reference rate, '+dateTxt:'fixed rate, '+FALLBACK_DATE+' (live rate unavailable)');
+ priceHint(); calc(true);
+}
+function loadRate(){
+ setFx(false);
+ if(!window.fetch)return;
+ fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR').then(function(r){return r.json();}).then(function(j){
+  var v=j?(j.rates?j.rates.INR:j.rate):null;
+  if(typeof v==='number'){if(v>50){if(v<200){rate=v;setFx(true,j.date||'today');}}}
+ }).catch(function(){});
+}
+function showErr(m){var e=$('avt-w-err');e.textContent=m;e.style.display=m?'block':'none';}
+
+function compute(p){
+ var h2=p.unit==='tpd'?p.h2*1000/24:(p.unit==='nm3h'?p.h2*KG_PER_NM3:p.h2);
+ var upw=h2*UPW_L_PER_KG;
+ var heatPerKg=Math.max(0,p.spec-HHV), heat=h2*heatPerKg;
+ var share=p.cool==='dry'?0:p.share/100;
+ var evap=heat*3600*share/HFG;
+ var blow=share>0?evap/(p.coc-1):0;
+ var mk=evap+blow;
+ var roFeed=upw/p.rec, roRej=roFeed-upw;
+ var total=roFeed+mk, ww=roRej+blow;
+ var m3yr=total*p.hrs/1000, cost=m3yr*p.price, kgyr=h2*p.hrs;
+ return {h2:h2,upw:upw,heatPerKg:heatPerKg,heat:heat,share:share,evap:evap,blow:blow,mk:mk,roFeed:roFeed,roRej:roRej,total:total,ww:ww,m3yr:m3yr,cost:cost,costKg:kgyr>0?cost/kgyr:0,lpkg:h2>0?total/h2:0};
+}
+
+function calc(silent){
+ var p={h2:num('avt-w-h2'),unit:$('avt-w-unit').value,spec:num('avt-w-spec'),hrs:num('avt-w-hrs'),cool:$('avt-w-cool').value,share:num('avt-w-share'),coc:num('avt-w-coc'),rec:parseFloat($('avt-w-src').value),price:num('avt-w-price')};
+ $('avt-w-specv').textContent=p.spec.toFixed(1);
+ if(p.h2<=0){showErr('Enter a hydrogen production above zero.');return;}
+ if(p.hrs<=0){showErr('Operating hours must be above zero.');return;}
+ if(p.hrs>8760){showErr('A year has at most 8,760 hours.');return;}
+ if(p.cool!=='dry'){
+  if(p.share<0){showErr('Evaporative share cannot be negative.');return;}
+  if(p.share>100){showErr('Evaporative share cannot exceed 100%.');return;}
+  if(p.coc<=1){showErr('Cycles of concentration must be above 1.');return;}
+ }
+ showErr('');
+ var r=compute(p);
+
+ $('avt-w-total').innerHTML=fmt(r.total,0)+' <small>L/h</small>';
+ $('avt-w-total2').innerHTML=kld(r.total)+' m&sup3;/day (KLD) <span>&middot; '+fmt(r.lpkg,1)+' L per kg H&#8322; &middot; '+fmt(r.m3yr,0)+' m&sup3;/yr</span>';
+ var a=r.total>0?r.roFeed/r.total*100:0,b=r.total>0?r.mk/r.total*100:0;
+ $('avt-w-p1').style.width=a+'%';$('avt-w-p2').style.width=b+'%';
+ $('avt-w-l1').textContent=a.toFixed(0)+'%';$('avt-w-l2').textContent=b.toFixed(0)+'%';
+
+ $('avt-w-upw').innerHTML=lph(r.upw)+' <small>&middot; '+kld(r.upw)+' KLD</small>';
+ $('avt-w-mupw').innerHTML=fmt(r.h2,1)+' kg/h H&#8322; &times; 9.0 L/kg = <strong>'+fmt(r.upw,0)+' L/h</strong>';
+
+ $('avt-w-mk').innerHTML=lph(r.mk)+' <small>&middot; '+kld(r.mk)+' KLD</small>';
+ if(p.cool==='dry'){
+  $('avt-w-mmk').innerHTML='Dry cooler: heat '+fmt(r.heat,0)+' kW rejected to air, no evaporation or blowdown.';
+ }else if(r.heat<=0){
+  $('avt-w-mmk').innerHTML='Specific energy '+p.spec.toFixed(1)+' kWh/kg is at or below 39.4 (HHV): no net heat to reject.';
+ }else{
+  $('avt-w-mmk').innerHTML='Waste heat = '+fmt(r.h2,1)+' kg/h &times; ('+p.spec.toFixed(1)+' &minus; 39.4) kWh/kg = <strong>'+fmt(r.heat,0)+' kW</strong><br>Evaporation = '+fmt(r.heat,0)+' kW &times; 3,600 &times; '+fmt(r.share*100,0)+'% &divide; 2,430 kJ/kg = <strong>'+fmt(r.evap,0)+' L/h</strong><br>Blowdown = '+fmt(r.evap,0)+' &divide; ('+p.coc+' &minus; 1) = <strong>'+fmt(r.blow,0)+' L/h</strong>';
+ }
+
+ $('avt-w-ro').innerHTML=lph(r.roFeed)+' <small>&middot; '+kld(r.roFeed)+' KLD</small>';
+ $('avt-w-mro').innerHTML=fmt(r.upw,0)+' L/h &divide; '+fmt(p.rec*100,0)+'% recovery = <strong>'+fmt(r.roFeed,0)+' L/h</strong> &middot; reject '+fmt(r.roRej,0)+' L/h';
+
+ $('avt-w-ww').innerHTML=lph(r.ww)+' <small>&middot; '+kld(r.ww)+' KLD</small>';
+ $('avt-w-mww').innerHTML='RO reject '+fmt(r.roRej,0)+' + blowdown '+fmt(r.blow,0)+' = <strong>'+fmt(r.ww,0)+' L/h</strong>';
+
+ if(p.price>0){
+  $('avt-w-cost').innerHTML=usd(r.cost,0)+' <small>/ yr (&asymp; '+inr(r.cost,0)+')</small>';
+  $('avt-w-mcost').innerHTML=fmt(r.m3yr,0)+' m&sup3;/yr &times; '+usd(p.price,2)+'/m&sup3; &middot; <strong>'+usd(r.costKg,4)+' per kg H&#8322;</strong> (&asymp; '+inr(r.costKg,2)+')';
+ }else{
+  $('avt-w-cost').innerHTML='<small>Enter a raw water cost to see it.</small>';
+  $('avt-w-mcost').innerHTML='';
+ }
+
+ if(!silent){if(!tracked){tracked=true;if(typeof window.gtag==='function'){try{window.gtag('event','calculator_used',{calculator_name:'water'});}catch(e){}}}}
+}
+
+function coolChanged(){
+ var c=$('avt-w-cool').value, s=$('avt-w-share'), k=$('avt-w-coc');
+ s.value=SHARE_DEFAULT[c]; s.disabled=(c==='dry'); k.disabled=(c==='dry');
+ calc(false);
+}
+function init(){
+ var root=$('avt-water'); if(!root)return; if(root.getAttribute('data-ready'))return; root.setAttribute('data-ready','1');
+ $('avt-w-cool').addEventListener('change',coolChanged);
+ root.addEventListener('input',function(e){if(e.target){if(e.target.id==='avt-w-price')priceHint();if(e.target.id!=='avt-w-cool')calc(false);}});
+ root.addEventListener('change',function(e){if(e.target){if(e.target.tagName==='SELECT'){if(e.target.id!=='avt-w-cool')calc(false);}}});
+ loadRate();
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init);}else{init();}
+})();
+</script>
+</div>
+<!-- /wp:html --><!-- wp:html -->
+<div class="avc" hidden data-note="Marker: lets the calculator design snippet add the header strip and Related calculators to this page."></div>
+<!-- /wp:html -->

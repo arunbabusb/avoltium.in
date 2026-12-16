@@ -1,0 +1,278 @@
+<!-- wp:html -->
+<div id="avt-ely">
+<style>
+#avt-ely{--bg:#17191c;--pn:#212428;--pn2:#1b1d20;--ln:#2e3237;--ln2:#3a3f45;--l:#C8F04A;--ld:#2d3a14;--t:#fafafa;--m:#9ca3af;--d:#6b7280;--amb:#f2b84b;--cor:#f07a5a;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:1040px;margin:2rem auto;padding:2.25rem;background:var(--bg);border:1px solid var(--ln);border-radius:16px;color:var(--t);line-height:1.5;box-sizing:border-box}
+#avt-ely *{box-sizing:border-box}
+#avt-ely .k{color:var(--l);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;margin:0 0 8px}
+#avt-ely h2.h{font-size:28px;font-weight:800;margin:0 0 8px;color:var(--t);letter-spacing:-.01em;line-height:1.2}
+#avt-ely p.sub{font-size:15px;color:var(--m);margin:0 0 22px;max-width:760px}
+#avt-ely .fx{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;font-size:12.5px;color:var(--d);margin:0 0 22px;padding:9px 12px;background:var(--pn2);border:1px solid var(--ln);border-radius:8px}
+#avt-ely .fx b{color:var(--l);font-weight:700}
+#avt-ely .dot{width:7px;height:7px;border-radius:50%;background:var(--d);flex:none}
+#avt-ely .dot.live{background:var(--l)}
+#avt-ely #avt-e-fx{flex:1;min-width:0}
+#avt-ely .cols{display:grid;grid-template-columns:1fr 1.15fr;gap:20px;align-items:start}
+#avt-ely .cols>*{min-width:0}
+#avt-ely .card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:22px;margin:0 0 18px}
+#avt-ely h3.st{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--m);margin:0 0 16px;padding:0 0 10px;border-bottom:1px solid var(--ln)}
+#avt-ely .f{margin:0 0 16px}
+#avt-ely .f:last-child{margin-bottom:0}
+#avt-ely label{display:block;font-size:12.5px;font-weight:600;color:#d4d6d9;margin:0 0 6px}
+#avt-ely .two{display:flex;gap:8px}
+#avt-ely .two input{flex:1;min-width:0}
+#avt-ely .two select{flex:0 0 128px}
+#avt-ely .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#avt-ely .pair>*{min-width:0}
+#avt-ely input[type=number],#avt-ely select{width:100%;padding:11px 13px;background:var(--bg);border:1px solid var(--ln2);border-radius:8px;color:var(--t);font:inherit;font-size:15px;outline:none}
+#avt-ely select{cursor:pointer}
+#avt-ely input[type=number]:focus,#avt-ely select:focus{border-color:var(--l)}
+#avt-ely .hint{display:block;font-size:12px;color:var(--d);margin:5px 0 0}
+#avt-ely .hint b{color:var(--m);font-weight:600}
+#avt-ely .hint.warn{color:var(--amb)}
+#avt-ely .err{display:none;margin:0 0 14px;padding:11px 14px;background:#3a1f19;border:1px solid #6b3426;border-radius:8px;color:#f4b9a8;font-size:13.5px}
+#avt-ely .hero{background:var(--pn);border:1px solid var(--l);border-radius:14px;padding:22px;margin:0 0 14px}
+#avt-ely .hero .lb{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--m);margin:0 0 6px}
+#avt-ely .hero .v{font-size:42px;font-weight:900;color:var(--l);line-height:1.05;letter-spacing:-.02em}
+#avt-ely .hero .v small{font-size:17px;color:var(--m);font-weight:600}
+#avt-ely .hero .s2{font-size:15px;color:var(--t);font-weight:600;margin:8px 0 0}
+#avt-ely .hero .s2 span{color:var(--m);font-weight:500}
+#avt-ely .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+#avt-ely .tile{background:var(--pn2);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;min-width:0}
+#avt-ely .tile .lb{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--m);margin:0 0 3px}
+#avt-ely .tile .v{font-size:19px;font-weight:800;color:var(--t);line-height:1.25;overflow-wrap:anywhere}
+#avt-ely .tile .v small{font-size:12.5px;color:var(--m);font-weight:500}
+#avt-ely .rb{background:var(--pn2);border:1px solid var(--ln);border-left:3px solid var(--l);border-radius:8px;padding:13px 15px;margin:0 0 10px}
+#avt-ely .rb.b{border-left-color:var(--amb)}
+#avt-ely .rb.c{border-left-color:var(--cor)}
+#avt-ely .rb .t{font-size:14px;font-weight:700;color:var(--t);margin:0 0 4px}
+#avt-ely .math{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.65;color:#c9ccd1;margin:6px 0 0;padding:8px 10px;background:var(--bg);border-radius:6px;overflow-x:auto}
+#avt-ely .math strong{color:var(--t)}
+#avt-ely .ref{font-size:12px;color:var(--d);margin:8px 0 0;line-height:1.55}
+#avt-ely .ref b{color:var(--l);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:10.5px;margin:0 6px 0 0}
+#avt-ely .ref a,#avt-ely .note a,#avt-ely .foot a{color:var(--l);text-decoration:none;border-bottom:1px solid rgba(200,240,74,.35)}
+#avt-ely .note{background:var(--pn2);border:1px solid var(--ln);border-radius:10px;padding:16px 18px;margin:6px 0 0;font-size:13px;color:var(--m)}
+#avt-ely .note h4{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#d4d6d9;margin:0 0 8px}
+#avt-ely .note ul,#avt-ely .note ol{margin:0;padding:0 0 0 20px}
+#avt-ely .note li{margin:0 0 6px}
+#avt-ely .note h4.r2{margin:16px 0 8px}
+#avt-ely .note .upd{margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--l);background:var(--bg);border-radius:4px;color:#d4d6d9}
+#avt-ely .foot{font-size:12px;color:var(--d);margin:16px 0 0}
+@media(max-width:820px){#avt-ely{padding:20px 16px;margin:1rem auto}#avt-ely .cols{grid-template-columns:1fr}#avt-ely h2.h{font-size:23px}#avt-ely .hero .v{font-size:34px}#avt-ely .card{padding:18px 16px}#avt-ely .two select{flex:0 0 112px}}
+@media(max-width:380px){#avt-ely .tiles{grid-template-columns:1fr}#avt-ely .pair{grid-template-columns:1fr}}
+
+/* Same look as the other Avoltium calculators (.avc), 16 Dec 2026 */
+#avt-ely{--bg:#15171A;--pn:#1B1E22;--pn2:#0F1113;--ln:#2F343A;--ln2:#4A5058;--l:#C8F04A;--t:#F5F3EE;--m:#B9BEC4;--d:#9CA3AA;max-width:980px;margin:8px auto 28px;padding:28px 24px;border:0;border-radius:14px}
+#avt-ely .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:400;letter-spacing:.08em;margin:0 0 6px}
+#avt-ely h2.h{font-size:26px;font-weight:700;letter-spacing:0;margin:0 0 6px}
+#avt-ely label{font-size:13px;color:var(--t)}
+#avt-ely input[type=number],#avt-ely select{min-height:44px;background:#0F1113;border-color:#4A5058;border-radius:6px;font-size:16px}
+#avt-ely input[type=number]:focus,#avt-ely select:focus{outline:2px solid var(--l);outline-offset:1px}
+#avt-ely .card{border-radius:10px}
+@media(max-width:640px){#avt-ely{padding:20px 16px;margin:8px auto 24px}}
+</style>
+
+<p class="k">CALCULATOR · HYDROGEN</p>
+<h2 class="h">Electrolyser Sizing Calculator</h2>
+<p class="sub">From a hydrogen target to electrolyser power, energy, efficiency, heat to reject, capital cost, water and oxygen, worked out step by step with the standard behind each step. Results update as you type. Costs in US dollars, with the rupee equivalent in brackets.</p>
+
+<div class="fx" aria-live="polite"><span class="dot" id="avt-e-dot"></span><span id="avt-e-fx">Loading exchange rate&hellip;</span></div>
+
+<div class="cols">
+<div>
+<div class="card">
+<h3 class="st">1. Production target</h3>
+<div class="f"><label for="avt-e-q">Hydrogen production</label>
+<div class="two"><input type="number" id="avt-e-q" value="5000" min="0" step="any"><select id="avt-e-unit" aria-label="Production unit"><option value="kgd">kg/day</option><option value="tpd">t/day</option><option value="kgh">kg/h</option><option value="nm3h">Nm&sup3;/h</option><option value="nm3d">Nm&sup3;/day</option><option value="lbd">lb/day</option><option value="scfd">scf/day</option></select></div>
+<span class="hint" id="avt-e-qhint"></span></div>
+<div class="pair">
+<div class="f"><label for="avt-e-hrs">Operating hours per day</label><input type="number" id="avt-e-hrs" value="24" min="1" max="24" step="0.5"></div>
+<div class="f"><label for="avt-e-days">Operating days per year</label><input type="number" id="avt-e-days" value="350" min="1" max="366" step="1"></div>
+</div>
+<span class="hint">Grid-connected plants run about 24 h a day. Solar-only plants run fewer hours, so the same daily output needs a bigger electrolyser.</span>
+</div>
+
+<div class="card">
+<h3 class="st">2. Technology and cost</h3>
+<div class="f"><label for="avt-e-tech">Electrolyser technology</label>
+<select id="avt-e-tech"><option value="pem">PEM</option><option value="alk">Alkaline (liquid KOH)</option><option value="soec">Solid oxide (SOEC)</option><option value="aem">AEM</option><option value="mf">Membrane-free</option><option value="custom">Custom</option></select>
+<span class="hint" id="avt-e-techhint"></span></div>
+<div class="f"><label for="avt-e-spec">Specific energy, whole system (kWh/kg H&#8322;)</label><input type="number" id="avt-e-spec" value="55" min="1" step="0.1">
+<span class="hint" id="avt-e-spechint">Electricity per kg including balance of plant (rectifier, pumps, cooling, drying).</span></div>
+<div class="f"><label for="avt-e-capex">System capital cost, uninstalled ($/kW)</label><input type="number" id="avt-e-capex" value="1000" min="0" step="10">
+<span class="hint" id="avt-e-capexhint"></span></div>
+</div>
+
+<div class="card">
+<h3 class="st">3. Water (quick estimate)</h3>
+<div class="pair">
+<div class="f"><label for="avt-e-src">Raw water source</label><select id="avt-e-src"><option value="0.75">Municipal (RO 75%)</option><option value="0.60">Brackish (RO 60%)</option><option value="0.40">Seawater (SWRO 40%)</option></select></div>
+<div class="f"><label for="avt-e-cool">Cooling</label><select id="avt-e-cool"><option value="0.8">Open wet tower</option><option value="0.4">Hybrid wet/dry</option><option value="0">Dry cooler</option></select></div>
+</div>
+<span class="hint">Uses 4 cycles of concentration and 80% / 40% / 0% of heat removed by evaporation. For full control and water cost, use the <a href="https://www.avoltium.in/water-consumption-treatment-calculator/" style="color:#C8F04A">Water calculator</a>.</span>
+</div>
+</div>
+
+<div aria-live="polite">
+<div class="err" id="avt-e-err" role="alert"></div>
+<div class="hero">
+<p class="lb">Electrolyser power rating</p>
+<div class="v" id="avt-e-mw">&mdash;</div>
+<p class="s2" id="avt-e-mw2"></p>
+</div>
+<div class="tiles">
+<div class="tile"><p class="lb">Hydrogen flow</p><div class="v" id="avt-e-t1"></div></div>
+<div class="tile"><p class="lb">Efficiency (LHV / HHV)</p><div class="v" id="avt-e-t2"></div></div>
+<div class="tile"><p class="lb">Heat to reject</p><div class="v" id="avt-e-t3"></div></div>
+<div class="tile"><p class="lb">Capital cost</p><div class="v" id="avt-e-t4"></div></div>
+<div class="tile"><p class="lb">Raw water</p><div class="v" id="avt-e-t5"></div></div>
+<div class="tile"><p class="lb">Oxygen by-product</p><div class="v" id="avt-e-t6"></div></div>
+</div>
+
+<div class="rb"><p class="t">1. Production in kg</p><div class="math" id="avt-e-m1"></div><p class="ref"><b>Basis</b> 1 kg H&#8322; = 11.13 Nm&sup3; (0&nbsp;&deg;C, 1 atm) = 415.6 scf (60&nbsp;&deg;F, 1 atm) <a href="#avt-e-r1">[1]</a>; 1 lb = 0.45359237 kg (exact).</p></div>
+<div class="rb"><p class="t">2. Energy and power</p><div class="math" id="avt-e-m2"></div><p class="ref"><b>Basis</b> Power = daily energy &divide; operating hours. Specific energy is the system figure, balance of plant included, as in the DOE technical targets <a href="#avt-e-r2">[2]</a>.</p></div>
+<div class="rb b"><p class="t">3. Efficiency and heat</p><div class="math" id="avt-e-m3"></div><p class="ref"><b>Basis</b> Efficiency = heating value &divide; specific energy, with LHV 33.3 and HHV 39.4 kWh/kg <a href="#avt-e-r1">[1]</a>. Electricity above the HHV (the thermoneutral point for liquid water) leaves as heat.</p></div>
+<div class="rb"><p class="t">4. Capital cost</p><div class="math" id="avt-e-m4"></div><p class="ref"><b>Basis</b> Rating &times; uninstalled system cost. Defaults are DOE's 2022 status figures; installation, engineering, construction and permitting are not included <a href="#avt-e-r2">[2]</a>.</p></div>
+<div class="rb c"><p class="t">5. Water</p><div class="math" id="avt-e-m5"></div><p class="ref"><b>Basis</b> 9.0 L/kg process water from stoichiometry (8.94 kg) plus 1% vapour loss <a href="#avt-e-r3">[3]</a>; RO feed = process water &divide; recovery <a href="#avt-e-r6">[6]</a>; evaporation from latent heat 2,430 kJ/kg at 30&nbsp;&deg;C <a href="#avt-e-r4">[4]</a>; blowdown = evaporation &divide; (cycles &minus; 1) <a href="#avt-e-r5">[5]</a>.</p></div>
+<div class="rb"><p class="t">6. Oxygen</p><div class="math" id="avt-e-m6"></div><p class="ref"><b>Basis</b> 2H&#8322;O &rarr; 2H&#8322; + O&#8322;: 31.998 &divide; (2 &times; 2.016) = 7.94 kg O&#8322; per kg H&#8322; <a href="#avt-e-r3">[3]</a>.</p></div>
+</div>
+</div>
+
+<div class="note">
+<h4>Standards and references</h4>
+<ol>
+<li id="avt-e-r1">National Academies (2004), <a href="https://www.nationalacademies.org/read/10922/chapter/21" target="_blank" rel="noopener noreferrer"><em>The Hydrogen Economy</em>, Appendix H</a> &mdash; 1 kg H&#8322; = 39.4 kWh (HHV), 33.3 kWh (LHV), 11.13 Nm&sup3; (0&nbsp;&deg;C), 415.6 scf (60&nbsp;&deg;F).</li>
+<li id="avt-e-r2">US DOE Hydrogen and Fuel Cell Technologies Office, technical targets for <a href="https://www.energy.gov/eere/fuelcells/technical-targets-proton-exchange-membrane-electrolysis" target="_blank" rel="noopener noreferrer">PEM</a>, <a href="https://www.energy.gov/node/4827230" target="_blank" rel="noopener noreferrer">liquid alkaline</a> and <a href="https://www.energy.gov/node/4827231" target="_blank" rel="noopener noreferrer">high-temperature</a> electrolysis &mdash; 2022 system status: PEM 55 kWh/kg and $1,000/kW; alkaline 55 kWh/kg and $500/kW; solid oxide 38 kWh/kg electricity (47 kWh/kg with heat) and $2,500/kW; uninstalled.</li>
+<li id="avt-e-r3">IUPAC Commission on Isotopic Abundances and Atomic Weights, <a href="https://www.ciaaw.org/" target="_blank" rel="noopener noreferrer">standard atomic weights</a> &mdash; molar masses of H&#8322;, O&#8322; and H&#8322;O.</li>
+<li id="avt-e-r4">NIST IR 5078, <a href="https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir5078.pdf" target="_blank" rel="noopener noreferrer">Thermodynamic Properties of Water</a> &mdash; latent heat of vaporization (IAPWS-95).</li>
+<li id="avt-e-r5">US DOE Federal Energy Management Program, <a href="https://www.energy.gov/node/849241" target="_blank" rel="noopener noreferrer">Best Management Practice #10: Cooling Tower Management</a> &mdash; makeup = evaporation + blowdown + drift; cycles of concentration.</li>
+<li id="avt-e-r6">Dow/DuPont, <em>FilmTec Reverse Osmosis Membranes Technical Manual</em>, System Design chapter &mdash; recovery limits of about 90% (brackish) and 50% (seawater).</li>
+</ol>
+<p class="upd"><strong>Updated December 2026.</strong> Earlier versions labelled 39.4 kWh/kg as the LHV (it is the HHV), used a flat 0.5 L of cooling water per kWh of heat with no blowdown, and converted scf at 0&nbsp;&deg;C instead of 60&nbsp;&deg;F. A heat balance with an open tower at 4 cycles gives about 1.6 L per kWh of heat, so the old version understated cooling water about three times, and scf inputs were about 6% off. Technology defaults now follow DOE's published 2022 status.</p>
+</div>
+
+<p class="foot">Indicative pre-feasibility estimate, not a design. Real plants differ with degradation, part load, site climate and water chemistry. For the cost per kg, use the <a href="https://www.avoltium.in/lcoh-calculator/">LCOH calculator</a>. Sizing a real plant? <a href="https://www.avoltium.in/consulting/">Talk to Avoltium</a>.</p>
+
+<script>
+(function(){
+var FALLBACK_RATE=93.0, FALLBACK_DATE='early December 2026';
+var rate=FALLBACK_RATE, tracked=false;
+var LHV=33.3, HHV=39.4, NM3_PER_KG=11.13, SCF_PER_KG=415.6, KG_PER_LB=0.45359237, UPW_L_PER_KG=9.0, O2_PER_KG=31.998/(2*2.016), HFG=2430, COC=4;
+var TECH={
+ pem:{spec:55,capex:1000,hint:'DOE 2022 system status: 55 kWh/kg, $1,000/kW uninstalled [2].'},
+ alk:{spec:55,capex:500,hint:'DOE 2022 system status: 55 kWh/kg, $500/kW uninstalled [2].'},
+ soec:{spec:38,capex:2500,hint:'DOE 2022 system status: 38 kWh/kg of electricity plus heat (47 kWh/kg in total), $2,500/kW uninstalled [2].'},
+ aem:{spec:55,capex:1000,hint:'No DOE status figure yet. The defaults are placeholders at the PEM level: enter your supplier’s values.'},
+ mf:{spec:55,capex:1000,hint:'No DOE status figure yet. The defaults are placeholders at the PEM level: enter your supplier’s values.'},
+ custom:null
+};
+function $(id){return document.getElementById(id);}
+function num(id){var v=parseFloat($(id).value);return isNaN(v)?0:v;}
+function fmt(x,dp){return x.toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp});}
+function sig(x){var a=Math.abs(x);return fmt(x,a<10?2:(a<100?1:0));}
+function usd(x){var a=Math.abs(x);if(a>=1e9)return '$'+fmt(x/1e9,2)+' billion';if(a>=1e6)return '$'+fmt(x/1e6,2)+' million';return '$'+fmt(x,0);}
+function inr(x,dp){
+ var r=x*rate,a=Math.abs(r);
+ if(a>=1e7)return '&#8377;'+(r/1e7).toLocaleString('en-IN',{maximumFractionDigits:2})+' crore';
+ if(a>=1e5)return '&#8377;'+(r/1e5).toLocaleString('en-IN',{maximumFractionDigits:2})+' lakh';
+ var d=(dp===undefined)?(a<100?2:0):dp;
+ return '&#8377;'+r.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+function capexHint(){var c=parseFloat($('avt-e-capex').value);$('avt-e-capexhint').innerHTML=isNaN(c)?'':'&asymp; <b>'+inr(c,0)+'</b> per kW. Installation and civil works come on top.';}
+function setFx(live,dateTxt){
+ $('avt-e-dot').className='dot'+(live?' live':'');
+ $('avt-e-fx').innerHTML='Rupee figures at <b>1 USD = &#8377;'+rate.toFixed(2)+'</b> &middot; '+(live?'live reference rate, '+dateTxt:'fixed rate, '+FALLBACK_DATE+' (live rate unavailable)');
+ capexHint(); calc(true);
+}
+function loadRate(){
+ setFx(false);
+ if(!window.fetch)return;
+ fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR').then(function(r){return r.json();}).then(function(j){
+  var v=j?(j.rates?j.rates.INR:j.rate):null;
+  if(typeof v==='number'){if(v>50){if(v<200){rate=v;setFx(true,j.date||'today');}}}
+ }).catch(function(){});
+}
+function showErr(m){var e=$('avt-e-err');e.textContent=m;e.style.display=m?'block':'none';}
+
+function toKgDay(q,unit,hrs){
+ if(unit==='tpd')return q*1000;
+ if(unit==='kgh')return q*hrs;
+ if(unit==='nm3h')return q/NM3_PER_KG*hrs;
+ if(unit==='nm3d')return q/NM3_PER_KG;
+ if(unit==='lbd')return q*KG_PER_LB;
+ if(unit==='scfd')return q/SCF_PER_KG;
+ return q;
+}
+function compute(p){
+ var kgd=toKgDay(p.q,p.unit,p.hrs), kgh=kgd/p.hrs;
+ var kwhd=kgd*p.spec, kw=kwhd/p.hrs, mwhy=kwhd*p.days/1000;
+ var heat=kgh*Math.max(0,p.spec-HHV);
+ var capex=kw*p.capex;
+ var upw=kgd*UPW_L_PER_KG, roFeed=upw/p.rec;
+ var evap=heat*3600*p.share/HFG*p.hrs, blow=p.share>0?evap/(COC-1):0, mk=evap+blow;
+ return {kgd:kgd,kgh:kgh,nm3h:kgh*NM3_PER_KG,tpy:kgd*p.days/1000,kwhd:kwhd,kw:kw,mwhy:mwhy,etaL:LHV/p.spec,etaH:HHV/p.spec,heat:heat,capex:capex,
+  upw:upw,roFeed:roFeed,evap:evap,blow:blow,mk:mk,water:roFeed+mk,o2:kgd*O2_PER_KG};
+}
+
+function calc(silent){
+ var p={q:num('avt-e-q'),unit:$('avt-e-unit').value,hrs:num('avt-e-hrs'),days:num('avt-e-days'),spec:num('avt-e-spec'),capex:num('avt-e-capex'),rec:parseFloat($('avt-e-src').value),share:parseFloat($('avt-e-cool').value)};
+ if(p.q<=0){showErr('Enter a hydrogen production above zero.');return;}
+ if(p.hrs<=0){showErr('Operating hours must be above zero.');return;}
+ if(p.hrs>24){showErr('A day has at most 24 hours.');return;}
+ if(p.days<=0){showErr('Operating days must be above zero.');return;}
+ if(p.days>366){showErr('A year has at most 366 days.');return;}
+ if(p.spec<=0){showErr('Enter a specific energy above zero.');return;}
+ if(p.capex<0){showErr('Capital cost cannot be negative.');return;}
+ showErr('');
+ var r=compute(p), tech=$('avt-e-tech').value;
+
+ $('avt-e-qhint').innerHTML='= <b>'+fmt(r.kgd,0)+' kg/day</b> &middot; '+fmt(r.kgh,1)+' kg/h &middot; '+fmt(r.nm3h,0)+' Nm&sup3;/h';
+ var lowSpec=p.spec<HHV, sh=$('avt-e-spechint');
+ if(lowSpec){if(tech!=='soec'){sh.className='hint warn';sh.innerHTML='Below 39.4 kWh/kg (HHV) liquid-water electrolysis cannot run on electricity alone. Check the figure, or choose SOEC if heat is supplied.';}else{sh.className='hint';sh.innerHTML='Solid oxide runs on steam: part of the energy comes as heat, so its electricity can be below 39.4 kWh/kg.';}}
+ else{sh.className='hint';sh.innerHTML='Electricity per kg including balance of plant (rectifier, pumps, cooling, drying).';}
+
+ var mw=r.kw/1000;
+ $('avt-e-mw').innerHTML=sig(mw)+' <small>MW</small>';
+ $('avt-e-mw2').innerHTML=fmt(r.kwhd/1000,1)+' MWh/day <span>&middot; '+fmt(r.mwhy/1000,2)+' GWh/yr &middot; '+fmt(r.tpy,0)+' t H&#8322;/yr</span>';
+ $('avt-e-t1').innerHTML=fmt(r.kgh,1)+' <small>kg/h</small><br><small>'+fmt(r.nm3h,0)+' Nm&sup3;/h</small>';
+ $('avt-e-t2').innerHTML=fmt(r.etaL*100,0)+'% <small>/</small> '+fmt(r.etaH*100,0)+'%';
+ $('avt-e-t3').innerHTML=r.heat>0?(sig(r.heat/1000)+' <small>MW</small>'):'<small>none at this figure</small>';
+ $('avt-e-t4').innerHTML=usd(r.capex)+'<br><small>(&asymp; '+inr(r.capex)+')</small>';
+ $('avt-e-t5').innerHTML=fmt(r.water/1000,0)+' <small>KLD</small><br><small>'+fmt(r.water/24,0)+' L/h average</small>';
+ $('avt-e-t6').innerHTML=fmt(r.o2/1000,1)+' <small>t/day</small>';
+
+ var conv={kgd:'',tpd:fmt(p.q,2)+' t/day &times; 1,000',kgh:fmt(p.q,1)+' kg/h &times; '+p.hrs+' h',nm3h:fmt(p.q,0)+' Nm&sup3;/h &divide; 11.13 &times; '+p.hrs+' h',nm3d:fmt(p.q,0)+' Nm&sup3;/day &divide; 11.13',lbd:fmt(p.q,0)+' lb/day &times; 0.45359237',scfd:fmt(p.q,0)+' scf/day &divide; 415.6'}[p.unit];
+ $('avt-e-m1').innerHTML=(conv?conv+' = ':'')+'<strong>'+fmt(r.kgd,0)+' kg/day</strong><br>'+fmt(r.kgd,0)+' &divide; '+p.hrs+' h = <strong>'+fmt(r.kgh,1)+' kg/h</strong> ('+fmt(r.nm3h,0)+' Nm&sup3;/h)';
+ $('avt-e-m2').innerHTML='Energy = '+fmt(r.kgd,0)+' kg &times; '+fmt(p.spec,1)+' kWh/kg = <strong>'+fmt(r.kwhd,0)+' kWh/day</strong><br>Power = '+fmt(r.kwhd,0)+' &divide; '+p.hrs+' h = <strong>'+fmt(r.kw,0)+' kW</strong> ('+sig(mw)+' MW)<br>Per year = '+fmt(r.kwhd,0)+' &times; '+p.days+' days = <strong>'+fmt(r.mwhy,0)+' MWh</strong>';
+ $('avt-e-m3').innerHTML='LHV efficiency = 33.3 &divide; '+fmt(p.spec,1)+' = <strong>'+fmt(r.etaL*100,1)+'%</strong> &middot; HHV = 39.4 &divide; '+fmt(p.spec,1)+' = <strong>'+fmt(r.etaH*100,1)+'%</strong><br>'+(r.heat>0?'Heat = '+fmt(r.kgh,1)+' kg/h &times; ('+fmt(p.spec,1)+' &minus; 39.4) kWh/kg = <strong>'+fmt(r.heat,0)+' kW</strong>':'No net heat to reject: '+fmt(p.spec,1)+' kWh/kg is at or below 39.4 kWh/kg'+(tech==='soec'?' (solid oxide also needs about 9 kWh/kg of heat [2])':''));
+ $('avt-e-m4').innerHTML=fmt(r.kw,0)+' kW &times; $'+fmt(p.capex,0)+'/kW = <strong>'+usd(r.capex)+'</strong> (&asymp; '+inr(r.capex)+')';
+ if(p.share>0){
+  $('avt-e-m5').innerHTML='Process water = '+fmt(r.kgd,0)+' kg &times; 9.0 L/kg = <strong>'+fmt(r.upw,0)+' L/day</strong><br>RO feed = '+fmt(r.upw,0)+' &divide; '+fmt(p.rec*100,0)+'% = <strong>'+fmt(r.roFeed,0)+' L/day</strong><br>Evaporation = '+fmt(r.heat,0)+' kW &times; 3,600 &times; '+fmt(p.share*100,0)+'% &divide; 2,430 &times; '+p.hrs+' h = <strong>'+fmt(r.evap,0)+' L/day</strong><br>Blowdown = '+fmt(r.evap,0)+' &divide; (4 &minus; 1) = <strong>'+fmt(r.blow,0)+' L/day</strong><br>Total = RO feed + evaporation + blowdown = <strong>'+fmt(r.water,0)+' L/day</strong> ('+fmt(r.water/1000,0)+' KLD)';
+ }else{
+  $('avt-e-m5').innerHTML='Process water = '+fmt(r.kgd,0)+' kg &times; 9.0 L/kg = <strong>'+fmt(r.upw,0)+' L/day</strong><br>RO feed = '+fmt(r.upw,0)+' &divide; '+fmt(p.rec*100,0)+'% = <strong>'+fmt(r.roFeed,0)+' L/day</strong><br>Dry cooler: no evaporation or blowdown. Total = <strong>'+fmt(r.water,0)+' L/day</strong> ('+fmt(r.water/1000,0)+' KLD)';
+ }
+ $('avt-e-m6').innerHTML=fmt(r.kgd,0)+' kg/day &times; 7.94 = <strong>'+fmt(r.o2,0)+' kg O&#8322;/day</strong> ('+fmt(r.o2/1000,1)+' t/day)';
+
+ if(!silent){if(!tracked){tracked=true;if(typeof window.gtag==='function'){try{window.gtag('event','calculator_used',{calculator_name:'electrolyzer'});}catch(e){}}}}
+}
+
+function techChanged(){
+ var t=TECH[$('avt-e-tech').value];
+ if(t){$('avt-e-spec').value=t.spec;$('avt-e-capex').value=t.capex;$('avt-e-techhint').innerHTML=t.hint;}
+ else{$('avt-e-techhint').innerHTML='Enter your own specific energy and cost.';}
+ capexHint(); calc(false);
+}
+function init(){
+ var root=$('avt-ely'); if(!root)return; if(root.getAttribute('data-ready'))return; root.setAttribute('data-ready','1');
+ $('avt-e-tech').addEventListener('change',techChanged);
+ root.addEventListener('input',function(e){if(e.target){if(e.target.id==='avt-e-capex')capexHint();if(e.target.tagName==='INPUT')calc(false);}});
+ root.addEventListener('change',function(e){if(e.target){if(e.target.tagName==='SELECT'){if(e.target.id!=='avt-e-tech')calc(false);}}});
+ $('avt-e-techhint').innerHTML=TECH.pem.hint;
+ loadRate();
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init);}else{init();}
+})();
+</script>
+</div>
+<!-- /wp:html --><!-- wp:html -->
+<div class="avc" hidden data-note="Marker: lets the calculator design snippet add the header strip and Related calculators to this page."></div>
+<!-- /wp:html -->
