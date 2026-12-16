@@ -29,12 +29,12 @@ add_action('wp_footer', function () {
 .avp-hint:empty{display:none}
 #avp-sheet{display:none}
 @media print{
-@page{size:A4;margin:14mm}
+@page{size:A4;margin:0}
 html.avp-printing body>*:not(#avp-sheet){display:none!important}
 ins.adsbygoogle,.adsbygoogle,.google-auto-placed,.adsbygoogle-noablate,iframe[id^="aswift"],iframe[id^="google_ads"],iframe[src*="googlesyndication"],div[id^="google_ads"],#google_vignette{display:none!important}
 html.avp-printing body{background:#fff!important;margin:0!important;padding:0!important}
 html.avp-printing #avp-sheet{display:block!important}
-#avp-sheet{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:10.5pt;line-height:1.4;background:#fff}
+#avp-sheet{padding:14mm;-webkit-box-decoration-break:clone;box-decoration-break:clone;font-family:Arial,Helvetica,sans-serif;color:#000;font-size:10.5pt;line-height:1.4;background:#fff}
 #avp-sheet *{color:#000!important;background:transparent;box-shadow:none!important}
 #avp-sheet .avp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1.5pt solid #000;padding:0 0 6pt;margin:0 0 8pt}
 #avp-sheet .avp-k{margin:0;font-size:8.5pt;letter-spacing:.08em}
@@ -178,30 +178,38 @@ CSS
     foot.appendChild(el('span',null,'avoltium.in · Free engineering calculators'));
     s.appendChild(foot);
     document.body.appendChild(s);
-    hideOthers(s);
     document.documentElement.classList.add('avp-printing');
+    pgStart(s);
   }
-  // Ads (auto ads, anchor and side-rail ads) often carry inline "display:block !important",
-  // which a stylesheet cannot override. So while printing, every other element on the page
-  // is hidden inline too, and put back afterwards.
-  var hidden=[];
-  function hideOthers(sheet){
-    showOthers();
-    var lists=[document.body.children,document.documentElement.children];
-    for(var l=0;l<lists.length;l++){
-      for(var i=0;i<lists[l].length;i++){
-        var c=lists[l][i];
-        if(c===sheet||c===document.body||c===document.head||c.tagName==='SCRIPT'||c.tagName==='STYLE'||c.tagName==='LINK'){continue;}
-        hidden.push([c,c.getAttribute('style')]);
-        c.style.setProperty('display','none','important');
-      }
-    }
+  // Ads (auto, anchor and side-rail) carry inline display:block!important and can be
+  // re-shown or added while printing, so a watcher keeps everything but the sheet hidden.
+  // Print guard: while printing, everything except the printed sheet is hidden with an inline
+  // "display:none !important". Ads set their own inline "!important" styles and can come back
+  // when the page is resized for printing, so a watcher re-hides anything that reappears.
+  var pgSaved=[],pgObs=null,pgKeep=null;
+  function pgHide(el){
+    if(!el||el.tagName==='SCRIPT'||el.tagName==='STYLE'||el.tagName==='LINK'||el===document.head||el===document.body){return;}
+    for(var i=0;i<pgSaved.length;i++){if(pgSaved[i][0]===el){if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important'){el.style.setProperty('display','none','important');}return;}}
+    pgSaved.push([el,el.getAttribute('style')]);el.style.setProperty('display','none','important');
   }
-  function showOthers(){
-    for(var i=0;i<hidden.length;i++){var c=hidden[i][0],st=hidden[i][1];if(st===null){c.removeAttribute('style');}else{c.setAttribute('style',st);}}
-    hidden=[];
+  function pgEnforce(){
+    if(!pgKeep){return;}
+    var chain=[],n=pgKeep;
+    while(n&&n!==document.documentElement){chain.push(n);n=n.parentNode;}
+    for(var c=document.documentElement.firstElementChild;c;c=c.nextElementSibling){if(c!==document.body){pgHide(c);}}
+    for(var k=0;k<chain.length;k++){var p=chain[k].parentNode;if(!p||p===document.documentElement){continue;}
+      for(var s=p.firstElementChild;s;s=s.nextElementSibling){if(s!==chain[k]){pgHide(s);}}}
   }
-  function clear(){showOthers();document.documentElement.classList.remove('avp-printing');}
+  function pgStart(keep){
+    pgStop();pgKeep=keep;pgEnforce();
+    if(window.MutationObserver){pgObs=new MutationObserver(pgEnforce);pgObs.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class','hidden']});}
+  }
+  function pgStop(){
+    if(pgObs){pgObs.disconnect();pgObs=null;}
+    for(var i=0;i<pgSaved.length;i++){var el=pgSaved[i][0],st=pgSaved[i][1];if(st===null){el.removeAttribute('style');}else{el.setAttribute('style',st);}}
+    pgSaved=[];pgKeep=null;
+  }
+  function clear(){pgStop();document.documentElement.classList.remove('avp-printing');}
   window.addEventListener('beforeprint',build);
   window.addEventListener('afterprint',clear);
 

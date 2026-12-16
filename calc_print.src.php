@@ -29,12 +29,12 @@ add_action('wp_footer', function () {
 .avp-hint:empty{display:none}
 #avp-sheet{display:none}
 @media print{
-@page{size:A4;margin:14mm}
+@page{size:A4;margin:0}
 html.avp-printing body>*:not(#avp-sheet){display:none!important}
 ins.adsbygoogle,.adsbygoogle,.google-auto-placed,.adsbygoogle-noablate,iframe[id^="aswift"],iframe[id^="google_ads"],iframe[src*="googlesyndication"],div[id^="google_ads"],#google_vignette{display:none!important}
 html.avp-printing body{background:#fff!important;margin:0!important;padding:0!important}
 html.avp-printing #avp-sheet{display:block!important}
-#avp-sheet{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:10.5pt;line-height:1.4;background:#fff}
+#avp-sheet{padding:14mm;-webkit-box-decoration-break:clone;box-decoration-break:clone;font-family:Arial,Helvetica,sans-serif;color:#000;font-size:10.5pt;line-height:1.4;background:#fff}
 #avp-sheet *{color:#000!important;background:transparent;box-shadow:none!important}
 #avp-sheet .avp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1.5pt solid #000;padding:0 0 6pt;margin:0 0 8pt}
 #avp-sheet .avp-k{margin:0;font-size:8.5pt;letter-spacing:.08em}
