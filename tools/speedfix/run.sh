@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 set -eu
-python tools/speedfix/jsexc_fix.py
-sleep 20
 python - <<'PY'
-import os, time, requests
+import os, time, json, requests
 WP = (os.environ.get("WP_URL") or "https://www.avoltium.in").rstrip("/")
-r = requests.post(f"{WP}/wp-json/av/v1/tweaks/ls", auth=(os.environ["WP_USERNAME"], os.environ["WP_APP_PASSWORD"]), headers={"User-Agent": "avoltium-deploy/1.0"}, timeout=120, json={"set": {"optm-js_exc": []}, "dry_run": True}, params={'_ts': time.time()})
-print('VERIFY', r.text[:300])
+r = requests.get(f"{WP}/wp-json/av/v1/tweaks/lsinfo", auth=(os.environ["WP_USERNAME"], os.environ["WP_APP_PASSWORD"]), headers={"User-Agent": "avoltium-deploy/1.0"}, timeout=120, params={'_ts': time.time()})
+print('LSINFO', r.status_code, r.text[:1500])
 PY
