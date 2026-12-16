@@ -34,6 +34,7 @@ html.avp-printing body>*:not(#avp-sheet){display:none!important}
 ins.adsbygoogle,.adsbygoogle,.google-auto-placed,.adsbygoogle-noablate,iframe[id^="aswift"],iframe[id^="google_ads"],iframe[src*="googlesyndication"],div[id^="google_ads"],#google_vignette{display:none!important}
 html.avp-printing body{background:#fff!important;margin:0!important;padding:0!important}
 html.avp-printing #avp-sheet{display:block!important}
+html.avp-printing #avp-sheet,html.avp-printing #avp-sheet *{visibility:visible!important}
 #avp-sheet{padding:14mm;-webkit-box-decoration-break:clone;box-decoration-break:clone;font-family:Arial,Helvetica,sans-serif;color:#000;font-size:10.5pt;line-height:1.4;background:#fff}
 #avp-sheet *{color:#000!important;background:transparent;box-shadow:none!important}
 #avp-sheet .avp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1.5pt solid #000;padding:0 0 6pt;margin:0 0 8pt}
