@@ -35,15 +35,21 @@ def purge():
 def mini(css):
     return subprocess.run(['node', 'tools/css_streamline/minify.js'], input=css, capture_output=True, text=True, check=True).stdout
 
-def shots(tag):
+def shots(tag, transform=None):
     out = {}
     with sync_playwright() as p:
         br = p.chromium.launch()
         for phone in (False, True):
             ctx = br.new_context(**(dict(p.devices['Pixel 7']) if phone else {'viewport': {'width': 1366, 'height': 900}}), reduced_motion='reduce')
             for path in PAGES:
-                pg = ctx.new_page(); pg.route('**/*', lambda r: r.abort() if BLOCK.search(r.request.url) else r.continue_())
-                resp = pg.goto(SITE + path + ('&' if '?' in path else '?') + 'nocache=' + str(time.time()), wait_until='load', timeout=120000)
+                pg = ctx.new_page()
+                def handle(route):
+                    if BLOCK.search(route.request.url): return route.abort()
+                    if transform and route.request.resource_type == 'document':
+                        r = route.fetch(); return route.fulfill(response=r, body=transform(r.text()), headers={**r.headers, 'content-type': 'text/html; charset=UTF-8'})
+                    return route.continue_()
+                pg.route('**/*', handle)
+                resp = pg.goto(SITE + path, wait_until='load', timeout=120000)
                 html = pg.content()
                 pg.add_style_tag(content=FREEZE)
                 h = pg.evaluate('document.documentElement.scrollHeight')
@@ -84,18 +90,33 @@ def do(stage):
     else:
         raise SystemExit('unknown stage')
 
+def undo_transform(stage, old):
+    """In the test browser only: put back what the stage removed, so live-after and
+    live-after-with-old-CSS show the same content and differ only by the stage."""
+    if stage == 'stage1':
+        block = '<style id="av-readability">\n' + old + '\n</style>'
+        def t(html):
+            m = re.search(r'<style\b[^>]*\bid=["\']?(av-home-a|av-design-2026)\b', html)
+            return html[:m.start()] + block + html[m.start():] if m else html
+    else:
+        def t(html):
+            return re.sub(r'(<style\b[^>]*\bid=["\']?av-design-2026["\']?[^>]*>)(.*?)(</style>)', lambda m: m.group(1) + '\n' + old + m.group(3), html, count=1, flags=re.S)
+    return t
+
 if STAGE.startswith('revert'):
     do(STAGE); purge(); sys.exit(0)
-purge()
-before = shots('before'); before2 = shots('before2')
+if STAGE == 'stage1':
+    old = re.search(r'<style id="av-readability">\n(.*?)</style>', get(5)['code'], re.S).group(1)
+else:
+    old = re.search(r'<style id="av-design-2026">\n?(.*?)</style>', get(17)['code'], re.S).group(1)
 do(STAGE); purge()
-after = shots('after')
+after = shots('after'); after2 = shots('after2'); ref = shots('ref', undo_transform(STAGE, old))
 bad = []
 for k, (img, st, ids, n) in after.items():
-    b, st0, ids0, n0 = before[k]; noise = diff(b, before2[k][0]); d = diff(b, img)
+    r_img, _, ids0, n0 = ref[k]; noise = diff(img, after2[k][0]); d = diff(r_img, img)
     ok = st == 200 and (d == 0 or (d > 0 and noise > 0 and d <= noise * 1.2))
-    print(json.dumps({'phone': k[0], 'page': k[1], 'status': st, 'diff_px': d, 'noise_px': noise, 'html_kb_before': n0 // 1024, 'html_kb_after': n // 1024,
-                      'blocks_removed': sorted(set(ids0) - set(ids)), 'ok': ok}))
+    print(json.dumps({'phone': k[0], 'page': k[1], 'status': st, 'diff_px': d, 'noise_px': noise, 'html_kb_with_old': n0 // 1024, 'html_kb_now': n // 1024,
+                      'blocks': ids, 'ok': ok}))
     if not ok: bad.append(k)
 if bad:
     print('LOOK CHANGED on', bad, '- undoing'); do('revert1' if STAGE == 'stage1' else 'revert2'); purge(); sys.exit(1)
