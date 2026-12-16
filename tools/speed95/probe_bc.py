@@ -1,6 +1,5 @@
 """Read-only: featured image sizes and formats, how the cookie box is shown, LiteSpeed image settings."""
 import re, json, base64, os, requests
-from playwright.sync_api import sync_playwright
 SITE = 'https://www.avoltium.in'; H = {'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 7) Chrome/131 Mobile'}
 html = requests.get(SITE + '/2026/12/11/ai-engineering-basics-lesson-1-what-an-ai-engineer-does/', headers=H, timeout=60).text
 m = re.search(r'<img\b[^>]*class="[^"]*entry-thumb[^>]*>', html, re.S)
