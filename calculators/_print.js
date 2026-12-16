@@ -101,6 +101,8 @@
     return t;
   }
   function build(){
+    // Chrome can fire beforeprint more than once; read the page with it fully shown again.
+    pgStop();document.documentElement.classList.remove('avp-printing');
     var hid=root.querySelector('.res'), go=root.querySelector('button.go');
     if(hid&&go&&!vis(hid)){try{go.click();}catch(e){}}
     var old=document.getElementById('avp-sheet'); if(old)old.parentNode.removeChild(old);

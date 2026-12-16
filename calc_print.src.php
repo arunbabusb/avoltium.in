@@ -32,6 +32,7 @@ add_action('wp_footer', function () {
 @page{size:A4;margin:0}
 html.avp-printing body>*:not(#avp-sheet){display:none!important}
 ins.adsbygoogle,.adsbygoogle,.google-auto-placed,.adsbygoogle-noablate,iframe[id^="aswift"],iframe[id^="google_ads"],iframe[src*="googlesyndication"],div[id^="google_ads"],#google_vignette{display:none!important}
+html.avp-printing{background:#fff!important}
 html.avp-printing body{background:#fff!important;margin:0!important;padding:0!important}
 html.avp-printing #avp-sheet{display:block!important}
 html.avp-printing #avp-sheet,html.avp-printing #avp-sheet *{visibility:visible!important}
