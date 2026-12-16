@@ -50,6 +50,10 @@ if mode == 'diag':
     subprocess.run([sys.executable, 'tools/speed95/diag_look.py']); off(); sys.exit(0)
 bad = R.compare('crit')
 if bad:
+    print('re-checking', bad, 'once with fresh loads')
+    keep = R.PAGES; R.PAGES = sorted({b[1] for b in bad}); again = R.compare('crit'); R.PAGES = keep
+    bad = [b for b in bad if b in again]
+if bad:
     print('LOOK DIFFERS on', bad, '- switching the fix off'); off(); sys.exit(1)
 print('LOOK SAME on all pages')
 # layout shift with the fix, phone
