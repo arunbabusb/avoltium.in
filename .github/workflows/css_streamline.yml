@@ -1,0 +1,25 @@
+name: CSS streamline (branch only)
+on:
+  push:
+    branches: [claude/css-streamline]
+    paths: [tools/css_streamline/**, .github/workflows/css_streamline.yml]
+permissions:
+  contents: read
+concurrency: {group: css-streamline, cancel-in-progress: false}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install --quiet requests
+      - env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+        run: bash tools/css_streamline/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: css-streamline-${{ github.run_id }}, path: out/, retention-days: 7}
