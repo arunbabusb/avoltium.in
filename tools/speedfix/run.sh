@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 set -eu
-python tools/speedfix/lsprobe.py
+python tools/speedfix/swg.py
