@@ -1102,6 +1102,9 @@ def page_get(s, spec: dict) -> None:
         raw = j["content"]["raw"]
         (out / f"{j['id']}-{j['slug']}.html").write_text(raw)
         log.info("page %s %s: %d chars, modified %s", j["id"], j["slug"], len(raw), j.get("modified"))
+        b64 = base64.b64encode(raw.encode("utf-8")).decode()
+        for k in range(0, len(b64), 3000):   # copy in the log, for reviewing without the artifact
+            print(f"PAGEB64 {j['id']} {k // 3000:04d} {b64[k:k + 3000]}")
 
 
 def main() -> int:
