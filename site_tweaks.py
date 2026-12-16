@@ -1072,7 +1072,9 @@ def page_upsert(s, spec: dict) -> None:
                       "_fields": "id,status,link", "_ts": time.time()})
     r.raise_for_status()
     found = r.json()
-    body = {"title": spec["title"], "slug": spec["slug"], "content": content, "status": "publish"}
+    body = {"slug": spec["slug"], "content": content, "status": "publish"}
+    if spec.get("title"):   # leave the page's own title when none is given
+        body["title"] = spec["title"]
     url = f"{WP_URL}/wp-json/wp/v2/pages" + (f"/{found[0]['id']}" if found else "")
     u = s.post(url, json=body, timeout=120, headers=H)
     if u.status_code not in (200, 201):

@@ -1,0 +1,328 @@
+<!-- wp:html -->
+<div id="avt-lcoh">
+<style>
+#avt-lcoh{--bg:#17191c;--pn:#212428;--pn2:#1b1d20;--ln:#2e3237;--ln2:#3a3f45;--l:#ade635;--ld:#2d3a14;--t:#fafafa;--m:#9ca3af;--d:#6b7280;--amb:#f2b84b;--cor:#f07a5a;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:820px;margin:2rem auto;padding:2.25rem;background:var(--bg);border:1px solid var(--ln);border-radius:16px;color:var(--t);line-height:1.5;box-sizing:border-box}
+#avt-lcoh *{box-sizing:border-box}
+#avt-lcoh .k{color:var(--l);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;margin:0 0 8px}
+#avt-lcoh h2.h{font-size:28px;font-weight:800;margin:0 0 8px;color:var(--t);letter-spacing:-.01em;line-height:1.2}
+#avt-lcoh p.sub{font-size:15px;color:var(--m);margin:0 0 22px}
+#avt-lcoh .fx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--d);margin:0 0 22px;padding:9px 12px;background:var(--pn2);border:1px solid var(--ln);border-radius:8px}
+#avt-lcoh .fx b{color:var(--l);font-weight:700}
+#avt-lcoh .dot{width:7px;height:7px;border-radius:50%;background:var(--d);flex:none}
+#avt-lcoh #avt-lcoh-fx{flex:1;min-width:0}
+#avt-lcoh .fx{flex-wrap:nowrap}
+#avt-lcoh .dot.live{background:var(--l)}
+#avt-lcoh .tabs{display:flex;gap:8px;margin:0 0 18px}
+#avt-lcoh .tab{flex:1;appearance:none;padding:12px;background:var(--pn);color:var(--m);border:1px solid var(--ln);border-radius:8px;font:inherit;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+#avt-lcoh .tab[aria-pressed="true"]{background:var(--l);color:#17191c;border-color:var(--l)}
+#avt-lcoh .tab:focus-visible,#avt-lcoh .go:focus-visible,#avt-lcoh .sec-btn:focus-visible{outline:2px solid var(--l);outline-offset:2px}
+#avt-lcoh .card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:22px;margin:0 0 18px}
+#avt-lcoh h3.st{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--m);margin:0 0 16px;padding:0 0 10px;border-bottom:1px solid var(--ln)}
+#avt-lcoh .g{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+#avt-lcoh label{display:block;font-size:12.5px;font-weight:600;color:#d4d6d9;margin:0 0 6px}
+#avt-lcoh input[type=number]{width:100%;padding:11px 13px;background:var(--bg);border:1px solid var(--ln2);border-radius:8px;color:var(--t);font:inherit;font-size:15px;outline:none}
+#avt-lcoh input[type=number]:focus{border-color:var(--l)}
+#avt-lcoh .hint{display:block;font-size:12px;color:var(--d);margin:5px 0 0;min-height:16px}
+#avt-lcoh .hint b{color:var(--m);font-weight:600}
+#avt-lcoh .note{font-size:13px;color:var(--m);margin:0 0 14px}
+#avt-lcoh table.curve{width:100%;border-collapse:collapse;font-size:13px;margin:0 0 10px}
+#avt-lcoh table.curve th{text-align:left;padding:6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--d)}
+#avt-lcoh table.curve td{padding:4px}
+#avt-lcoh table.curve input{padding:7px 9px;font-size:13px}
+#avt-lcoh .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 16px}
+#avt-lcoh .sec-btn{appearance:none;padding:9px 14px;background:transparent;color:var(--l);border:1px solid var(--ln2);border-radius:8px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#avt-lcoh .sec-btn:hover{border-color:var(--l)}
+#avt-lcoh .tot{font-size:12.5px;color:var(--d)}
+#avt-lcoh .tot.warn{color:var(--amb)}
+#avt-lcoh .err{display:none;margin:0 0 14px;padding:11px 14px;background:#3a1f19;border:1px solid #6b3426;border-radius:8px;color:#f4b9a8;font-size:13.5px}
+#avt-lcoh .go{width:100%;appearance:none;padding:16px;background:var(--l);color:#17191c;border:none;border-radius:10px;font:inherit;font-size:15px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+#avt-lcoh .go:hover{background:#c1f04f}
+#avt-lcoh .res{display:none;margin:26px 0 0}
+#avt-lcoh .hero{background:var(--pn);border:1px solid var(--l);border-radius:14px;padding:26px 22px;text-align:center;margin:0 0 18px}
+#avt-lcoh .hero .lb{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--m);margin:0 0 8px}
+#avt-lcoh .hero .v{font-size:52px;font-weight:900;color:var(--l);line-height:1;letter-spacing:-.02em}
+#avt-lcoh .hero .v small{font-size:20px;color:var(--m);font-weight:600}
+#avt-lcoh .hero .inr{font-size:19px;font-weight:700;color:var(--t);margin:10px 0 0}
+#avt-lcoh .bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:22px 0 10px;background:var(--ln)}
+#avt-lcoh .bar span{display:block;height:100%}
+#avt-lcoh .leg{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-size:13px;color:#d4d6d9}
+#avt-lcoh .leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 6px 0 0;vertical-align:-1px}
+#avt-lcoh .leg em{font-style:normal;color:var(--m)}
+#avt-lcoh .step{background:var(--pn2);border:1px solid var(--ln);border-left:3px solid var(--l);border-radius:8px;padding:14px 16px;margin:0 0 12px}
+#avt-lcoh .step .t{font-size:14px;font-weight:700;color:var(--t);margin:0 0 4px}
+#avt-lcoh .step .d{font-size:13px;color:var(--m);margin:0 0 8px}
+#avt-lcoh .math{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.65;background:var(--bg);border-radius:6px;padding:10px 12px;color:#d4d6d9;overflow-x:auto}
+#avt-lcoh .math strong{color:var(--t)}
+#avt-lcoh .math .r{color:var(--d)}
+#avt-lcoh .scan{display:none;margin:12px 0 0;overflow-x:auto}
+#avt-lcoh .scan table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:460px}
+#avt-lcoh .scan th{text-align:left;padding:6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--d);border-bottom:1px solid var(--ln)}
+#avt-lcoh .scan td{padding:6px;color:#d4d6d9;border-bottom:1px solid var(--ln)}
+#avt-lcoh .scan tr.best td{background:var(--ld);color:var(--l);font-weight:700}
+#avt-lcoh .foot{font-size:12px;color:var(--d);margin:18px 0 0}
+#avt-lcoh .ref{font-size:12px;color:var(--d);margin:9px 0 0;line-height:1.55}
+#avt-lcoh .ref b{color:var(--l);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:10.5px;margin:0 6px 0 0}
+#avt-lcoh .ref a,#avt-lcoh .refs a{color:var(--l);text-decoration:none;border-bottom:1px solid rgba(173,230,53,.35)}
+#avt-lcoh .refs{background:var(--pn2);border:1px solid var(--ln);border-radius:10px;padding:16px 18px;margin:18px 0 0;font-size:13px;color:var(--m)}
+#avt-lcoh .refs h4{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#d4d6d9;margin:0 0 8px}
+#avt-lcoh .refs p{margin:0}
+#avt-lcoh .refs ol{margin:10px 0 0;padding:0 0 0 20px}
+#avt-lcoh .refs li{margin:0 0 6px}
+@media(max-width:640px){#avt-lcoh{padding:20px 16px;margin:1rem auto}#avt-lcoh .g{grid-template-columns:1fr}#avt-lcoh h2.h{font-size:23px}#avt-lcoh .hero .v{font-size:42px}#avt-lcoh .card{padding:18px 16px}}
+</style>
+
+<p class="k">Avoltium calculator</p>
+<h2 class="h">LCOH Calculator</h2>
+<p class="sub">Levelized cost of green hydrogen per kg, split into CAPEX, OPEX and electricity. Results in US dollars, with the rupee equivalent in brackets.</p>
+
+<div class="fx" aria-live="polite"><span class="dot" id="avt-lcoh-dot"></span><span id="avt-lcoh-fx">Loading exchange rate&hellip;</span></div>
+
+<div class="tabs" role="group" aria-label="Electricity pricing mode">
+<button type="button" class="tab" id="avt-lcoh-tf" aria-pressed="true">Flat price</button>
+<button type="button" class="tab" id="avt-lcoh-tc" aria-pressed="false">Price ceiling</button>
+</div>
+
+<div class="card">
+<h3 class="st">1. System parameters</h3>
+<div class="g">
+<div><label for="avt-lcoh-mw">System capacity (MW)</label><input type="number" id="avt-lcoh-mw" value="10" min="0" step="any"></div>
+<div><label for="avt-lcoh-capex">Total CAPEX ($/kW)</label><input type="number" id="avt-lcoh-capex" value="1000" min="0" step="any"><span class="hint" data-inr="avt-lcoh-capex" data-unit="/kW"></span></div>
+<div><label for="avt-lcoh-eff">Specific energy (kWh/kg H&#8322;)</label><input type="number" id="avt-lcoh-eff" value="50" min="0" step="any"><span class="hint">Theoretical minimum for liquid-water electrolysis: 39.4 kWh/kg (HHV) [4].</span></div>
+</div>
+
+<div id="avt-lcoh-flat" style="margin-top:16px">
+<div class="g">
+<div><label for="avt-lcoh-elec">Electricity price ($/kWh)</label><input type="number" id="avt-lcoh-elec" value="0.05" min="0" step="0.005"><span class="hint" data-inr="avt-lcoh-elec" data-unit="/kWh" data-dp="2"></span></div>
+<div><label for="avt-lcoh-cf">Capacity factor (%)</label><input type="number" id="avt-lcoh-cf" value="60" min="0" max="100" step="any"></div>
+</div>
+</div>
+
+<div id="avt-lcoh-ceil" style="display:none;margin-top:16px">
+<p class="note">Run the electrolyser only in hours when the market price is at or below your ceiling. The curve below is an <b>illustrative</b> shape, not live exchange data &mdash; replace it with your market's hourly or block price distribution for a real answer.</p>
+<div style="overflow-x:auto"><table class="curve"><thead><tr><th>Price ($/kWh)</th><th>Hours per year at this price</th></tr></thead><tbody id="avt-lcoh-curve"></tbody></table></div>
+<div class="row"><button type="button" class="sec-btn" id="avt-lcoh-add">+ Add row</button><span class="tot" id="avt-lcoh-tot"></span></div>
+<div class="g">
+<div><label for="avt-lcoh-cap">Price ceiling ($/kWh)</label><input type="number" id="avt-lcoh-cap" value="0.06" min="0" step="0.005"><span class="hint" data-inr="avt-lcoh-cap" data-unit="/kWh" data-dp="2"></span></div>
+<div style="display:flex;align-items:flex-start;padding-top:23px"><button type="button" class="sec-btn" id="avt-lcoh-scanbtn" style="width:100%">Find the ceiling with lowest LCOH</button></div>
+</div>
+<div class="scan" id="avt-lcoh-scan"></div>
+</div>
+</div>
+
+<div class="card">
+<h3 class="st">2. Financial assumptions</h3>
+<div class="g">
+<div><label for="avt-lcoh-wacc">Discount rate / WACC (%)</label><input type="number" id="avt-lcoh-wacc" value="8" min="0" max="100" step="any"></div>
+<div><label for="avt-lcoh-life">Plant lifetime (years)</label><input type="number" id="avt-lcoh-life" value="20" min="1" step="1"></div>
+<div><label for="avt-lcoh-opex">Fixed OPEX (% of CAPEX per year)</label><input type="number" id="avt-lcoh-opex" value="3" min="0" max="100" step="any"></div>
+</div>
+</div>
+
+<div class="err" id="avt-lcoh-err" role="alert"></div>
+<button type="button" class="go" id="avt-lcoh-go">Calculate LCOH</button>
+
+<div class="res" id="avt-lcoh-res" aria-live="polite">
+<div class="hero">
+<p class="lb">Levelized cost of hydrogen</p>
+<div class="v" id="avt-lcoh-v">$0.00 <small>/ kg</small></div>
+<p class="inr" id="avt-lcoh-vinr"></p>
+<div class="bar"><span id="avt-lcoh-b1" style="background:#ade635"></span><span id="avt-lcoh-b2" style="background:#f2b84b"></span><span id="avt-lcoh-b3" style="background:#f07a5a"></span></div>
+<div class="leg">
+<span><i style="background:#ade635"></i>CAPEX <em id="avt-lcoh-l1"></em></span>
+<span><i style="background:#f2b84b"></i>OPEX <em id="avt-lcoh-l2"></em></span>
+<span><i style="background:#f07a5a"></i>Electricity <em id="avt-lcoh-l3"></em></span>
+</div>
+</div>
+
+<div class="step" id="avt-lcoh-s0w" style="display:none"><p class="t">0. Price-ceiling filter</p><p class="d">Hours at or below the ceiling become the effective capacity factor; their hours-weighted average price becomes the effective electricity price.</p><div class="math" id="avt-lcoh-s0"></div><p class="ref"><b>Method</b> Price-duration curve: run only in hours at or below the ceiling and take the hours-weighted average price. A common dispatch-screening method; no formal standard.</p></div>
+<div class="step"><p class="t">1. Annual hydrogen production</p><p class="d">Energy used in a year divided by the specific energy.</p><div class="math" id="avt-lcoh-s1"></div><p class="ref"><b>Basis</b> Production = annual energy &divide; system specific energy (kWh/kg), the input convention of the US DOE H2A model <a href="#avt-lcoh-r1">[1]</a>.</p></div>
+<div class="step"><p class="t">2. Annualised CAPEX and OPEX</p><p class="d">CAPEX is spread over the plant life with the capital recovery factor (CRF). OPEX is a fixed share of CAPEX each year.</p><div class="math" id="avt-lcoh-s2"></div><p class="ref"><b>Basis</b> CRF = i(1+i)<sup>n</sup> &divide; ((1+i)<sup>n</sup> &minus; 1), as used in NREL's simple levelized-cost method <a href="#avt-lcoh-r2">[2]</a> and Annual Technology Baseline <a href="#avt-lcoh-r3">[3]</a>. Fixed OPEX is taken as a share of CAPEX per year.</p></div>
+<div class="step"><p class="t">3. Electricity cost</p><p class="d">Annual energy multiplied by the tariff.</p><div class="math" id="avt-lcoh-s3"></div><p class="ref"><b>Basis</b> Electricity cost = annual energy &times; tariff: the energy-cost term of the simple levelized-cost formula <a href="#avt-lcoh-r2">[2]</a>.</p></div>
+</div>
+
+<div class="refs">
+<h4>Standards and references</h4>
+<p>LCOH = (annualised CAPEX + fixed OPEX + electricity) &divide; annual hydrogen production. This is a simplified, pre-tax form of the levelized-cost method in [1]. Not included: tax, depreciation, stack replacement, degradation, water, compression and storage.</p>
+<ol>
+<li id="avt-lcoh-r1">US DOE, <a href="https://www.hydrogen.energy.gov/program-areas/systems-analysis/h2a-analysis/h2a-production" target="_blank" rel="noopener noreferrer">H2A Hydrogen Production Analysis</a> &mdash; DOE's standard levelized-cost (discounted cash flow) method for hydrogen production.</li>
+<li id="avt-lcoh-r2">NREL, <a href="https://www.nlr.gov/analysis/tech-lcoe-documentation" target="_blank" rel="noopener noreferrer">Simple Levelized Cost of Energy Calculator Documentation</a> &mdash; capital recovery factor and the simple levelized-cost formula.</li>
+<li id="avt-lcoh-r3">NREL, <a href="https://atb.nrel.gov/electricity/2024/equations_&amp;_variables" target="_blank" rel="noopener noreferrer">Annual Technology Baseline: Equations and Variables</a> &mdash; capital recovery factor defined with WACC.</li>
+<li id="avt-lcoh-r4">National Academies (2004), <a href="https://www.nationalacademies.org/read/10922/chapter/21" target="_blank" rel="noopener noreferrer"><em>The Hydrogen Economy</em>, Appendix H</a> &mdash; energy content of 1 kg H&#8322;: 39.4 kWh (HHV), 33.3 kWh (LHV).</li>
+</ol>
+</div>
+
+<p class="foot">Indicative pre-feasibility estimate. Rupee figures convert the dollar result at the rate shown; they do not model Indian tariffs, GST or financing separately. Need a bankable number? <a href="https://www.avoltium.in/consulting/" style="color:#ade635">Talk to Avoltium</a>.</p>
+
+<script>
+(function(){
+var FALLBACK_RATE=93.0, FALLBACK_DATE='early December 2026';
+var rate=FALLBACK_RATE, mode='flat';
+var DEFAULT_CURVE=[[0.02,500],[0.03,800],[0.04,1200],[0.05,1500],[0.06,1500],[0.07,1200],[0.08,900],[0.10,700],[0.13,400],[0.18,60]];
+function $(id){return document.getElementById(id);}
+function num(id){var v=parseFloat($(id).value);return isNaN(v)?0:v;}
+function usd(x,dp){if(!isFinite(x))return '&mdash;';var d=(dp===undefined)?(Math.abs(x)<10?2:0):dp;return '$'+x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function inr(x,dp){
+ if(!isFinite(x))return '&mdash;';
+ var r=x*rate, a=Math.abs(r);
+ if(a>=1e7)return '&#8377;'+(r/1e7).toLocaleString('en-IN',{maximumFractionDigits:2})+' crore';
+ if(a>=1e5)return '&#8377;'+(r/1e5).toLocaleString('en-IN',{maximumFractionDigits:2})+' lakh';
+ var d=(dp===undefined)?(a<100?2:0):dp;
+ return '&#8377;'+r.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+function both(x,dp){return usd(x,dp)+' <span class="r">(&asymp; '+inr(x,dp)+')</span>';}
+
+function paintHints(){
+ var hs=document.querySelectorAll('#avt-lcoh .hint[data-inr]');
+ for(var i=0;i<hs.length;i++){
+  var h=hs[i], v=parseFloat($(h.getAttribute('data-inr')).value);
+  var dp=h.getAttribute('data-dp'); dp=(dp===null)?undefined:parseInt(dp,10);
+  h.innerHTML=isNaN(v)?'':'&asymp; <b>'+inr(v,dp)+'</b> '+h.getAttribute('data-unit');
+ }
+}
+function setFx(live,dateTxt){
+ $('avt-lcoh-dot').className='dot'+(live?' live':'');
+ $('avt-lcoh-fx').innerHTML='Rupee figures at <b>1 USD = &#8377;'+rate.toFixed(2)+'</b> &middot; '+(live?'live reference rate, '+dateTxt:'fixed rate, '+FALLBACK_DATE+' (live rate unavailable)');
+ paintHints();
+ if($('avt-lcoh-res').style.display==='block'){calc(true);}
+}
+function loadRate(){
+ setFx(false);
+ if(!window.fetch)return;
+ fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR').then(function(r){return r.json();}).then(function(j){
+  var v=j?(j.rates?j.rates.INR:j.rate):null;
+  if(typeof v==='number'){if(v>50){if(v<200){rate=v;setFx(true,j.date||'today');}}}
+ }).catch(function(){});
+}
+
+function curveRow(p,h){
+ var tr=document.createElement('tr');
+ tr.innerHTML='<td><input type="number" class="cp" value="'+p+'" min="0" step="0.005" aria-label="Price, dollars per kWh"></td><td><input type="number" class="ch" value="'+h+'" min="0" step="1" aria-label="Hours per year"></td>';
+ $('avt-lcoh-curve').appendChild(tr);
+}
+function curveTotal(){
+ var hs=document.querySelectorAll('#avt-lcoh .ch'),t=0;
+ for(var i=0;i<hs.length;i++){t+=parseFloat(hs[i].value)||0;}
+ var el=$('avt-lcoh-tot'), ok=Math.abs(t-8760)<=1;
+ el.textContent='Total: '+t.toLocaleString('en-US')+' h/yr'+(ok?'  ✓ full year':'  (should add up to 8,760)');
+ el.className='tot'+(ok?'':' warn');
+}
+function initCurve(){
+ $('avt-lcoh-curve').innerHTML='';
+ for(var i=0;i<DEFAULT_CURVE.length;i++){curveRow(DEFAULT_CURVE[i][0],DEFAULT_CURVE[i][1]);}
+ curveTotal();
+}
+function readCurve(){
+ var ps=document.querySelectorAll('#avt-lcoh .cp'),hs=document.querySelectorAll('#avt-lcoh .ch'),out=[];
+ for(var i=0;i<ps.length;i++){out.push([parseFloat(ps[i].value)||0,parseFloat(hs[i].value)||0]);}
+ return out.sort(function(a,b){return a[0]-b[0];});
+}
+function filterCurve(curve,ceiling){
+ var run=0,w=0;
+ for(var i=0;i<curve.length;i++){if(curve[i][0]<=ceiling){run+=curve[i][1];w+=curve[i][0]*curve[i][1];}}
+ return {cf:run/8760,elec:run>0?w/run:0,runHours:run};
+}
+
+function computeLCOH(mw,capex,eff,elec,cf,wacc,life,opexRate){
+ var kw=mw*1000, totalCapex=kw*capex, annualEnergy=kw*8760*cf, prod=annualEnergy/eff;
+ var crf=(wacc===0)?(1/life):(wacc*Math.pow(1+wacc,life))/(Math.pow(1+wacc,life)-1);
+ var aCapex=totalCapex*crf, aOpex=totalCapex*opexRate, aElec=annualEnergy*elec;
+ var c1=prod>0?aCapex/prod:Infinity, c2=prod>0?aOpex/prod:Infinity, c3=prod>0?aElec/prod:Infinity;
+ return {kw:kw,totalCapex:totalCapex,annualEnergy:annualEnergy,prod:prod,crf:crf,aCapex:aCapex,aOpex:aOpex,aElec:aElec,c1:c1,c2:c2,c3:c3,total:c1+c2+c3};
+}
+
+function showErr(msg){var e=$('avt-lcoh-err');e.textContent=msg;e.style.display=msg?'block':'none';}
+function base(){
+ return {mw:num('avt-lcoh-mw'),capex:num('avt-lcoh-capex'),eff:num('avt-lcoh-eff'),wacc:num('avt-lcoh-wacc')/100,life:num('avt-lcoh-life'),opex:num('avt-lcoh-opex')/100};
+}
+function validBase(b){
+ if(b.mw<=0)return 'Enter a system capacity above 0 MW.';
+ if(b.capex<=0)return 'Enter a CAPEX above $0/kW.';
+ if(b.eff<=0)return 'Enter a specific energy above 0 kWh/kg.';
+ if(b.life<1)return 'Plant lifetime must be at least 1 year.';
+ return '';
+}
+
+function calc(silent){
+ var b=base(), msg=validBase(b), elec, cf;
+ if(msg){showErr(msg);return;}
+ var s0=$('avt-lcoh-s0w');
+ if(mode==='ceiling'){
+  var ceiling=num('avt-lcoh-cap'), f=filterCurve(readCurve(),ceiling);
+  if(f.runHours<=0){showErr('No hours in the price curve are at or below that ceiling. Raise the ceiling or edit the curve.');return;}
+  elec=f.elec; cf=f.cf; s0.style.display='block';
+  $('avt-lcoh-s0').innerHTML='Ceiling '+usd(ceiling,3)+'/kWh &rarr; '+f.runHours.toLocaleString('en-US')+' run-hours/yr ('+(cf*100).toFixed(1)+'% effective CF)<br>Weighted average price in that window = <strong>'+both(elec,4)+'/kWh</strong>';
+ }else{
+  elec=num('avt-lcoh-elec'); cf=num('avt-lcoh-cf')/100; s0.style.display='none';
+  if(cf<=0){showErr('Enter a capacity factor above 0%.');return;}
+  if(cf>1){showErr('Capacity factor cannot exceed 100%.');return;}
+ }
+ showErr('');
+ var r=computeLCOH(b.mw,b.capex,b.eff,elec,cf,b.wacc,b.life,b.opex);
+
+ $('avt-lcoh-s1').innerHTML='('+r.kw.toLocaleString('en-US')+' kW &times; 8,760 h &times; '+(cf*100).toFixed(1)+'% CF) &divide; '+b.eff+' kWh/kg<br>= <strong>'+Math.round(r.prod).toLocaleString('en-US')+' kg/year</strong> <span class="r">(&asymp; '+(r.prod/1000).toLocaleString('en-IN',{maximumFractionDigits:1})+' tonnes)</span>';
+ $('avt-lcoh-s2').innerHTML='Total CAPEX = '+both(r.totalCapex,0)+'<br>CRF ('+(b.wacc*100).toFixed(1)+'%, '+b.life+' yrs) = '+r.crf.toFixed(4)+'<br>Annualised CAPEX = <strong>'+both(r.aCapex,0)+'/yr</strong><br>Annual OPEX ('+(b.opex*100).toFixed(1)+'%) = <strong>'+both(r.aOpex,0)+'/yr</strong>';
+ $('avt-lcoh-s3').innerHTML=Math.round(r.annualEnergy).toLocaleString('en-US')+' kWh &times; '+usd(elec,4)+'/kWh'+(mode==='ceiling'?' (ceiling-weighted)':' (flat tariff)')+'<br>= <strong>'+both(r.aElec,0)+'/yr</strong>';
+
+ $('avt-lcoh-v').innerHTML='$'+r.total.toFixed(2)+' <small>/ kg</small>';
+ $('avt-lcoh-vinr').innerHTML='(&asymp; '+inr(r.total,0)+' / kg)';
+ var p1=r.c1/r.total*100,p2=r.c2/r.total*100,p3=r.c3/r.total*100;
+ $('avt-lcoh-b1').style.width=p1+'%';$('avt-lcoh-b2').style.width=p2+'%';$('avt-lcoh-b3').style.width=p3+'%';
+ $('avt-lcoh-l1').innerHTML=p1.toFixed(1)+'% &middot; '+usd(r.c1,2);
+ $('avt-lcoh-l2').innerHTML=p2.toFixed(1)+'% &middot; '+usd(r.c2,2);
+ $('avt-lcoh-l3').innerHTML=p3.toFixed(1)+'% &middot; '+usd(r.c3,2);
+ $('avt-lcoh-res').style.display='block';
+ if(!silent){
+  if(typeof window.gtag==='function'){try{window.gtag('event','calculator_used',{calculator_name:'lcoh'});}catch(e){}}
+  $('avt-lcoh-res').scrollIntoView({behavior:'smooth',block:'start'});
+ }
+}
+
+function scan(){
+ var b=base(), msg=validBase(b);
+ if(msg){showErr(msg);return;}
+ showErr('');
+ var curve=readCurve(), seen={}, cands=[], rows=[], i;
+ for(i=0;i<curve.length;i++){if(!seen[curve[i][0]]){seen[curve[i][0]]=1;cands.push(curve[i][0]);}}
+ cands.sort(function(a,b){return a-b;});
+ for(i=0;i<cands.length;i++){
+  var f=filterCurve(curve,cands[i]);
+  if(f.runHours>0){rows.push({c:cands[i],cf:f.cf,elec:f.elec,run:f.runHours,l:computeLCOH(b.mw,b.capex,b.eff,f.elec,f.cf,b.wacc,b.life,b.opex).total});}
+ }
+ var out=$('avt-lcoh-scan'); out.style.display='block';
+ if(!rows.length){out.innerHTML='<p class="note">No valid ceilings &mdash; check the price and hours table.</p>';return;}
+ var best=rows[0];for(i=1;i<rows.length;i++){if(rows[i].l<best.l)best=rows[i];}
+ var h='<table><thead><tr><th>Ceiling</th><th>Run hours</th><th>Eff. CF</th><th>Avg price</th><th>LCOH</th></tr></thead><tbody>';
+ for(i=0;i<rows.length;i++){var x=rows[i],isB=(x.c===best.c);
+  h+='<tr'+(isB?' class="best"':'')+'><td>'+usd(x.c,3)+'</td><td>'+x.run.toLocaleString('en-US')+'</td><td>'+(x.cf*100).toFixed(1)+'%</td><td>'+usd(x.elec,4)+'</td><td>'+usd(x.l,2)+'/kg <span class="r">('+inr(x.l,0)+')</span>'+(isB?' &larr; lowest':'')+'</td></tr>';}
+ out.innerHTML=h+'</tbody></table>';
+ $('avt-lcoh-cap').value=best.c; paintHints();
+}
+
+function setMode(m){
+ mode=m;
+ $('avt-lcoh-tf').setAttribute('aria-pressed',m==='flat'?'true':'false');
+ $('avt-lcoh-tc').setAttribute('aria-pressed',m==='ceiling'?'true':'false');
+ $('avt-lcoh-flat').style.display=m==='flat'?'block':'none';
+ $('avt-lcoh-ceil').style.display=m==='ceiling'?'block':'none';
+ if(m==='ceiling'){if(!$('avt-lcoh-curve').children.length)initCurve();}
+ showErr('');
+}
+
+function init(){
+ var root=$('avt-lcoh'); if(!root)return; if(root.getAttribute('data-ready'))return; root.setAttribute('data-ready','1');
+ $('avt-lcoh-tf').addEventListener('click',function(){setMode('flat');});
+ $('avt-lcoh-tc').addEventListener('click',function(){setMode('ceiling');});
+ $('avt-lcoh-go').addEventListener('click',function(){calc(false);});
+ $('avt-lcoh-scanbtn').addEventListener('click',scan);
+ $('avt-lcoh-add').addEventListener('click',function(){curveRow(0.05,0);curveTotal();});
+ $('avt-lcoh-curve').addEventListener('input',curveTotal);
+ root.addEventListener('input',function(e){if(e.target){if(e.target.type==='number')paintHints();}});
+ loadRate();
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init);}else{init();}
+})();
+</script>
+</div>
+<!-- /wp:html --><!-- wp:html -->
+<div class="avc" hidden data-note="Marker: lets the calculator design snippet add the header strip and Related calculators to this page."></div>
+<!-- /wp:html -->
