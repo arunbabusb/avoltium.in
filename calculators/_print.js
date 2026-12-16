@@ -124,9 +124,30 @@
     foot.appendChild(el('span',null,'avoltium.in · Free engineering calculators'));
     s.appendChild(foot);
     document.body.appendChild(s);
+    hideOthers(s);
     document.documentElement.classList.add('avp-printing');
   }
-  function clear(){document.documentElement.classList.remove('avp-printing');}
+  // Ads (auto ads, anchor and side-rail ads) often carry inline "display:block !important",
+  // which a stylesheet cannot override. So while printing, every other element on the page
+  // is hidden inline too, and put back afterwards.
+  var hidden=[];
+  function hideOthers(sheet){
+    showOthers();
+    var lists=[document.body.children,document.documentElement.children];
+    for(var l=0;l<lists.length;l++){
+      for(var i=0;i<lists[l].length;i++){
+        var c=lists[l][i];
+        if(c===sheet||c===document.body||c===document.head||c.tagName==='SCRIPT'||c.tagName==='STYLE'||c.tagName==='LINK'){continue;}
+        hidden.push([c,c.getAttribute('style')]);
+        c.style.setProperty('display','none','important');
+      }
+    }
+  }
+  function showOthers(){
+    for(var i=0;i<hidden.length;i++){var c=hidden[i][0],st=hidden[i][1];if(st===null){c.removeAttribute('style');}else{c.setAttribute('style',st);}}
+    hidden=[];
+  }
+  function clear(){showOthers();document.documentElement.classList.remove('avp-printing');}
   window.addEventListener('beforeprint',build);
   window.addEventListener('afterprint',clear);
 
