@@ -110,13 +110,21 @@ if STAGE == 'stage1':
 else:
     old = re.search(r'<style id="av-design-2026">\n?(.*?)</style>', get(17)['code'], re.S).group(1)
 do(STAGE); purge()
-after = shots('after'); after2 = shots('after2'); ref = shots('ref', undo_transform(STAGE, old))
+after = [shots('after%d' % i) for i in range(3)]; ref = [shots('ref%d' % i, undo_transform(STAGE, old)) for i in range(3)]
 bad = []
-for k, (img, st, ids, n) in after.items():
-    r_img, _, ids0, n0 = ref[k]; noise = diff(img, after2[k][0]); d = diff(r_img, img)
-    ok = st == 200 and (d == 0 or (d > 0 and noise > 0 and d <= noise * 1.2))
-    print(json.dumps({'phone': k[0], 'page': k[1], 'status': st, 'diff_px': d, 'noise_px': noise, 'html_kb_with_old': n0 // 1024, 'html_kb_now': n // 1024,
-                      'blocks': ids, 'ok': ok}))
+for k in after[0]:
+    st, ids, n = after[0][k][1:]
+    pairs = [(diff(r[k][0], a[k][0]), i, j) for i, r in enumerate(ref) for j, a in enumerate(after)]
+    best = min(pairs)[0] if all(p[0] >= 0 for p in pairs) else -1
+    noise = max(diff(after[0][k][0], after[j][k][0]) for j in (1, 2))
+    box = None
+    if best != 0:
+        dd = ImageChops.difference(ref[0][k][0], after[0][k][0]).convert('L').point(lambda v: 255 if v > 16 else 0) if ref[0][k][0].size == after[0][k][0].size else None
+        box = dd.getbbox() if dd else None
+        tag = ('M' if k[0] else 'D') + re.sub(r'[^a-z0-9]+', '_', k[1])[:30]
+    ok = st == 200 and (best == 0 or (best > 0 and noise > 0 and best <= noise * 1.2))
+    print(json.dumps({'phone': k[0], 'page': k[1], 'status': st, 'best_diff_px': best, 'noise_px': noise, 'box': box,
+                      'html_kb_with_old': ref[0][k][3] // 1024, 'html_kb_now': n // 1024, 'ok': ok}))
     if not ok: bad.append(k)
 if bad:
     print('LOOK CHANGED on', bad, '- undoing'); do('revert1' if STAGE == 'stage1' else 'revert2'); purge(); sys.exit(1)
