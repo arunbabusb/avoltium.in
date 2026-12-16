@@ -131,7 +131,10 @@ def main() -> int:
 
     payload = {"name": SNIPPET_NAME,
                "desc": "Reading typography, contrast, and the provenance block.",
-               "code": body, "scope": "front-end", "priority": 99, "active": True}
+               "code": body, "scope": "front-end", "priority": 99,
+               # Off since 16 Dec 2026: "Avoltium design 2026" prints this same CSS
+               # (its first 34 KB), so keep whatever on/off state the site has.
+               "active": bool(existing.get("active")) if existing else True}
     r = (requests.put(f"{CS}/{existing['id']}", auth=auth, json=payload,
                       timeout=120, headers=H)
          if existing
