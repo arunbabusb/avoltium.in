@@ -23,7 +23,7 @@ def check(tag):
         b.close()
     print(tag, json.dumps(out)); return out
 cur = ls_set([], dry=True)['old'].get('optm-js_exc', [])
-cur = cur if isinstance(cur, list) else [x for x in str(cur).split('\n') if x]
+cur = cur if isinstance(cur, list) else (json.loads(cur) if str(cur).startswith('[') else [x for x in str(cur).split('\n') if x])
 print('current js_exc', cur)
 before = check('BEFORE')
 if 'swg-basic.js' not in cur:
