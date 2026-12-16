@@ -8,7 +8,7 @@
  * Deactivate this snippet to remove the buttons; nothing else changes.
  */
 if (!defined('AVP_LIVE')) {
-    define('AVP_LIVE', 'pump-power-calculator,npsh-calculator');
+    define('AVP_LIVE', 'pump-power-calculator,npsh-calculator,pump-affinity-laws-calculator');
 }
 
 add_action('wp_footer', function () {
