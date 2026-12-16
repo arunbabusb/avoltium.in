@@ -1,4 +1,3 @@
 #!/usr/bin/env bash
 set -eu
-python tools/speedfix/run.py probe
-python tools/speedfix/run.py ads live
+python tools/speedfix/lsprobe.py
